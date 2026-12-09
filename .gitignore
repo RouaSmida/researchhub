@@ -221,3 +221,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+data/raw/
+data/enriched/
+artifacts/
+.env
+node_modules/
+.venv/

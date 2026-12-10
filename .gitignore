@@ -227,3 +227,6 @@ artifacts/
 .env
 node_modules/
 .venv/
+# Parsed CiteULike-a tables (rebuilt by pipeline/load_raw.py)
+data/processed/*
+!data/processed/.gitkeep

@@ -1,0 +1,11 @@
+# Offline data pipeline and notebooks (pipeline/, notebooks/)
+pandas
+numpy
+scipy
+pyarrow
+scikit-learn
+matplotlib
+seaborn
+jupyter
+ipykernel
+tqdm

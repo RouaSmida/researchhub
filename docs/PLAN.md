@@ -120,7 +120,7 @@ Each request goes down the stack: the engine scores vectors already in memory, s
 
 ## Data layer
 
-Heavy computation runs offline once; the online API only scores precomputed vectors, which keeps response time in milliseconds.
+Heavy computation runs offline once; the online API only scores precomputed vectors, which keeps response time in milliseconds. The scoring code lives in one top-level `engine/` package that both the offline pipeline and the FastAPI backend import, so the model that is evaluated is exactly the model that is served.
 
 **PostgreSQL tables**
 
@@ -487,14 +487,26 @@ researchhub/
 ├── notebooks/
 │   ├── 01_eda.ipynb
 │   └── 02_model_comparison.ipynb
-├── pipeline/               # load_raw, enrich_openalex, split, build_*, tune, evaluate, seed_db
+├── engine/                 # shared pure-Python engine (no web code), used by pipeline/ and backend/
+│   ├── base.py             # Recommender interface: fit(train), score(user), recommend(user, k)
+│   ├── baselines.py        # Random, MostPopular
+│   ├── content_tfidf.py    # G1 TF-IDF
+│   ├── content_semantic.py # G2 SPECTER2 (+ FAISS index)
+│   ├── cf_itemknn.py       # G3a item-KNN
+│   ├── cf_als.py           # G3b ALS
+│   ├── metrics.py          # offline metrics
+│   └── (later) hybrid, reranker, explainer
+├── pipeline/               # scripts that run the engine offline: load_raw, enrich_openalex, split,
+│                           # build_embeddings, evaluate, tune, seed_db
+├── reports/                # metrics_val.json / .csv (offline results read by the dashboard)
+├── tests/                  # pytest: split, metrics
 ├── backend/
 │   └── app/
 │       ├── main.py
 │       ├── core/           # config, security (JWT, RBAC), rate limits
 │       ├── db/             # models, session, migrations
 │       ├── api/            # auth, profile, papers, recommendations, xai, trends, feedback, chat, metrics
-│       ├── engine/         # generators, hybrid, reranker, explainer
+│       ├── services/       # thin wrappers that load artifacts/ and call the top-level engine/
 │       ├── agent/          # tools, rag, llm client
 │       └── tests/
 ├── frontend/

@@ -195,6 +195,23 @@ def check(name: str, observed: int, expected: int) -> bool:
     return observed == expected
 
 
+def check_citations(stats: dict[str, int], n_undirected_links: int) -> None:
+    """Reconcile our citation count with the published one instead of comparing them blindly.
+
+    The published 44,709 is the number of listed entries divided by 2 (each link appears from both
+    ends), which counts each of the 96 self-loops as half a link. Without self-loops, every link is
+    listed exactly twice, so the distinct undirected links must equal (entries - self_loops) / 2.
+    """
+    published_rule_ok = stats["listed_entries"] / 2 == PUBLISHED["citations"]
+    our_rule_ok = (stats["listed_entries"] - stats["self_loops"]) / 2 == n_undirected_links
+    status = "OK" if published_rule_ok and our_rule_ok else "MISMATCH"
+    print(f"  {'citations':<14} observed {n_undirected_links:>9,}   published {PUBLISHED['citations']:>9,}   {status}")
+    print(f"                 published = {stats['listed_entries']:,} listed entries / 2 "
+          f"(the {stats['self_loops']} self-loops count as half-links);")
+    print(f"                 observed  = {n_undirected_links:,} distinct undirected links without self-loops "
+          f"= ({stats['listed_entries']:,} - {stats['self_loops']}) / 2")
+
+
 def main() -> None:
     """Parse every file, run sanity checks, save parquet tables and report the counts."""
     OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -230,18 +247,11 @@ def main() -> None:
     check("papers", len(papers), PUBLISHED["papers"])
     check("interactions", len(interactions), PUBLISHED["interactions"])
     check("tags", len(tags), PUBLISHED["tags"])
-    citations_ok = check("citations", len(citations), PUBLISHED["citations"])
+    check_citations(citation_stats, len(citations))
 
     print("\nNotes")
     print(f"  - tags used by at least one paper: {item_tags['tag_id'].nunique():,} of {len(tags):,}")
     print(f"  - item-tag assignments: {len(item_tags):,}")
-    print(f"  - citations.dat lists {citation_stats['listed_entries']:,} entries "
-          f"(each link from both ends) including {citation_stats['self_loops']} self-loops.")
-    if not citations_ok:
-        print(f"    The published {PUBLISHED['citations']:,} equals {citation_stats['listed_entries']:,} / 2, "
-              "i.e. it counts self-loops as half-links. After dropping self-loops "
-              f"there are {citation_stats['undirected_links']:,} distinct undirected links.")
-
 
 if __name__ == "__main__":
     main()

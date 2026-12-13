@@ -14,3 +14,12 @@ requests
 python-dotenv
 rapidfuzz
 pytest
+# Stage 3: recommendation engine (engine/) and evaluation
+# torch must be the CPU-only build. Install this file with:
+#   uv pip install --torch-backend cpu -r requirements/pipeline.txt
+# (--torch-backend cpu makes uv fetch torch from https://download.pytorch.org/whl/cpu, so no CUDA)
+torch
+implicit
+sentence-transformers
+adapters
+faiss-cpu

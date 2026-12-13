@@ -230,3 +230,6 @@ node_modules/
 # Parsed CiteULike-a tables (rebuilt by pipeline/load_raw.py)
 data/processed/*
 !data/processed/.gitkeep
+# Frozen evaluation splits (rebuilt by pipeline/split.py)
+data/splits/*
+!data/splits/.gitkeep

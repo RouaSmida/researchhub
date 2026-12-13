@@ -80,11 +80,13 @@ CiteULike-a holds 5,551 users, 16,980 papers, 204,986 user-paper pairs, 46,391 t
 
 **Files:** `users.dat` (each user's library), `raw-data.csv` (title and abstract), `tags.dat` and `item-tag.dat`, `citations.dat`, `mult.dat` (bag of words).
 
+**Citations are undirected.** `citations.dat` lists every link from both ends and contains 96 self-loops; after deduplication and dropping self-loops there are 44,661 undirected links (the published 44,709 counts self-loops as half-links). Direction (who cites whom) may be recovered from OpenAlex `referenced_works`.
+
 **Four insights to state in the report**
 
 1. **Implicit feedback.** There are only "saved" interactions, no ratings. That makes this a top-N ranking problem, which is why the spec lists Precision, Recall, NDCG, MAP and MRR, not RMSE.
 2. **Missing fields.** As far as is known, the files have no publication year and no authors (to confirm on day 1). Module 6 (recent publications) and author-based explanations both need them. The fix is enrichment through the OpenAlex API, matched by title.
-3. **Tag leakage.** `item-tag.dat` aggregates the tags of all users, including the tag a test user put on a test paper. Item tags are rebuilt from training interactions only, and an ablation with and without tags is reported.
+3. **Tag leakage.** `item-tag.dat` aggregates the tags of all users, including the tag a test user put on a test paper, and the data does not record which user gave each tag, so tags cannot be rebuilt from training interactions only. Decision: content models use title + abstract only; tags are used for display and for one with/without-tags ablation.
 4. **Two evaluation scenarios.** Warm users are evaluated on held-out library items. Cold-start papers and simulated new users show why content and DL methods matter.
 
 **Split protocol**
@@ -95,7 +97,7 @@ CiteULike-a holds 5,551 users, 16,980 papers, 204,986 user-paper pairs, 46,391 t
 - Popularity, trend counts, CF models and user profiles are computed from training data only.
 - Portal-generated interactions live in a separate table and never enter the offline split.
 
-**OpenAlex enrichment** (free, no key; use the polite pool by sending an email in the request)
+**OpenAlex enrichment** (since February 2026 OpenAlex requires a free API key, which comes with a free daily budget of about $1; the key and contact email live in `.env`)
 
 | Field from OpenAlex | Used for |
 | --- | --- |

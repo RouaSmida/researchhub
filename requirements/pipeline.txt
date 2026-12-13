@@ -9,3 +9,8 @@ seaborn
 jupyter
 ipykernel
 tqdm
+# Stage 2: OpenAlex enrichment and tests
+requests
+python-dotenv
+rapidfuzz
+pytest

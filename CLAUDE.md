@@ -7,8 +7,9 @@ Full plan: docs/PLAN.md. Follow it; ask before deviating.
 - NEVER run git commit, git push, or any command that changes git history. I commit myself.
 - Work only inside this repository. Never delete files in data/raw/.
 - Build only the stage I ask for in the current prompt. Do not start the next stage.
-- Python 3.11 with the .venv environment; record every new package in the right requirements file.
-- No secrets in code: read them from .env and keep .env.example updated.
+- Python 3.11 in .venv, managed with uv inside WSL2 Ubuntu (`uv venv --python 3.11 .venv`, `uv pip install -r requirements/<part>.txt`); record every new package in the right requirements file.
+- No secrets in code: read them from .env (git-ignored) and keep .env.example updated with empty values.
+  .env holds OPENALEX_API_KEY and OPENALEX_EMAIL. Never print the key.
 
 ## How to work with me
 - Before coding, give a 3-5 line plan of what you will create or change.

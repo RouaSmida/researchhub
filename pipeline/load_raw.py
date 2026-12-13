@@ -10,7 +10,9 @@ Verified file formats (see the stage 1 notes):
 - tags.dat: one tag per line; tag_id = 0-based line number.
 - raw-data.csv: columns doc.id, title, citeulike.id, raw.title, raw.abstract.
   doc.id is 1-BASED, so paper_id = doc.id - 1. The file is mostly UTF-8 but contains
-  overlong NUL bytes (C0 80), a few invalid bytes and double-encoded "mojibake".
+  overlong NUL bytes (C0 80), a few invalid bytes and double-encoded "mojibake"
+  (UTF-8 read as cp1252 or latin-1, e.g. "Genome\u00e2\u0080\u0090wide" for "Genome‐wide"),
+  repaired with ftfy.
 - citations.dat is SYMMETRIC: every link a-b is listed on line a and on line b, so the
   direction (who cites whom) is not recoverable. It also contains 96 self-loops.
 
@@ -25,6 +27,7 @@ import io
 import re
 from pathlib import Path
 
+import ftfy
 import pandas as pd
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -77,30 +80,23 @@ def lists_to_pairs(rows: list[list[int]], left: str, right: str) -> pd.DataFrame
 # --------------------------------------------------------------------------- #
 # Text cleaning for raw-data.csv
 # --------------------------------------------------------------------------- #
-# A run of characters that look like UTF-8 bytes wrongly decoded as cp1252/latin-1,
-# e.g. "â€™" (should be "’") or "Ã©" (should be "é").
-MOJIBAKE_RUN = re.compile("[Â-ô][\u0080-¿Œ-Ÿˆ-›€™]+")
 BIBTEX_BRACES = re.compile(r"\{([^{}]*)\}")  # "{T}he" -> "The" (BibTeX case protection)
 WHITESPACE = re.compile(r"\s+")
+BIBTEX_ESCAPED_MOJIBAKE = re.compile(r"\{?\\\^a\}?(?=[\u0080-\u009f])")  # "{\^a}" + C1 control char
 
-
-def fix_mojibake(text: str) -> str:
-    """Repair double-encoded UTF-8 runs; leave a run untouched if it does not round-trip."""
-
-    def repair(match: re.Match[str]) -> str:
-        run = match.group(0)
-        try:
-            return run.encode("cp1252").decode("utf-8")
-        except (UnicodeEncodeError, UnicodeDecodeError):
-            return run
-
-    return MOJIBAKE_RUN.sub(repair, text)
+# ftfy undoes mojibake, including the "sloppy" latin-1 variant with C1 control characters that a
+# plain cp1252 round-trip cannot handle. Curly quotes are kept as they are (uncurl_quotes=False):
+# they are not errors, and straightening them would change thousands of abstracts for nothing.
+FTFY_CONFIG = ftfy.TextFixerConfig(uncurl_quotes=False)
 
 
 def clean_text(text: str) -> str:
     """Normalise one title or abstract: encoding repairs, HTML entities, braces, spaces."""
     text = text.replace("\x00", "").replace("�", "")
-    text = fix_mojibake(text)
+    # CiteULike sometimes turned the "â" of a mojibake run into the BibTeX escape "{\\^a}"
+    # ("protein\\^a€“protein"); undo the escape so ftfy can see and repair the whole run.
+    text = BIBTEX_ESCAPED_MOJIBAKE.sub("â", text)
+    text = ftfy.fix_text(text, FTFY_CONFIG)
     text = html.unescape(text)  # "&nbsp;" -> non-breaking space, "&amp;" -> "&"
     text = BIBTEX_BRACES.sub(r"\1", text)
     return WHITESPACE.sub(" ", text).strip()

@@ -348,6 +348,19 @@ def append_records(records: list[dict]) -> None:
             out.write(json.dumps(record, ensure_ascii=False) + "\n")
 
 
+def unmatched_with_changed_title(papers: pd.DataFrame, latest: dict[int, dict]) -> list[int]:
+    """paper_ids whose last record is "unmatched" and whose title has changed since it was searched.
+
+    Titles change when load_raw.py's text cleaning improves (e.g. the ftfy mojibake repair): a
+    title that failed because of broken characters deserves a new search. Matched papers are kept.
+    """
+    current_titles = dict(zip(papers["paper_id"], papers["title"]))
+    return sorted(
+        paper_id for paper_id, record in latest.items()
+        if method_of(record) == "unmatched" and record["title"] != current_titles.get(paper_id)
+    )
+
+
 def run_enrichment(limit: int | None, batch_size: int, retry_unmatched: bool = False) -> None:
     """Process every paper not yet in the checkpoint (or the next `limit`), or re-try unmatched ones."""
     papers = pd.read_parquet(PAPERS_PATH, columns=["paper_id", "title"])
@@ -357,9 +370,15 @@ def run_enrichment(limit: int | None, batch_size: int, retry_unmatched: bool = F
         todo = papers[papers["paper_id"].isin(unmatched_ids)]
         print(f"Re-trying {len(todo):,} unmatched papers (new lines are appended; the last one wins)")
     else:
-        todo = papers[~papers["paper_id"].isin(latest.keys())]
-        print(f"{len(latest):,} papers already processed, {min(len(todo), limit or len(todo)):,} to do "
-              f"in this run (batch size {batch_size})")
+        stale_ids = unmatched_with_changed_title(papers, latest)
+        # Stale papers first, so even a --limit run re-checks them before moving on.
+        todo = pd.concat([
+            papers[papers["paper_id"].isin(stale_ids)],
+            papers[~papers["paper_id"].isin(latest.keys())],
+        ])
+        print(f"{len(latest):,} papers already processed ({len(stale_ids)} unmatched with a changed title "
+              f"will be re-searched), {min(len(todo), limit or len(todo)):,} to do in this run "
+              f"(batch size {batch_size})")
     if limit is not None:
         todo = todo.head(limit)
 

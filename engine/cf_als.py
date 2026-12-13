@@ -18,6 +18,7 @@ from implicit.cpu.als import AlternatingLeastSquares
 from threadpoolctl import threadpool_limits
 
 from engine.base import Recommender, nbytes
+from engine.data import user_item_matrix
 
 
 class AlsRecommender(Recommender):
@@ -57,3 +58,13 @@ class AlsRecommender(Recommender):
 
     def save(self, path: Path) -> None:
         np.savez(path, user_factors=self.user_factors, item_factors=self.item_factors, **self.params)
+
+    @classmethod
+    def load(cls, path: Path, train: pd.DataFrame) -> "AlsRecommender":
+        """Rebuild a fitted model from als_model.npz (no refit; train gives the seen papers)."""
+        saved = np.load(path)
+        model = cls(factors=int(saved["factors"]), regularization=float(saved["regularization"]),
+                    iterations=int(saved["iterations"]), alpha=float(saved["alpha"]))
+        model.train_matrix = user_item_matrix(train)
+        model.user_factors, model.item_factors = saved["user_factors"], saved["item_factors"]
+        return model

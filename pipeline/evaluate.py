@@ -1,19 +1,28 @@
-"""Fit every strategy on TRAIN and evaluate it on VAL (warm), on cold-start papers, and with/without tags.
+"""Fit every strategy on TRAIN and evaluate on VAL: single strategies, hybrid, re-ranker modes, cold start.
 
-Scenarios
-- warm_val   : each user ranks every warm paper not in their train set; relevant = their val items.
-               (The test split is not touched here: it is reserved for the single final run.)
-- cold_start : users with cold_test items rank ONLY the 849 cold papers; relevant = those items.
-               Only Random, TF-IDF and SPECTER2 can take part: MostPopular, ItemKNN and ALS learn
-               from interactions, and cold papers have none in train, so they cannot score them.
-- tag_ablation: TF-IDF with item tags appended to the text vs without, on warm_val.
-               Caveat: item-tag.dat pools the tags of ALL users (val/test users included), so the
-               "with tags" number is optimistic by construction.
-- als_grid   : factors {32, 64, 128} x alpha {20, 40}, chosen by NDCG@10 on val.
+Scenarios (VAL only; the test split stays untouched until the single final run)
+- warm_val     : each user ranks every warm paper not in their train set; relevant = their val items.
+                 Random, MostPopular, TF-IDF, SPECTER2, ItemKNN, ALS and the Hybrid.
+- als_grid     : factors {128, 192, 256} x alpha {40, 60, 80} x regularization {0.01, 0.05},
+                 chosen by NDCG@10 (an earlier 32/64/128 x 20/40 grid peaked at its edge).
+- hybrid       : weights tuned on val by grid search (step 0.1) for NDCG@10.
+- mmr_curve    : diversity mode for lambda 1.0 ... 0.5 (accuracy vs diversity vs coverage), with the
+                 MMR penalty on mean-centred SPECTER2 cosine; mmr_curve_raw_cosine repeats it on raw
+                 cosine, to show why centring is needed (raw cosines are all ~0.8-0.95).
+- discovery    : discovery mode, incl. the share of recommendations outside the user's top topics.
+- cold_start   : users with cold_test items rank ONLY the 849 cold papers. Random, TF-IDF,
+                 SPECTER2 and the Hybrid (its content components still work on cold papers).
+                 MostPopular, ItemKNN and ALS cannot score papers that nobody saved in train.
+- tag_ablation : TF-IDF with item tags appended vs without. Caveat: item-tag.dat pools the tags of
+                 ALL users (val/test users included), so "with tags" is optimistic by construction.
 
-Outputs: reports/metrics_val.json, reports/metrics_val.csv, fitted artifacts in artifacts/.
-Needs:   data/splits/* (pipeline/split.py) and artifacts/specter2_embeddings.npy
-         (pipeline/build_embeddings.py).
+Metrics: Precision, Recall, NDCG, MAP, MRR, HitRate at K = 5, 10, 20; at K = 10 also catalog coverage,
+intra-list diversity, novelty and serendipity (relevant papers in the top-10 that MostPopular's
+top-50 for that user does not contain, divided by 10).
+
+Outputs: reports/metrics_val.json and .csv; artifacts (tfidf_*, itemknn_topk.npz, als_model.npz,
+popularity.json, hybrid_weights.json). Needs data/splits/*, artifacts/specter2_embeddings.npy
+(pipeline/build_embeddings.py) and artifacts/topics_kmeans.json (pipeline/build_topics.py).
 
 Run from the repository root:  python pipeline/evaluate.py
 """
@@ -23,8 +32,10 @@ from __future__ import annotations
 import json
 import sys
 import time
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Callable
 
 import numpy as np
 import pandas as pd
@@ -42,38 +53,85 @@ from engine.data import (  # noqa: E402
     ARTIFACTS_DIR, N_PAPERS, N_USERS, PROCESSED_DIR, REPORTS_DIR,
     items_by_user, load_cold_papers, load_papers, load_split, paper_texts,
 )
+from engine.hybrid import HybridRecommender, tune_weights  # noqa: E402
+from engine.reranker import Reranker, user_topic_profile  # noqa: E402
+from engine.topics import KMEANS_PATH, NO_TOPIC, load_topic_assignment  # noqa: E402
 
 K_MAX = max(metrics.K_VALUES)
-ALS_GRID = [(factors, alpha) for factors in (32, 64, 128) for alpha in (20.0, 40.0)]
+ALS_GRID_VALUES = {"factors": (128, 192, 256), "alpha": (40.0, 60.0, 80.0), "regularization": (0.01, 0.05)}
+ALS_GRID = [
+    {"factors": f, "alpha": a, "regularization": r}
+    for f in ALS_GRID_VALUES["factors"] for a in ALS_GRID_VALUES["alpha"] for r in ALS_GRID_VALUES["regularization"]
+]
+MMR_LAMBDAS = (1.0, 0.9, 0.8, 0.7, 0.6, 0.5)
+SERENDIPITY_POPULAR_DEPTH = 50
+LATENCY_SAMPLE_USERS = 500
 
 
 # --------------------------------------------------------------------------- #
 # Evaluation loop
 # --------------------------------------------------------------------------- #
+@dataclass
+class EvalContext:
+    """Everything the metrics need besides the lists themselves."""
+
+    embeddings: np.ndarray
+    novelty_per_paper: np.ndarray
+    popular_top: dict[int, set[int]] | None = None   # MostPopular's top-50 per user (serendipity)
+    user_top_topics: dict[int, list[int]] | None = None
+    paper_topic: np.ndarray | None = None
+
+
 def evaluate(
-    model: Recommender,
+    recommend_fn: Callable[[int], np.ndarray],
     relevant_by_user: dict[int, np.ndarray],
-    candidate_mask: np.ndarray,
-    embeddings: np.ndarray,
-    novelty_per_paper: np.ndarray,
+    n_candidates: int,
+    ctx: EvalContext,
 ) -> dict[str, float]:
-    """Mean accuracy metrics over users, beyond-accuracy metrics at K=10, and scoring latency."""
-    rows, top10_lists, latencies_ms = [], [], []
+    """Mean accuracy metrics over users, beyond-accuracy metrics at K = 10, and scoring latency."""
+    rows, top10_lists, latencies_ms, serendipity, outside_share = [], [], [], [], []
     for user_id, relevant in relevant_by_user.items():
         started = time.perf_counter()
-        recommended = model.recommend(user_id, K_MAX, exclude_seen=True, candidate_mask=candidate_mask)
+        recommended = np.asarray(recommend_fn(user_id), dtype=np.int64)
         latencies_ms.append((time.perf_counter() - started) * 1000)
-        rows.append(metrics.user_accuracy(recommended, set(relevant.tolist())))
-        top10_lists.append(recommended[:10])
+        relevant_set = set(relevant.tolist())
+        rows.append(metrics.user_accuracy(recommended, relevant_set))
+        top10 = recommended[:10]
+        top10_lists.append(top10)
+        if ctx.popular_top is not None:
+            unexpected_hits = [p for p in top10 if p in relevant_set and p not in ctx.popular_top[user_id]]
+            serendipity.append(len(unexpected_hits) / 10)
+        if ctx.user_top_topics is not None and len(top10):
+            topics = ctx.paper_topic[top10]
+            known = topics != NO_TOPIC
+            outside = known & ~np.isin(topics, ctx.user_top_topics[user_id])
+            outside_share.append(outside.sum() / max(known.sum(), 1))
 
     result = pd.DataFrame(rows).mean().to_dict()
-    result["coverage@10"] = metrics.catalog_coverage(top10_lists, int(candidate_mask.sum()))
-    result["diversity@10"] = float(np.mean([metrics.intra_list_diversity(l, embeddings) for l in top10_lists]))
-    result["novelty@10"] = float(np.mean([novelty_per_paper[l].mean() for l in top10_lists]))
+    result["coverage@10"] = metrics.catalog_coverage(top10_lists, n_candidates)
+    result["diversity@10"] = float(np.mean([metrics.intra_list_diversity(l, ctx.embeddings) for l in top10_lists]))
+    result["novelty@10"] = float(np.mean([ctx.novelty_per_paper[l].mean() for l in top10_lists if len(l)]))
+    if serendipity:
+        result["serendipity@10"] = float(np.mean(serendipity))
+    if outside_share:
+        result["outside_top_topics@10"] = float(np.mean(outside_share))
     result["score_ms_mean"] = float(np.mean(latencies_ms))
     result["score_ms_p95"] = float(np.percentile(latencies_ms, 95))
     result["n_users"] = len(relevant_by_user)
     return result
+
+
+def model_fn(model: Recommender, mask: np.ndarray) -> Callable[[int], np.ndarray]:
+    return lambda user_id: model.recommend(user_id, K_MAX, exclude_seen=True, candidate_mask=mask)
+
+
+def reranker_fn(reranker: Reranker, mask: np.ndarray, **options) -> Callable[[int], np.ndarray]:
+    return lambda user_id: [item.paper_id for item in reranker.recommend(user_id, K_MAX, candidate_mask=mask, **options)]
+
+
+def grid_edges(best: dict) -> list[str]:
+    """Hyper-parameters whose best value is the smallest or largest value tried (optimum maybe outside)."""
+    return [name for name, values in ALS_GRID_VALUES.items() if best[name] in (min(values), max(values))]
 
 
 def fit_timed(model: Recommender, train: pd.DataFrame) -> tuple[Recommender, float]:
@@ -84,6 +142,18 @@ def fit_timed(model: Recommender, train: pd.DataFrame) -> tuple[Recommender, flo
 
 def efficiency(fit_seconds: float, model: Recommender) -> dict[str, float]:
     return {"fit_seconds": round(fit_seconds, 2), "memory_mb": round(model.artifact_nbytes() / 2**20, 1)}
+
+
+def uncached_latency(hybrid: HybridRecommender, users: list[int], mask: np.ndarray) -> dict[str, float]:
+    """Hybrid latency measured WITHOUT the evaluation cache (all four generators score each time)."""
+    cache, hybrid._cache = hybrid._cache, None
+    latencies = []
+    for user_id in users:
+        started = time.perf_counter()
+        hybrid.recommend(user_id, K_MAX, candidate_mask=mask)
+        latencies.append((time.perf_counter() - started) * 1000)
+    hybrid._cache = cache
+    return {"score_ms_mean": float(np.mean(latencies)), "score_ms_p95": float(np.percentile(latencies, 95))}
 
 
 def tag_texts() -> list[str]:
@@ -99,107 +169,161 @@ def tag_texts() -> list[str]:
 # Main
 # --------------------------------------------------------------------------- #
 def main() -> None:
-    """Fit, tune ALS on val, evaluate all scenarios, save reports and artifacts."""
-    if not EMBEDDINGS_PATH.exists():
-        sys.exit("artifacts/specter2_embeddings.npy is missing: run pipeline/build_embeddings.py first")
+    """Fit, tune, evaluate every scenario, save reports and artifacts."""
+    for path, script in [(EMBEDDINGS_PATH, "build_embeddings.py"), (KMEANS_PATH, "build_topics.py")]:
+        if not path.exists():
+            sys.exit(f"{path.relative_to(ARTIFACTS_DIR.parent)} is missing: run pipeline/{script} first")
     ARTIFACTS_DIR.mkdir(exist_ok=True)
     REPORTS_DIR.mkdir(exist_ok=True)
 
     train, val, cold_test = load_split("train"), load_split("val"), load_split("cold_test")
     cold_papers = load_cold_papers()
-    papers = load_papers()
-    texts = paper_texts(papers)
+    texts = paper_texts(load_papers())
     embeddings = np.load(EMBEDDINGS_PATH)
+    topics = load_topic_assignment()
 
     warm_mask = np.ones(N_PAPERS, dtype=bool)
     warm_mask[cold_papers] = False
     cold_mask = ~warm_mask
     train_counts = np.bincount(train["paper_id"], minlength=N_PAPERS)
-    novelty_per_paper = metrics.self_information(train_counts, N_USERS)
     val_by_user = items_by_user(val)
     cold_by_user = items_by_user(cold_test)
     print(f"train {len(train):,} | val {len(val):,} ({len(val_by_user):,} users) | "
-          f"cold_test {len(cold_test):,} ({len(cold_by_user):,} users, {len(cold_papers)} papers)")
+          f"cold_test {len(cold_test):,} ({len(cold_by_user):,} users, {len(cold_papers)} papers) | "
+          f"topics: {topics.source}")
 
-    def run(model: Recommender, relevant: dict, mask: np.ndarray) -> dict:
-        return evaluate(model, relevant, mask, embeddings, novelty_per_paper)
+    popular = MostPopularRecommender().fit(train)
+    popular_top = {u: set(popular.recommend(u, SERENDIPITY_POPULAR_DEPTH, candidate_mask=warm_mask).tolist())
+                   for u in val_by_user}
+    libraries = items_by_user(train)
+    user_top_topics = {u: user_topic_profile(libraries[u], topics)[0] for u in val_by_user}
+    warm_ctx = EvalContext(embeddings, metrics.self_information(train_counts, N_USERS), popular_top,
+                           user_top_topics, topics.paper_topic)
+    cold_ctx = EvalContext(embeddings, warm_ctx.novelty_per_paper)
+    n_warm, n_cold = int(warm_mask.sum()), int(cold_mask.sum())
 
     report: dict = {"created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-                    "k_values": list(metrics.K_VALUES), "warm_val": {}, "cold_start": {},
-                    "tag_ablation": {}, "als_grid": []}
+                    "k_values": list(metrics.K_VALUES), "topic_source": topics.source,
+                    "warm_val": {}, "cold_start": {}, "tag_ablation": {}, "als_grid": [],
+                    "mmr_curve": [], "mmr_curve_raw_cosine": [], "discovery": {}}
 
     # 1. ALS grid on val (NDCG@10), keeping the best fitted model.
     print("\nALS grid (val NDCG@10)")
     best_als, best_ndcg, best_als_fit = None, -1.0, 0.0
-    for factors, alpha in ALS_GRID:
-        model, seconds = fit_timed(AlsRecommender(factors=factors, alpha=alpha), train)
-        result = run(model, val_by_user, warm_mask)
-        report["als_grid"].append({"factors": factors, "alpha": alpha, "NDCG@10": result["NDCG@10"],
-                                   "Recall@10": result["Recall@10"], "fit_seconds": round(seconds, 2)})
-        print(f"  factors {factors:>3} alpha {alpha:>4.0f}: NDCG@10 {result['NDCG@10']:.4f} "
-              f"Recall@10 {result['Recall@10']:.4f} ({seconds:.1f}s)")
+    for params in ALS_GRID:
+        model, seconds = fit_timed(AlsRecommender(**params), train)
+        result = evaluate(model_fn(model, warm_mask), val_by_user, n_warm, EvalContext(embeddings, warm_ctx.novelty_per_paper))
+        report["als_grid"].append(params | {"NDCG@10": result["NDCG@10"], "Recall@10": result["Recall@10"],
+                                            "fit_seconds": round(seconds, 2)})
         if result["NDCG@10"] > best_ndcg:
             best_als, best_ndcg, best_als_fit = model, result["NDCG@10"], seconds
-    best_als.name = f"ALS (f={best_als.params['factors']}, a={best_als.params['alpha']:.0f})"
+    report["als_best"] = best_als.params | {"on_grid_edge": grid_edges(best_als.params)}
+    print(f"  best {best_als.params} NDCG@10 {best_ndcg:.4f}; on the grid edge for: "
+          f"{report['als_best']['on_grid_edge'] or 'none'}")
 
-    # 2. All strategies on warm val.
+    # 2. Single strategies on warm val.
     strategies = [
         fit_timed(RandomRecommender(), train),
-        fit_timed(MostPopularRecommender(), train),
+        (popular, 0.0),
         fit_timed(TfidfRecommender(texts), train),
         fit_timed(Specter2Recommender(embeddings), train),
         fit_timed(ItemKnnRecommender(), train),
         (best_als, best_als_fit),
     ]
+    fitted, fit_seconds = {}, {}
     print("\nWarm evaluation on val")
-    fitted = {}
-    for model, fit_seconds in strategies:
-        result = run(model, val_by_user, warm_mask) | efficiency(fit_seconds, model)
+    for model, seconds in strategies:
+        fitted[model.name], fit_seconds[model.name] = model, seconds
+        result = evaluate(model_fn(model, warm_mask), val_by_user, n_warm, warm_ctx) | efficiency(seconds, model)
         report["warm_val"][model.name] = result
-        fitted[model.name] = model
-        print(f"  {model.name:<22} NDCG@10 {result['NDCG@10']:.4f}  Recall@10 {result['Recall@10']:.4f}  "
-              f"{result['score_ms_mean']:.1f} ms/user")
+        print(f"  {model.name:<12} NDCG@10 {result['NDCG@10']:.4f}  Recall@10 {result['Recall@10']:.4f}  "
+              f"serendipity@10 {result['serendipity@10']:.4f}")
 
-    # 3. Cold start: only content-based strategies can score papers nobody saved.
+    # 3. Hybrid: candidates from the 4 generators, weights tuned on val.
+    generator_names = {"tfidf": "TF-IDF", "specter2": "SPECTER2", "itemknn": "ItemKNN", "als": "ALS"}
+    hybrid = HybridRecommender({key: fitted[name] for key, name in generator_names.items()}).fit(train)
+    hybrid.enable_cache()
+    started = time.perf_counter()
+    val_users = list(val_by_user)
+    tables = [hybrid.candidate_table(u, warm_mask) for u in val_users]
+    best_weights, tuning = tune_weights(tables, [set(val_by_user[u].tolist()) for u in val_users])
+    hybrid.set_weights(best_weights)
+    tuning_seconds = time.perf_counter() - started
+    hybrid.save_weights(ARTIFACTS_DIR / "hybrid_weights.json", tuning)
+    report["hybrid_weights"] = hybrid.weights_dict()
+    report["hybrid_tuning_top10"] = tuning[:10]
+    hybrid_fit = sum(fit_seconds[name] for name in generator_names.values()) + tuning_seconds
+    result = evaluate(model_fn(hybrid, warm_mask), val_by_user, n_warm, warm_ctx) | efficiency(hybrid_fit, hybrid)
+    result |= uncached_latency(hybrid, val_users[:LATENCY_SAMPLE_USERS], warm_mask)
+    report["warm_val"]["Hybrid"] = result
+    print(f"  {'Hybrid':<12} NDCG@10 {result['NDCG@10']:.4f}  Recall@10 {result['Recall@10']:.4f}  "
+          f"weights {hybrid.weights_dict()} (tuned in {tuning_seconds:.0f}s, "
+          f"{np.mean([len(t.paper_ids) for t in tables]):.0f} candidates/user)")
+
+    # 4. Re-ranker modes on warm val.
+    reranker = Reranker(hybrid, topics, embeddings, popular.popularity)
+    raw_cosine_reranker = Reranker(hybrid, topics, embeddings, popular.popularity, similarity_vectors=embeddings)
+    for key, model, label in [("mmr_curve", reranker, "centred cosine"),
+                              ("mmr_curve_raw_cosine", raw_cosine_reranker, "raw cosine")]:
+        print(f"\nMMR trade-off (diversity mode, topic cap 3, penalty on {label})")
+        for lam in MMR_LAMBDAS:
+            result = evaluate(reranker_fn(model, warm_mask, mode="diversity", explore_lambda=lam),
+                              val_by_user, n_warm, warm_ctx)
+            report[key].append({"lambda": lam} | result)
+            print(f"  lambda {lam:.1f}: NDCG@10 {result['NDCG@10']:.4f}  ILD {result['diversity@10']:.4f}  "
+                  f"coverage {result['coverage@10']:.4f}  novelty {result['novelty@10']:.3f}  "
+                  f"serendipity {result['serendipity@10']:.4f}")
+    result = evaluate(reranker_fn(reranker, warm_mask, mode="discovery"), val_by_user, n_warm, warm_ctx)
+    report["discovery"] = {"Discovery": result, "Interest (Hybrid)": report["warm_val"]["Hybrid"]}
+    print(f"\nDiscovery: NDCG@10 {result['NDCG@10']:.4f}  ILD {result['diversity@10']:.4f}  "
+          f"novelty {result['novelty@10']:.2f}  outside top topics {result['outside_top_topics@10']:.1%} "
+          f"(interest: {report['warm_val']['Hybrid']['outside_top_topics@10']:.1%})")
+
+    # 5. Cold start: content can score unseen papers, so the hybrid can too.
     print("\nCold-start evaluation (ranking only the cold papers)")
-    for name in ["Random", "TF-IDF", "SPECTER2"]:
-        result = run(fitted[name], cold_by_user, cold_mask)
+    for name in ["Random", "TF-IDF", "SPECTER2", "Hybrid"]:
+        model = hybrid if name == "Hybrid" else fitted[name]
+        result = evaluate(model_fn(model, cold_mask), cold_by_user, n_cold, cold_ctx)
         report["cold_start"][name] = result
         print(f"  {name:<10} NDCG@10 {result['NDCG@10']:.4f}  Recall@10 {result['Recall@10']:.4f}")
-    report["cold_start_note"] = ("MostPopular, ItemKNN and ALS cannot score cold papers: they have no "
-                                 "train interactions, so their popularity, neighbours and factors are empty.")
+    report["cold_start_note"] = ("MostPopular, ItemKNN and ALS cannot score cold papers: they have no train "
+                                 "interactions. The Hybrid ranks them with its content components only.")
 
-    # 4. Tag ablation on val.
+    # 6. Tag ablation on val.
     print("\nTag ablation (TF-IDF on val)")
     with_tags, seconds = fit_timed(TfidfRecommender(texts, extra_text=tag_texts(), name="TF-IDF + tags"), train)
     report["tag_ablation"]["TF-IDF (title + abstract)"] = report["warm_val"]["TF-IDF"]
-    report["tag_ablation"]["TF-IDF + tags"] = run(with_tags, val_by_user, warm_mask) | efficiency(seconds, with_tags)
+    report["tag_ablation"]["TF-IDF + tags"] = evaluate(model_fn(with_tags, warm_mask), val_by_user, n_warm, warm_ctx) \
+        | efficiency(seconds, with_tags)
     for name, result in report["tag_ablation"].items():
         print(f"  {name:<26} NDCG@10 {result['NDCG@10']:.4f}  Recall@10 {result['Recall@10']:.4f}")
 
-    # 5. Save artifacts and reports.
+    # 7. Save artifacts and reports.
     fitted["TF-IDF"].save(ARTIFACTS_DIR)
     fitted["ItemKNN"].save(ARTIFACTS_DIR / "itemknn_topk.npz")
     best_als.save(ARTIFACTS_DIR / "als_model.npz")
-    fitted["MostPopular"].save(ARTIFACTS_DIR / "popularity.json")
+    popular.save(ARTIFACTS_DIR / "popularity.json")
     (REPORTS_DIR / "metrics_val.json").write_text(json.dumps(report, indent=2))
     rows = []
     for scenario in ["warm_val", "cold_start", "tag_ablation"]:
         for strategy, result in report[scenario].items():
             rows.append({"scenario": scenario, "strategy": strategy} | result)
+    for point in report["mmr_curve"]:
+        rows.append({"scenario": "mmr_curve", "strategy": f"Diversity lambda={point['lambda']}"}
+                    | {k: v for k, v in point.items() if k != "lambda"})
+    rows.append({"scenario": "discovery", "strategy": "Discovery"} | report["discovery"]["Discovery"])
     pd.DataFrame(rows).to_csv(REPORTS_DIR / "metrics_val.csv", index=False, float_format="%.5f")
     print("\nSaved reports/metrics_val.json, reports/metrics_val.csv and artifacts/")
-
     print_main_table(report["warm_val"])
 
 
 def print_main_table(warm: dict) -> None:
     """The headline comparison at K = 10."""
     columns = ["Precision@10", "Recall@10", "NDCG@10", "MAP@10", "MRR@10", "HitRate@10",
-               "coverage@10", "diversity@10", "novelty@10", "score_ms_mean", "fit_seconds", "memory_mb"]
+               "coverage@10", "diversity@10", "novelty@10", "serendipity@10", "score_ms_p95"]
     table = pd.DataFrame(warm).T[columns]
     table.columns = ["P@10", "R@10", "NDCG@10", "MAP@10", "MRR@10", "HR@10",
-                     "Cover", "ILD", "Novelty", "ms/user", "fit s", "MB"]
+                     "Cover", "ILD", "Novelty", "Serend", "p95 ms"]
     print("\nMain table: warm users, VAL split, K = 10")
     with pd.option_context("display.width", 200, "display.float_format", "{:.4f}".format):
         print(table.to_string())

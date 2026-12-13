@@ -495,11 +495,15 @@ researchhub/
 │   ├── cf_itemknn.py       # G3a item-KNN
 │   ├── cf_als.py           # G3b ALS
 │   ├── metrics.py          # offline metrics
-│   └── (later) hybrid, reranker, explainer
+│   ├── hybrid.py           # stage 2a: candidate union, min-max, tuned weights, contribution bar
+│   ├── topics.py           # pluggable topic tree (k-means now, OpenAlex via RESEARCHHUB_TOPIC_SOURCE)
+│   ├── reranker.py         # stage 2b: the 5 modes, filters, trend provider
+│   ├── explainer.py        # rule-based 4-step explanation pipeline
+│   └── compare.py          # strategy lists + Jaccard overlap for the XAI Lab
 ├── pipeline/               # scripts that run the engine offline: load_raw, enrich_openalex, split,
-│                           # build_embeddings, evaluate, tune, seed_db
+│                           # build_embeddings, build_topics, evaluate, explain_example, seed_db
 ├── reports/                # metrics_val.json / .csv (offline results read by the dashboard)
-├── tests/                  # pytest: split, metrics
+├── tests/                  # pytest: split, metrics, reranker, explainer
 ├── backend/
 │   └── app/
 │       ├── main.py

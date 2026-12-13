@@ -24,6 +24,18 @@ from sklearn.preprocessing import normalize
 from engine.base import Recommender, nbytes
 
 
+def make_vectorizer() -> TfidfVectorizer:
+    """The one TF-IDF configuration used everywhere (recommender, topic names, cold-start text)."""
+    return TfidfVectorizer(
+        ngram_range=(1, 2),
+        stop_words="english",
+        sublinear_tf=True,
+        max_features=50_000,
+        min_df=2,
+        dtype=np.float32,
+    )
+
+
 class TfidfRecommender(Recommender):
     """TF-IDF cosine between each paper and the mean of the user's train papers."""
 
@@ -35,14 +47,7 @@ class TfidfRecommender(Recommender):
         self.texts = texts
         if name:
             self.name = name
-        self.vectorizer = TfidfVectorizer(
-            ngram_range=(1, 2),
-            stop_words="english",
-            sublinear_tf=True,
-            max_features=50_000,
-            min_df=2,
-            dtype=np.float32,
-        )
+        self.vectorizer = make_vectorizer()
 
     def _fit(self, train: pd.DataFrame) -> None:
         self.paper_vectors = self.vectorizer.fit_transform(self.texts).tocsr()  # (N_PAPERS, n_terms)

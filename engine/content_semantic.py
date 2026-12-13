@@ -84,6 +84,19 @@ def load_embeddings() -> np.ndarray:
     return np.load(EMBEDDINGS_PATH)
 
 
+def center_embeddings(embeddings: np.ndarray) -> np.ndarray:
+    """Subtract the corpus mean vector and re-normalise.
+
+    SPECTER2 vectors are anisotropic: they share a common direction, so even two random papers
+    have cosine ~0.82 (and 66% of all pairs exceed 0.80). After centering, random pairs average 0
+    and a paper's nearest neighbour sits around 0.70, so a similarity threshold or an MMR
+    penalty measures real closeness. Rankings by similarity to ONE query barely change; the
+    absolute values (thresholds, penalties) become meaningful.
+    """
+    centered = embeddings - embeddings.mean(axis=0, keepdims=True)
+    return (centered / np.linalg.norm(centered, axis=1, keepdims=True)).astype(np.float32)
+
+
 # --------------------------------------------------------------------------- #
 # Recommender
 # --------------------------------------------------------------------------- #

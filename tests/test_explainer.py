@@ -92,3 +92,14 @@ def test_same_author_rule_activates_with_metadata():
 def test_components_are_passed_through_for_the_contribution_bar():
     explanation = explainer().explain(0, item(3))
     assert explanation.components == item(3).components
+
+
+def test_interest_rule_only_for_chosen_topics_in_cold_start():
+    chosen = int(TOPICS.paper_topic[3])
+    cold = RecItem(3, 0.5, {}, chosen, "cold_start", "profile")
+    assert "interest" in rules_of(explainer().explain(-1, cold, library=np.array([], dtype=np.int64),
+                                                      interest_topic_ids=[chosen]))
+    assert "interest" not in rules_of(explainer().explain(-1, cold, library=np.array([], dtype=np.int64),
+                                                          interest_topic_ids=[chosen + 100]))
+    warm = RecItem(3, 0.5, {}, chosen, "interest")
+    assert "interest" not in rules_of(explainer().explain(0, warm, interest_topic_ids=[chosen]))

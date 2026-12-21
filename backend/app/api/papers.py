@@ -1,0 +1,90 @@
+"""GET /papers/search, /papers/{id}, /papers/{id}/similar; POST /papers/import (501 for now)."""
+
+from __future__ import annotations
+
+from typing import Annotated
+
+from fastapi import APIRouter, HTTPException, Query, status
+from sqlalchemy import func, select
+
+from backend.app.api.deps import DbSession, Engine, get_paper_or_404, paper_briefs
+from backend.app.api.schemas import PaperDetail, SearchOut, SimilarOut
+from backend.app.core.security import CurrentUser
+from backend.app.db.models import Paper, TaxonomyNode, UserTag
+from backend.app.services.library import library_ids
+
+router = APIRouter(prefix="/papers", tags=["papers"])
+
+
+@router.get("/search", response_model=SearchOut)
+def search(
+    user: CurrentUser,
+    db: DbSession,
+    engine: Engine,
+    q: Annotated[str | None, Query(max_length=200, description="Words or phrases; supports \"quotes\", OR, -not")] = None,
+    year_from: int | None = None,
+    year_to: int | None = None,
+    type: Annotated[str | None, Query(description="doc_type, e.g. article (OpenAlex)")] = None,
+    field: Annotated[int | None, Query(description="taxonomy node id (a field or a subfield)")] = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+    offset: Annotated[int, Query(ge=0)] = 0,
+):
+    """PostgreSQL full-text search on title (weight A) + abstract (weight B), ranked by ts_rank_cd.
+
+    Metadata filters only match papers whose metadata is known (filled by OpenAlex later).
+    """
+    query = select(Paper.id)
+    rank = None
+    if q and q.strip():
+        tsquery = func.websearch_to_tsquery("english", q)
+        query = query.where(Paper.search_vector.op("@@")(tsquery))
+        rank = func.ts_rank_cd(Paper.search_vector, tsquery)
+    if year_from is not None:
+        query = query.where(Paper.year >= year_from)
+    if year_to is not None:
+        query = query.where(Paper.year <= year_to)
+    if type:
+        query = query.where(Paper.doc_type == type)
+    if field is not None:
+        node = db.get(TaxonomyNode, field)
+        if node is None:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail=f"unknown taxonomy node {field}")
+        node_ids = [node.id] + list(db.scalars(select(TaxonomyNode.id).where(TaxonomyNode.parent_id == node.id)))
+        query = query.where(Paper.taxonomy_topic_id.in_(node_ids))
+
+    total = db.scalar(select(func.count()).select_from(query.subquery()))
+    ordered = query.order_by(rank.desc(), Paper.id) if rank is not None else query.order_by(Paper.id)
+    ids = list(db.scalars(ordered.limit(limit).offset(offset)))
+    briefs = paper_briefs(db, engine, ids)
+    return SearchOut(query=q, total=total, results=[briefs[i] for i in ids])
+
+
+@router.get("/{paper_id}", response_model=PaperDetail)
+def paper_detail(paper_id: int, user: CurrentUser, db: DbSession, engine: Engine):
+    paper = get_paper_or_404(db, paper_id)
+    brief = paper_briefs(db, engine, [paper_id])[paper_id]
+    tags = db.execute(select(UserTag.tag, func.count()).where(UserTag.paper_id == paper_id)
+                      .group_by(UserTag.tag).order_by(func.count().desc())).all()
+    library, _ = library_ids(db, user)
+    savers = int(engine.popularity[paper_id]) if paper_id < engine.n_papers else 0
+    return PaperDetail(**brief.model_dump(), abstract=paper.abstract, cited_by=paper.cited_by,
+                       openalex_id=paper.openalex_id, n_savers_train=savers, in_library=paper_id in library,
+                       tags=[{"tag": tag, "count": count} for tag, count in tags])
+
+
+@router.get("/{paper_id}/similar", response_model=SimilarOut)
+def similar_papers(paper_id: int, user: CurrentUser, db: DbSession, engine: Engine,
+                   k: Annotated[int, Query(ge=1, le=50)] = 10):
+    """Nearest papers by SPECTER2 cosine (FAISS)."""
+    get_paper_or_404(db, paper_id)
+    if paper_id >= engine.n_papers:
+        return SimilarOut(paper_id=paper_id, similar=[])
+    neighbours = engine.similar(paper_id, k)
+    briefs = paper_briefs(db, engine, [p for p, _ in neighbours])
+    return SimilarOut(paper_id=paper_id, similar=[{"paper": briefs[p], "similarity": round(s, 4)} for p, s in neighbours])
+
+
+@router.post("/import", status_code=status.HTTP_501_NOT_IMPLEMENTED)
+def import_paper(user: CurrentUser):
+    """Import a paper by DOI (Crossref / OpenAlex): a later stage."""
+    raise HTTPException(status.HTTP_501_NOT_IMPLEMENTED, detail="paper import arrives in a later stage")

@@ -1,0 +1,73 @@
+# ResearchHub API (backend)
+
+FastAPI + PostgreSQL 16. The recommendation engine (`engine/`) is loaded once at startup and kept
+in memory. All commands run from the **repository root**, inside WSL, with the project `.venv`.
+
+## 1. Install
+
+```bash
+uv pip install -r requirements/backend.txt
+```
+
+`.env` must contain the keys listed in `.env.example`: database, JWT and demo/admin accounts.
+Generate secrets with `python -c "import secrets; print(secrets.token_urlsafe(64))"`.
+
+## 2. Start the database
+
+```bash
+docker compose up -d db          # postgres:16, named volume pgdata, healthcheck
+docker compose ps                # wait for "(healthy)"
+```
+
+- If port 5432 is already in use on your machine, set `POSTGRES_PORT=5433` in `.env` and use that port in `DATABASE_URL` and `TEST_DATABASE_URL`.
+- The first start also creates the `researchhub_test` database for the tests (`backend/db-init/`).
+- If `docker` is not found inside WSL, turn on Docker Desktop → Settings → Resources → WSL integration, or call `docker.exe` instead.
+
+## 3. Migrate and seed
+
+```bash
+.venv/bin/alembic -c backend/alembic.ini upgrade head     # 11 tables
+.venv/bin/python pipeline/seed_db.py                      # ~10 s, safe to rerun
+```
+
+The seed loads:
+- 16,980 papers;
+- 5,551 demo accounts, `demo{user_id}@researchhub.local`, all with the password `DEMO_PASSWORD`;
+- the admin account (`ADMIN_EMAIL` / `ADMIN_PASSWORD`);
+- 204,986 frozen interactions with their split;
+- the 12 + 60 topic taxonomy.
+
+The engine artifacts must exist first. They come from `pipeline/evaluate.py` and `pipeline/build_topics.py`.
+
+## 4. Run
+
+```bash
+OPENBLAS_NUM_THREADS=1 .venv/bin/uvicorn backend.app.main:app --reload --reload-dir backend --reload-dir engine
+```
+
+- If port 8000 is taken, add `--port 8001`.
+- Swagger is at http://localhost:8000/docs. Call `POST /api/v1/auth/login`, click **Authorize**, then paste the `access_token`.
+- Health check: `curl localhost:8000/api/v1/health`.
+
+Every response carries an `X-Response-Time` header. Per-endpoint p50/p95 latency is visible to admins in `GET /api/v1/metrics/live`.
+
+## 5. Test
+
+```bash
+.venv/bin/python -m pytest -q tests/backend      # needs the db container
+.venv/bin/python -m pytest -q                    # everything (backend tests skip if the db is down)
+```
+
+The tests use `TEST_DATABASE_URL`, never the development database. Before running, they migrate it, seed it, and empty the portal tables.
+
+## Layout
+
+```
+backend/app/
+  main.py            app, middleware, engine lifespan, routers under /api/v1
+  core/              config (.env), security (bcrypt, JWT, roles), limiter (slowapi), latency middleware
+  db/                SQLAlchemy models, session, Alembic migrations
+  services/          EngineService (artifacts loaded once), the user's library and preferences
+  api/               auth, users (me, interests, library), papers, recommendations (+ explanations,
+                     xai/compare), living (feedback, ratings, tags), taxonomy (+ trends), metrics, system
+```

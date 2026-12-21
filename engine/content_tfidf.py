@@ -22,6 +22,7 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.preprocessing import normalize
 
 from engine.base import Recommender, nbytes
+from engine.data import user_item_matrix
 
 
 def make_vectorizer() -> TfidfVectorizer:
@@ -51,6 +52,10 @@ class TfidfRecommender(Recommender):
 
     def _fit(self, train: pd.DataFrame) -> None:
         self.paper_vectors = self.vectorizer.fit_transform(self.texts).tocsr()  # (N_PAPERS, n_terms)
+        self._build_profiles()
+
+    def _build_profiles(self) -> None:
+        """User profiles from the fitted paper vectors and the train matrix."""
         # Mean of each user's train-paper vectors = (row-normalised user-item matrix) @ paper vectors.
         library_sizes = np.asarray(self.train_matrix.sum(axis=1)).ravel()
         averaging = sparse.diags(1.0 / np.maximum(library_sizes, 1)) @ self.train_matrix
@@ -60,6 +65,24 @@ class TfidfRecommender(Recommender):
     def score(self, user_id: int) -> np.ndarray:
         profile = self.user_profiles[user_id]  # sparse (1, n_terms)
         return (profile @ self.paper_vectors_t).toarray().ravel()
+
+    def score_library(self, library: np.ndarray) -> np.ndarray:
+        """Cosine to the L2-normalised mean of the library's paper vectors (same profile as score())."""
+        if len(library) == 0:
+            return np.zeros(self.paper_vectors.shape[0], dtype=np.float32)
+        profile = normalize(sparse.csr_matrix(self.paper_vectors[library].mean(axis=0)))
+        return (profile @ self.paper_vectors_t).toarray().ravel()
+
+    @classmethod
+    def load(cls, directory: Path, train: pd.DataFrame, prefix: str = "tfidf") -> "TfidfRecommender":
+        """Rebuild from tfidf_vectorizer.joblib + tfidf_matrix.npz without refitting the vocabulary."""
+        model = cls.__new__(cls)
+        model.texts = []
+        model.vectorizer = joblib.load(directory / f"{prefix}_vectorizer.joblib")
+        model.paper_vectors = sparse.load_npz(directory / f"{prefix}_matrix.npz").tocsr()
+        model.train_matrix = user_item_matrix(train)
+        model._build_profiles()
+        return model
 
     def profile_keywords(self, user_id: int, n: int = 10) -> list[str]:
         """The n terms with the highest weight in the user's profile (used later by explanations)."""

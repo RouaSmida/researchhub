@@ -1,0 +1,24 @@
+# ResearchHub services. Only the database for now: during development the API runs locally
+# with uvicorn (see backend/README.md); the api and web services are added in a later stage.
+services:
+  db:
+    image: postgres:16
+    container_name: researchhub-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-researchhub}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-researchhub}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"   # host port; set POSTGRES_PORT in .env if 5432 is taken
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./backend/db-init:/docker-entrypoint-initdb.d:ro   # creates the separate test database
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:

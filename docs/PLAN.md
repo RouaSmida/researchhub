@@ -334,6 +334,9 @@ The backend is one FastAPI application (a modular monolith) exposing a versioned
 - JWT: 15-minute access token and 7-day refresh token, signed with HS256 and a secret from `.env`.
 - Roles: `researcher` and `admin` (RBAC dependency on each route).
 - Passwords hashed with bcrypt; never returned by the API.
+- Libraries: PyJWT and the `bcrypt` package directly. python-jose and passlib were planned, but both are barely
+  maintained (passlib errors with recent bcrypt releases, python-jose had two CVEs in 2024); the two maintained
+  libraries cover exactly what is needed: HS256 tokens with expiry, and salted password hashes.
 - Rate limiting with `slowapi`: 60 requests per minute per user, 10 per minute on `/chat` and `/auth/login`.
 - CORS restricted to the frontend origin; Pydantic validation on every input; parameterized SQL through SQLAlchemy.
 - Secrets only in `.env` (with a committed `.env.example`); the LLM key never reaches the browser.
@@ -467,7 +470,7 @@ The whole project lives in one GitHub repository and starts with one command: `d
 | Layer | Technologies |
 | --- | --- |
 | ML and data | Python 3.11, pandas, scikit-learn, `implicit`, sentence-transformers or `adapters` (SPECTER2), FAISS, numpy, pyarrow |
-| Backend | FastAPI, SQLAlchemy 2, Alembic, Pydantic, python-jose (JWT), passlib with bcrypt, slowapi, httpx |
+| Backend | FastAPI, SQLAlchemy 2, Alembic, Pydantic (pydantic-settings), PyJWT, bcrypt, slowapi, psycopg 3, httpx |
 | Database | PostgreSQL 16 |
 | LLM and agent | Groq or Gemini API (free tier), optional Ollama; optional LangGraph |
 | Frontend | Vite, React, TypeScript, Tailwind, shadcn/ui, TanStack Query, Framer Motion, Recharts, Plotly, cmdk |
@@ -476,7 +479,7 @@ The whole project lives in one GitHub repository and starts with one command: `d
 ```
 researchhub/
 ├── README.md               # pitch, screenshots, quick start, architecture image
-├── docker-compose.yml      # db, api, web
+├── docker-compose.yml      # db now (API runs with uvicorn in development); api and web later
 ├── Makefile                # pipeline, retrain, test, loadtest
 ├── .env.example
 ├── data/
@@ -503,16 +506,16 @@ researchhub/
 ├── pipeline/               # scripts that run the engine offline: load_raw, enrich_openalex, split,
 │                           # build_embeddings, build_topics, evaluate, explain_example, seed_db
 ├── reports/                # metrics_val.json / .csv (offline results read by the dashboard)
-├── tests/                  # pytest: split, metrics, reranker, explainer
+├── tests/                  # pytest: split, metrics, reranker, explainer, library scoring
+│   └── backend/            # API tests (TestClient) on a separate test database
 ├── backend/
 │   └── app/
 │       ├── main.py
 │       ├── core/           # config, security (JWT, RBAC), rate limits
-│       ├── db/             # models, session, migrations
+│       ├── db/             # models, session, Alembic migrations
 │       ├── api/            # auth, profile, papers, recommendations, xai, trends, feedback, chat, metrics
-│       ├── services/       # thin wrappers that load artifacts/ and call the top-level engine/
-│       ├── agent/          # tools, rag, llm client
-│       └── tests/
+│       ├── services/       # EngineService (artifacts loaded once at startup) and the user's library
+│       └── agent/          # tools, rag, llm client
 ├── frontend/
 │   └── src/
 │       ├── components/     # PaperCard, WhyChip, ModeSelector, ...

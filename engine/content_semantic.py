@@ -124,13 +124,26 @@ class Specter2Recommender(Recommender):
         self.embeddings = embeddings if embeddings is not None else load_embeddings()
 
     def _fit(self, train: pd.DataFrame) -> None:
+        """Keep each user's train papers; centroids are computed on first use and cached
+        (same result as computing them all up front, but the API starts in seconds)."""
+        # Sorted paper_ids: k-means depends on row order, so both paths use one canonical order
+        # (the frozen train split is already sorted by user and paper, so results are unchanged).
+        self.train_libraries = {int(user_id): np.sort(papers.to_numpy())
+                                for user_id, papers in train.groupby("user_id")["paper_id"]}
         self.user_centroids: dict[int, np.ndarray] = {}
-        for user_id, papers in train.groupby("user_id")["paper_id"]:
-            self.user_centroids[int(user_id)] = interest_centroids(self.embeddings[papers.to_numpy()])
 
     def score(self, user_id: int) -> np.ndarray:
+        if user_id not in self.user_centroids:
+            self.user_centroids[user_id] = interest_centroids(self.embeddings[self.train_libraries[user_id]])
         similarities = self.embeddings @ self.user_centroids[user_id].T  # (N_PAPERS, k)
         return similarities.max(axis=1)
+
+    def score_library(self, library: np.ndarray) -> np.ndarray:
+        """Same multi-interest profile, built from an explicit library."""
+        if len(library) == 0:
+            return np.zeros(len(self.embeddings), dtype=np.float32)
+        centroids = interest_centroids(self.embeddings[np.sort(np.asarray(library))])
+        return (self.embeddings @ centroids.T).max(axis=1)
 
     def artifact_nbytes(self) -> int:
         return nbytes(self.embeddings, *self.user_centroids.values())

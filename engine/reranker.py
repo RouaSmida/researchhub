@@ -109,6 +109,8 @@ class HybridLike(Protocol):
 
     def seen_items(self, user_id: int) -> np.ndarray: ...
 
+    def candidate_table_for_library(self, library: np.ndarray, candidate_mask: np.ndarray | None = None) -> CandidateTable: ...
+
 
 # --------------------------------------------------------------------------- #
 # Building blocks (pure functions, unit-tested)
@@ -264,8 +266,13 @@ class Reranker:
         trend_beta: float = 0.0,
         filters: Filters | None = None,
         candidate_mask: np.ndarray | None = None,
+        library: np.ndarray | None = None,
     ) -> list[RecItem]:
-        """The single public entry point used by the pipeline and, later, by the API."""
+        """The single public entry point used by the pipeline and by the API.
+
+        library: explicit paper_ids of the user's library (portal users, or dataset users with
+        portal saves). When given, it replaces the train library of `target` everywhere.
+        """
         if mode not in MODES:
             raise ValueError(f"unknown mode {mode!r}; expected one of {MODES}")
         if isinstance(target, ColdStartProfile) or mode == "cold_start":
@@ -274,7 +281,10 @@ class Reranker:
             return self._cold_start(target, k, filters, candidate_mask)
 
         user_id = int(target)
-        table = self.hybrid.candidate_table(user_id, candidate_mask)
+        if library is None:
+            table = self.hybrid.candidate_table(user_id, candidate_mask)
+        else:
+            table = self.hybrid.candidate_table_for_library(library, candidate_mask)
         paper_ids = table.paper_ids
         components = table.components(self.hybrid.weights)
         keep = (filters or Filters()).keep_mask(paper_ids, self.metadata)
@@ -296,7 +306,8 @@ class Reranker:
                                         candidate_topics[pool], self.topic_cap)
             order, final = pool[picked], values
         else:  # discovery
-            library = self.hybrid.seen_items(user_id)
+            if library is None:
+                library = self.hybrid.seen_items(user_id)
             top_topics, user_parents = user_topic_profile(library, self.topics, self.n_top_topics)
             order, reason_list = discovery_select(candidate_topics, relevance, top_topics,
                                                   self.topics.parent_of_topics, user_parents, k)

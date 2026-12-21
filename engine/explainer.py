@@ -12,6 +12,7 @@
                    saved it AND at least one paper of this library
      citation      an (undirected) citation link with a library paper
      discovery     picked by discovery mode from a sibling topic
+     interest      cold start: the paper's topic is one the user chose (or popular inside it)
      same_author   (inactive until OpenAlex authors arrive)
      trending      (inactive until a real trend provider exists)
 4. Return a structured Explanation: rules fired (id, sentence, evidence data) and the weighted
@@ -96,8 +97,17 @@ class Explainer:
             self.citation_neighbors.setdefault(int(b), set()).add(int(a))
 
     # ------------------------------------------------------------------ public
-    def explain(self, user_id: int, item: RecItem) -> Explanation:
-        library = self.train_matrix[user_id].indices
+    def explain(self, user_id: int, item: RecItem, library: np.ndarray | None = None,
+                interest_topic_ids: list[int] | None = None) -> Explanation:
+        """Fire every rule for one recommended item.
+
+        library: explicit library for portal users (default: the user's train papers). user_id is
+        only used to leave the user out of the co-saver count; -1 for users outside the dataset.
+        interest_topic_ids: the topics a user chose at onboarding (used by the cold-start rule).
+        """
+        if library is None:
+            library = self.train_matrix[user_id].indices
+        library = np.asarray(library, dtype=np.int64)
         explanation = Explanation(item.paper_id, item.mode, item.final_score, dict(item.components))
         rules = [
             self.rule_keywords(item.paper_id, library),
@@ -105,6 +115,7 @@ class Explainer:
             self.rule_community(user_id, item, library),
             self.rule_citation(item.paper_id, library),
             self.rule_discovery(item, library),
+            self.rule_interest(item, interest_topic_ids or []),
             self.rule_same_author(item.paper_id, library),
             self.rule_trending(item),
         ]
@@ -183,6 +194,17 @@ class Explainer:
         familiar = self.topics.topic_name(close[0])
         sentence = f"Outside your usual topics, but close to {familiar}"
         return RuleHit("discovery", sentence, {"paper_topic": item.topic_id, "user_topic": close[0], "parent": int(parent)})
+
+    def rule_interest(self, item: RecItem, interest_topic_ids: list[int]) -> RuleHit | None:
+        """Cold start: fires only when the paper's topic is one of the user's chosen topics."""
+        if item.mode != "cold_start" or item.topic_id == NO_TOPIC or item.topic_id not in interest_topic_ids:
+            return None
+        topic = self.topics.topic_name(item.topic_id)
+        if item.reason == "popular_in_topics":
+            sentence = f"Among the most saved papers in {topic}, a topic you chose"
+        else:
+            sentence = f"Matches {topic}, a topic you chose"
+        return RuleHit("interest", sentence, {"topic_id": item.topic_id, "reason": item.reason})
 
     def rule_same_author(self, paper_id: int, library: np.ndarray) -> RuleHit | None:
         """Inactive until author metadata exists (metadata with an 'author_names' column)."""

@@ -5,6 +5,9 @@ Scenarios (VAL only; the test split stays untouched until the single final run)
                  Random, MostPopular, TF-IDF, SPECTER2, ItemKNN, ALS and the Hybrid.
 - als_grid     : factors {128, 192, 256} x alpha {40, 60, 80} x regularization {0.01, 0.05},
                  chosen by NDCG@10 (an earlier 32/64/128 x 20/40 grid peaked at its edge).
+- als_factor_check : factors 384 and 512 at the best alpha/regularization, because 256 sat on the
+                 grid edge. A larger model replaces the grid winner only if it gains at least
+                 ALS_MIN_GAIN NDCG@10; otherwise the report notes "diminishing returns".
 - hybrid       : weights tuned on val by grid search (step 0.1) for NDCG@10.
 - mmr_curve    : diversity mode for lambda 1.0 ... 0.5 (accuracy vs diversity vs coverage), with the
                  MMR penalty on mean-centred SPECTER2 cosine; mmr_curve_raw_cosine repeats it on raw
@@ -63,6 +66,8 @@ ALS_GRID = [
     {"factors": f, "alpha": a, "regularization": r}
     for f in ALS_GRID_VALUES["factors"] for a in ALS_GRID_VALUES["alpha"] for r in ALS_GRID_VALUES["regularization"]
 ]
+ALS_EXTRA_FACTORS = (384, 512)
+ALS_MIN_GAIN = 0.005   # NDCG@10 a bigger (slower, heavier) ALS model must add to be kept
 MMR_LAMBDAS = (1.0, 0.9, 0.8, 0.7, 0.6, 0.5)
 SERENDIPITY_POPULAR_DEPTH = 50
 LATENCY_SAMPLE_USERS = 500
@@ -132,6 +137,35 @@ def reranker_fn(reranker: Reranker, mask: np.ndarray, **options) -> Callable[[in
 def grid_edges(best: dict) -> list[str]:
     """Hyper-parameters whose best value is the smallest or largest value tried (optimum maybe outside)."""
     return [name for name, values in ALS_GRID_VALUES.items() if best[name] in (min(values), max(values))]
+
+
+def als_factor_check(grid_best: AlsRecommender, grid_ndcg: float, grid_fit: float, train: pd.DataFrame,
+                     val_by_user: dict, n_warm: int, ctx: "EvalContext", warm_mask: np.ndarray):
+    """Try bigger factor counts past the grid edge; keep one only if it gains >= ALS_MIN_GAIN NDCG@10.
+
+    Returns (model to keep, its NDCG@10, its fit seconds, a report entry).
+    """
+    keep, keep_ndcg, keep_fit = grid_best, grid_ndcg, grid_fit
+    tried = []
+    for factors in ALS_EXTRA_FACTORS:
+        params = {"factors": factors, "alpha": grid_best.params["alpha"],
+                  "regularization": grid_best.params["regularization"]}
+        model, seconds = fit_timed(AlsRecommender(**params), train)
+        result = evaluate(model_fn(model, warm_mask), val_by_user, n_warm, ctx)
+        gain = result["NDCG@10"] - grid_ndcg
+        tried.append(params | {"NDCG@10": result["NDCG@10"], "gain_vs_grid_best": gain,
+                               "fit_seconds": round(seconds, 2), "factor_bytes": model.artifact_nbytes()})
+        print(f"  factors {factors}: NDCG@10 {result['NDCG@10']:.4f} (gain {gain:+.4f}), fit {seconds:.0f}s")
+        if gain >= ALS_MIN_GAIN and result["NDCG@10"] > keep_ndcg:
+            keep, keep_ndcg, keep_fit = model, result["NDCG@10"], seconds
+    if keep is grid_best:
+        note = (f"diminishing returns: factors {list(ALS_EXTRA_FACTORS)} add less than {ALS_MIN_GAIN} NDCG@10 "
+                f"over {grid_best.params['factors']}, so the smaller model is kept")
+    else:
+        note = f"factors {keep.params['factors']} kept: gains at least {ALS_MIN_GAIN} NDCG@10 over the grid best"
+    print(f"  -> {note}")
+    return keep, keep_ndcg, keep_fit, {"min_gain": ALS_MIN_GAIN, "grid_best_NDCG@10": grid_ndcg,
+                                        "tried": tried, "kept_factors": keep.params["factors"], "note": note}
 
 
 def fit_timed(model: Recommender, train: pd.DataFrame) -> tuple[Recommender, float]:
@@ -220,6 +254,11 @@ def main() -> None:
     report["als_best"] = best_als.params | {"on_grid_edge": grid_edges(best_als.params)}
     print(f"  best {best_als.params} NDCG@10 {best_ndcg:.4f}; on the grid edge for: "
           f"{report['als_best']['on_grid_edge'] or 'none'}")
+    best_als, best_ndcg, best_als_fit, report["als_factor_check"] = als_factor_check(
+        best_als, best_ndcg, best_als_fit, train, val_by_user, n_warm, EvalContext(embeddings, warm_ctx.novelty_per_paper),
+        warm_mask)
+    report["als_best"] = best_als.params | {"on_grid_edge": grid_edges(best_als.params),
+                                            "note": report["als_factor_check"]["note"]}
 
     # 2. Single strategies on warm val.
     strategies = [

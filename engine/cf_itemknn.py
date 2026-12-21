@@ -17,6 +17,7 @@ from scipy import sparse
 from sklearn.preprocessing import normalize
 
 from engine.base import Recommender, nbytes
+from engine.data import user_item_matrix
 
 
 def keep_top_k_per_row(matrix: sparse.csr_matrix, k: int) -> sparse.csr_matrix:
@@ -55,8 +56,23 @@ class ItemKnnRecommender(Recommender):
     def score(self, user_id: int) -> np.ndarray:
         return (self.train_matrix[user_id] @ self.neighbors).toarray().ravel()
 
+    def score_library(self, library: np.ndarray) -> np.ndarray:
+        """Sum of the neighbour rows of the library papers (same formula as score())."""
+        indicator = np.zeros(self.neighbors.shape[0], dtype=np.float32)
+        indicator[library] = 1.0
+        return np.asarray(self.neighbors.T @ indicator).ravel()
+
     def artifact_nbytes(self) -> int:
         return nbytes(self.neighbors)
 
     def save(self, path: Path) -> None:
         sparse.save_npz(path, self.neighbors)
+
+    @classmethod
+    def load(cls, path: Path, train: pd.DataFrame) -> "ItemKnnRecommender":
+        """Rebuild from itemknn_topk.npz (no refit; train gives each user's papers)."""
+        neighbors = sparse.load_npz(path).tocsr().astype(np.float32)
+        model = cls(n_neighbors=int(np.diff(neighbors.indptr).max()))
+        model.train_matrix = user_item_matrix(train)
+        model.neighbors = neighbors
+        return model

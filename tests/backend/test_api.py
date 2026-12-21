@@ -1,0 +1,209 @@
+"""API tests: auth, roles, recommendations (demo, new, cold-start users), downvotes, rate limits."""
+
+from __future__ import annotations
+
+from tests.backend.conftest import ENV, auth
+
+API = "/api/v1"
+GAME_PAPERS = [6648, 5742, 10428]   # papers recommended to demo user 503 (games / interaction design)
+
+
+# ---------------------------------------------------------------------- auth
+def test_register_login_refresh(client, new_user):
+    headers, tokens, email = new_user
+    assert tokens["token_type"] == "bearer" and tokens["expires_in"] == 15 * 60
+    me = client.get(f"{API}/me", headers=headers).json()
+    assert me["email"] == email and me["role"] == "researcher" and "password_hash" not in me
+
+    login = client.post(f"{API}/auth/login", json={"email": email, "password": "a-long-password"})
+    assert login.status_code == 200
+    refreshed = client.post(f"{API}/auth/refresh", json={"refresh_token": login.json()["refresh_token"]})
+    assert refreshed.status_code == 200
+    assert client.get(f"{API}/me", headers=auth(refreshed.json())).status_code == 200
+
+
+def test_duplicate_email_and_wrong_password(client, new_user):
+    _, _, email = new_user
+    again = client.post(f"{API}/auth/register", json={"email": email, "password": "another-password"})
+    assert again.status_code == 409
+    wrong = client.post(f"{API}/auth/login", json={"email": email, "password": "wrong-password"})
+    assert wrong.status_code == 401
+
+
+def test_password_rules(client):
+    too_short = client.post(f"{API}/auth/register", json={"email": "short@example.org", "password": "1234567"})
+    too_long = client.post(f"{API}/auth/register", json={"email": "long@example.org", "password": "é" * 40})  # 80 bytes
+    assert too_short.status_code == 422 and too_long.status_code == 422
+    login = client.post(f"{API}/auth/login", json={"email": "long@example.org", "password": "x" * 100})
+    assert login.status_code == 401
+
+
+def test_refresh_token_is_not_an_access_token(client, new_user):
+    _, tokens, _ = new_user
+    as_access = {"Authorization": f"Bearer {tokens['refresh_token']}"}
+    assert client.get(f"{API}/me", headers=as_access).status_code == 401
+    as_refresh = client.post(f"{API}/auth/refresh", json={"refresh_token": tokens["access_token"]})
+    assert as_refresh.status_code == 401
+
+
+def test_401_without_or_with_bad_token(client):
+    for path in ["/me", "/recommendations", "/library", "/papers/search?q=networks", "/xai/compare"]:
+        assert client.get(f"{API}{path}").status_code == 401, path
+    bad = {"Authorization": "Bearer not.a.jwt"}
+    assert client.get(f"{API}/me", headers=bad).status_code == 401
+    assert client.get(f"{API}/health").status_code == 200   # the one public route
+
+
+def test_403_for_non_admin_on_admin_routes(client, new_user, admin_headers):
+    headers, _, _ = new_user
+    assert client.get(f"{API}/metrics/offline", headers=headers).status_code == 403
+    assert client.get(f"{API}/metrics/live", headers=headers).status_code == 403
+    assert client.get(f"{API}/xai/compare?user_id=503", headers=headers).status_code == 403
+    offline = client.get(f"{API}/metrics/offline", headers=admin_headers)
+    assert offline.status_code == 200 and "warm_val" in offline.json()
+    assert client.get(f"{API}/metrics/live", headers=admin_headers).status_code == 200
+    assert client.get(f"{API}/xai/compare?user_id=503", headers=admin_headers).status_code == 200
+
+
+# ---------------------------------------------------------- recommendations
+def check_items(body: dict, k: int = 10) -> list[dict]:
+    items = body["items"]
+    assert len(items) == k
+    assert len({item["paper"]["id"] for item in items}) == k
+    for item in items:
+        assert abs(sum(item["components"].values()) - item["final_score"]) < 1e-3 or body["mode"] != "interest"
+    return items
+
+
+def test_demo_user_gets_10_explained_recommendations(client, demo_headers):
+    body = client.get(f"{API}/recommendations?mode=interest", headers=demo_headers(503)).json()
+    assert body["mode"] == "interest" and body["library_size"] == 22
+    items = check_items(body)
+    assert all(item["explanations"] for item in items), "every item should carry at least one rule sentence"
+    assert items[0]["paper"]["id"] == 6648      # same top paper as pipeline/explain_example.py
+
+    library = {entry["paper"]["id"] for entry in client.get(f"{API}/library", headers=demo_headers(503)).json()["papers"]}
+    assert not library & {item["paper"]["id"] for item in items}
+
+
+def test_new_user_after_saving_3_papers(client, new_user):
+    headers, _, _ = new_user
+    for paper_id in GAME_PAPERS:
+        assert client.post(f"{API}/library/{paper_id}", headers=headers).status_code == 201
+    body = client.get(f"{API}/recommendations", headers=headers).json()
+    assert body["mode"] == "interest" and body["library_size"] == 3
+    items = check_items(body)
+    assert not set(GAME_PAPERS) & {item["paper"]["id"] for item in items}
+    assert any(item["components"]["als"] > 0 for item in items), "ALS fold-in should score a new user"
+    assert sum(bool(item["explanations"]) for item in items) >= 8
+
+
+def test_cold_start_from_interests_only(client, new_user):
+    headers, _, _ = new_user
+    taxonomy = client.get(f"{API}/taxonomy", headers=headers).json()
+    chosen = taxonomy["fields"][0]["children"][:2]
+    response = client.put(f"{API}/profile/interests", headers=headers,
+                          json={"interests": [{"node_id": node["node_id"]} for node in chosen]})
+    assert response.status_code == 200 and len(response.json()) == 2
+
+    body = client.get(f"{API}/recommendations", headers=headers).json()
+    assert body["mode"] == "cold_start" and body["library_size"] == 0
+    items = check_items(body)
+    chosen_topics = {node["topic_id"] for node in chosen}
+    in_chosen = [item for item in items if item["paper"]["topic"]["id"] in chosen_topics]
+    assert len(in_chosen) >= 7
+    assert all(any(rule["rule_id"] == "interest" for rule in item["explanations"]) for item in in_chosen)
+
+
+def test_cold_start_without_anything_falls_back_to_popular(client, new_user):
+    headers, _, _ = new_user
+    body = client.get(f"{API}/recommendations", headers=headers).json()
+    assert body["mode"] == "cold_start"
+    assert {item["reason"] for item in check_items(body)} == {"popular_in_topics"}
+
+
+def test_downvoted_paper_is_excluded_immediately(client, demo_headers):
+    headers = demo_headers(1000)
+    first = client.get(f"{API}/recommendations", headers=headers).json()["items"][0]["paper"]["id"]
+    vote = client.post(f"{API}/feedback", headers=headers,
+                       json={"paper_id": first, "vote": -1, "reason": "not my field", "strategy": "hybrid", "mode": "interest"})
+    assert vote.status_code == 201
+    after = client.get(f"{API}/recommendations", headers=headers).json()
+    assert first not in {item["paper"]["id"] for item in after["items"]}
+    assert after["excluded_downvoted"] == 1
+    # A later thumbs up wins (latest vote counts): the paper can come back.
+    client.post(f"{API}/feedback", headers=headers, json={"paper_id": first, "vote": 1})
+    assert client.get(f"{API}/recommendations", headers=headers).json()["excluded_downvoted"] == 0
+
+
+def test_modes_and_strategies(client, demo_headers):
+    headers = demo_headers(503)
+    for mode in ["diversity", "discovery", "trend"]:
+        body = client.get(f"{API}/recommendations?mode={mode}&explore=0.3&trend=0.5", headers=headers).json()
+        assert body["mode"] == mode and len(body["items"]) == 10
+    for strategy in ["tfidf", "specter2", "itemknn", "als"]:
+        body = client.get(f"{API}/recommendations?strategy={strategy}", headers=headers).json()
+        assert len(body["items"]) == 10
+        assert all(value == 0 for key, value in body["items"][0]["components"].items() if key != strategy)
+    assert client.get(f"{API}/recommendations?mode=nonsense", headers=headers).status_code == 422
+
+
+def test_explanation_and_compare_for_self(client, demo_headers):
+    headers = demo_headers(503)
+    explanation = client.get(f"{API}/explanations/6648", headers=headers).json()
+    assert explanation["in_candidates"] and {r["rule_id"] for r in explanation["rules"]} >= {"keywords", "community"}
+    assert abs(sum(explanation["contribution_share"].values()) - 1) < 1e-3
+    compare = client.get(f"{API}/xai/compare", headers=headers).json()
+    assert set(compare["lists"]) == {"TF-IDF", "SPECTER2", "ItemKNN", "ALS", "Hybrid"}
+    assert len(compare["overlap"]) == 10
+
+
+# ------------------------------------------------------------ papers + living
+def test_search_detail_similar(client, new_user):
+    headers, _, _ = new_user
+    search = client.get(f"{API}/papers/search?q=collaborative filtering&limit=5", headers=headers).json()
+    assert search["total"] > 0 and len(search["results"]) == 5
+    assert "collaborative" in search["results"][0]["title"].lower() or search["total"] > 5
+    paper_id = search["results"][0]["id"]
+    detail = client.get(f"{API}/papers/{paper_id}", headers=headers).json()
+    assert detail["id"] == paper_id and detail["abstract"]
+    similar = client.get(f"{API}/papers/{paper_id}/similar?k=5", headers=headers).json()
+    assert len(similar["similar"]) == 5 and paper_id not in {s["paper"]["id"] for s in similar["similar"]}
+    assert client.get(f"{API}/papers/999999", headers=headers).status_code == 404
+
+
+def test_library_tags_ratings_and_live_counters(client, new_user, admin_headers):
+    headers, _, _ = new_user
+    before = client.get(f"{API}/metrics/live", headers=admin_headers).json()
+    client.post(f"{API}/library/42", headers=headers)
+    assert client.delete(f"{API}/library/42", headers=headers).status_code == 200
+    assert client.get(f"{API}/library", headers=headers).json()["size"] == 0
+    assert client.post(f"{API}/tags", headers=headers, json={"paper_id": 42, "tag": "  Network Science "}).status_code == 201
+    assert client.get(f"{API}/tags?paper_id=42", headers=headers).json()["tags"][0]["tag"] == "network science"
+    assert client.post(f"{API}/explanations/42/rating", headers=headers, json={"helpful": True}).status_code == 201
+    after = client.get(f"{API}/metrics/live", headers=admin_headers).json()
+    assert after["portal_saves"] == before["portal_saves"] + 1 and after["tags"] == before["tags"] + 1
+
+
+def test_not_implemented_yet(client, new_user):
+    headers, _, _ = new_user
+    assert client.post(f"{API}/chat", headers=headers).status_code == 501
+    assert client.post(f"{API}/papers/import", headers=headers).status_code == 501
+
+
+# ------------------------------------------------------------- rate limiting
+def test_login_rate_limit_returns_429(client):
+    statuses = [client.post(f"{API}/auth/login", json={"email": "nobody@example.org", "password": "x"}).status_code
+                for _ in range(11)]
+    assert statuses[:10] == [401] * 10
+    assert statuses[10] == 429
+
+
+def test_default_rate_limit_60_per_minute(client, new_user):
+    headers, _, _ = new_user
+    statuses = [client.get(f"{API}/me", headers=headers).status_code for _ in range(61)]
+    assert statuses.count(200) == 60 and statuses[-1] == 429
+
+
+def test_response_time_header(client):
+    assert client.get(f"{API}/health").headers["X-Response-Time"].endswith("ms")

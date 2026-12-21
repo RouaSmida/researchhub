@@ -1,0 +1,169 @@
+"""The PostgreSQL tables of PLAN.md "Data layer", as SQLAlchemy 2 typed models.
+
+Two kinds of interaction data are kept apart on purpose:
+- interactions_original: the frozen CiteULike-a data with its split label (train/val/test/cold_test).
+  It is never written by the API, so offline evaluation stays reproducible and leak-free.
+- interactions_portal, feedback, explanation_ratings, user_tags, user_interests: the living
+  dataset, written by the portal with a timestamp on every row.
+Metadata columns (year, venue, doc_type, is_retracted, cited_by, taxonomy) are nullable:
+OpenAlex enrichment fills them later.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+
+from sqlalchemy import (
+    Boolean, CheckConstraint, Computed, DateTime, Float, ForeignKey, Identity, Index, Integer, SmallInteger, String, Text,
+    UniqueConstraint, func,
+)
+from sqlalchemy.dialects.postgresql import TSVECTOR
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+ROLES = ("researcher", "admin")
+SPLITS = ("train", "val", "test", "cold_test")
+PORTAL_ACTIONS = ("save", "remove", "click")
+TAXONOMY_LEVELS = ("domain", "field", "subfield", "topic")
+
+
+def one_of(column: str, values: tuple[str, ...]) -> CheckConstraint:
+    allowed = ", ".join(f"'{value}'" for value in values)
+    return CheckConstraint(f"{column} IN ({allowed})", name=f"{column}_allowed")
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+def created_at_column() -> Mapped[datetime]:
+    return mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+class User(Base):
+    __tablename__ = "users"
+    __table_args__ = (one_of("role", ROLES),)
+
+    # Demo accounts use id = CiteULike-a user index (0-5,550); portal sign-ups start at 10,000.
+    id: Mapped[int] = mapped_column(Integer, Identity(start=10_000), primary_key=True)
+    email: Mapped[str] = mapped_column(String(320), unique=True, nullable=False)
+    password_hash: Mapped[str] = mapped_column(String(100), nullable=False)
+    role: Mapped[str] = mapped_column(String(20), nullable=False, server_default="researcher")
+    name: Mapped[str | None] = mapped_column(String(200))
+    institution: Mapped[str | None] = mapped_column(String(200))
+    # The CiteULike-a user index for the 5,551 demo accounts (NULL for portal sign-ups).
+    dataset_user_id: Mapped[int | None] = mapped_column(Integer, unique=True)
+    created_at: Mapped[datetime] = created_at_column()
+
+
+class TaxonomyNode(Base):
+    __tablename__ = "taxonomy_nodes"
+    __table_args__ = (one_of("level", TAXONOMY_LEVELS), UniqueConstraint("source", "level", "external_id"))
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(String(300), nullable=False)
+    level: Mapped[str] = mapped_column(String(20), nullable=False)
+    parent_id: Mapped[int | None] = mapped_column(ForeignKey("taxonomy_nodes.id", ondelete="CASCADE"))
+    source: Mapped[str] = mapped_column(String(20), nullable=False)    # "kmeans" now, "openalex" later
+    external_id: Mapped[int] = mapped_column(Integer, nullable=False)  # topic/parent id in that source
+
+
+class Paper(Base):
+    __tablename__ = "papers"
+    __table_args__ = (Index("ix_papers_search_vector", "search_vector", postgresql_using="gin"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)   # = engine paper_id (row of every artifact)
+    citeulike_id: Mapped[int | None] = mapped_column(Integer, unique=True)
+    title: Mapped[str] = mapped_column(Text, nullable=False)
+    abstract: Mapped[str | None] = mapped_column(Text)
+    year: Mapped[int | None] = mapped_column(SmallInteger)
+    venue: Mapped[str | None] = mapped_column(Text)
+    doc_type: Mapped[str | None] = mapped_column(String(50))
+    cited_by: Mapped[int | None] = mapped_column(Integer)
+    is_retracted: Mapped[bool | None] = mapped_column(Boolean)
+    openalex_id: Mapped[str | None] = mapped_column(String(40))
+    taxonomy_topic_id: Mapped[int | None] = mapped_column(ForeignKey("taxonomy_nodes.id", ondelete="SET NULL"))
+    # Full-text search: title weighted above abstract, maintained by PostgreSQL itself.
+    search_vector: Mapped[str] = mapped_column(
+        TSVECTOR,
+        Computed("setweight(to_tsvector('english', coalesce(title, '')), 'A') || "
+                 "setweight(to_tsvector('english', coalesce(abstract, '')), 'B')", persisted=True),
+    )
+
+
+class Author(Base):
+    __tablename__ = "authors"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(String(300), nullable=False)
+    openalex_id: Mapped[str | None] = mapped_column(String(40), unique=True)
+
+
+class PaperAuthor(Base):
+    __tablename__ = "paper_authors"
+
+    paper_id: Mapped[int] = mapped_column(ForeignKey("papers.id", ondelete="CASCADE"), primary_key=True)
+    author_id: Mapped[int] = mapped_column(ForeignKey("authors.id", ondelete="CASCADE"), primary_key=True)
+    position: Mapped[int | None] = mapped_column(SmallInteger)
+
+
+class InteractionOriginal(Base):
+    __tablename__ = "interactions_original"
+    __table_args__ = (one_of("split", SPLITS), Index("ix_interactions_original_paper", "paper_id"))
+
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    paper_id: Mapped[int] = mapped_column(ForeignKey("papers.id", ondelete="CASCADE"), primary_key=True)
+    split: Mapped[str] = mapped_column(String(10), nullable=False)
+
+
+class InteractionPortal(Base):
+    __tablename__ = "interactions_portal"
+    __table_args__ = (one_of("action", PORTAL_ACTIONS), Index("ix_interactions_portal_user", "user_id", "created_at"))
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    paper_id: Mapped[int] = mapped_column(ForeignKey("papers.id", ondelete="CASCADE"), nullable=False)
+    action: Mapped[str] = mapped_column(String(10), nullable=False)
+    created_at: Mapped[datetime] = created_at_column()
+
+
+class Feedback(Base):
+    __tablename__ = "feedback"
+    __table_args__ = (CheckConstraint("vote IN (-1, 1)", name="vote_allowed"), Index("ix_feedback_user", "user_id"))
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    paper_id: Mapped[int] = mapped_column(ForeignKey("papers.id", ondelete="CASCADE"), nullable=False)
+    vote: Mapped[int] = mapped_column(SmallInteger, nullable=False)    # +1 thumbs up, -1 thumbs down
+    reason: Mapped[str | None] = mapped_column(String(300))           # "not interested because ..."
+    strategy: Mapped[str | None] = mapped_column(String(30))
+    mode: Mapped[str | None] = mapped_column(String(30))
+    created_at: Mapped[datetime] = created_at_column()
+
+
+class ExplanationRating(Base):
+    __tablename__ = "explanation_ratings"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    paper_id: Mapped[int] = mapped_column(ForeignKey("papers.id", ondelete="CASCADE"), nullable=False)
+    helpful: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    created_at: Mapped[datetime] = created_at_column()
+
+
+class UserTag(Base):
+    __tablename__ = "user_tags"
+    __table_args__ = (UniqueConstraint("user_id", "paper_id", "tag"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    paper_id: Mapped[int] = mapped_column(ForeignKey("papers.id", ondelete="CASCADE"), nullable=False)
+    tag: Mapped[str] = mapped_column(String(100), nullable=False)
+    created_at: Mapped[datetime] = created_at_column()
+
+
+class UserInterest(Base):
+    __tablename__ = "user_interests"
+
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    taxonomy_node_id: Mapped[int] = mapped_column(ForeignKey("taxonomy_nodes.id", ondelete="CASCADE"), primary_key=True)
+    weight: Mapped[float] = mapped_column(Float, nullable=False, server_default="1.0")

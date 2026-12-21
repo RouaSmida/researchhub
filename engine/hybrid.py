@@ -104,13 +104,25 @@ class HybridRecommender(Recommender):
         cache_key = (user_id, None if candidate_mask is None else id(candidate_mask))
         if self._cache is not None and cache_key in self._cache:
             return self._cache[cache_key]
+        raw_scores = {key: generator.score(user_id) for key, generator in self.generators.items()}
+        table = self._build_table(raw_scores, self.seen_items(user_id), candidate_mask)
+        if self._cache is not None:
+            self._cache[cache_key] = table
+        return table
 
-        seen = self.seen_items(user_id)
-        raw_scores, proposed = {}, []
-        for key, generator in self.generators.items():
-            scores = generator.score(user_id).astype(np.float64)
-            raw_scores[key] = scores
-            eligible = scores.copy()
+    def candidate_table_for_library(self, library: np.ndarray, candidate_mask: np.ndarray | None = None) -> CandidateTable:
+        """The same table for an explicit library (portal users): every generator uses score_library()."""
+        library = np.asarray(library, dtype=np.int64)
+        raw_scores = {key: generator.score_library(library) for key, generator in self.generators.items()}
+        return self._build_table(raw_scores, library, candidate_mask)
+
+    def _build_table(self, raw_scores: dict[str, np.ndarray], seen: np.ndarray,
+                     candidate_mask: np.ndarray | None) -> CandidateTable:
+        """Candidates = union of each generator's top-n eligible papers; columns = min-max scores."""
+        proposed = []
+        for key in COMPONENT_KEYS:
+            eligible = raw_scores[key].astype(np.float64, copy=True)
+            raw_scores[key] = eligible.copy()
             eligible[seen] = -np.inf
             if candidate_mask is not None:
                 eligible[~candidate_mask] = -np.inf
@@ -127,11 +139,13 @@ class HybridRecommender(Recommender):
             else:
                 available = np.ones(len(paper_ids), dtype=bool)
             columns.append(min_max(raw_scores[key][paper_ids], available))
-        table = CandidateTable(paper_ids=paper_ids, normalized=np.column_stack(columns) if columns else np.zeros((0, 4)))
+        return CandidateTable(paper_ids=paper_ids, normalized=np.column_stack(columns) if columns else np.zeros((0, 4)))
 
-        if self._cache is not None:
-            self._cache[cache_key] = table
-        return table
+    def recommend_for_library(self, library, k=10, candidate_mask=None) -> np.ndarray:
+        table = self.candidate_table_for_library(library, candidate_mask)
+        if len(table.paper_ids) == 0:
+            return np.array([], dtype=np.int64)
+        return table.paper_ids[top_k(table.hybrid_scores(self.weights), k)]
 
     # ----------------------------------------------------------- Recommender API
     def score(self, user_id: int) -> np.ndarray:

@@ -1,0 +1,28 @@
+# FastAPI backend (backend/app). Install with: uv pip install -r requirements/backend.txt
+# Web framework and server
+fastapi
+uvicorn[standard]
+# Database: ORM, PostgreSQL driver (psycopg 3), migrations
+sqlalchemy>=2.0
+psycopg[binary]
+alembic
+# Settings from .env, request validation of emails
+pydantic-settings
+email-validator
+# Security: JWT (PyJWT) and password hashing (bcrypt), rate limiting
+pyjwt
+bcrypt
+slowapi
+# Engine runtime (the shared engine/ package; no torch needed online)
+numpy
+scipy
+pandas
+pyarrow
+scikit-learn
+implicit
+faiss-cpu
+joblib
+threadpoolctl
+# Tests (TestClient) and the curl/latency proof
+pytest
+httpx

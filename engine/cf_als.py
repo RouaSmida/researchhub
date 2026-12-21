@@ -14,6 +14,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from scipy import sparse
 from implicit.cpu.als import AlternatingLeastSquares
 from threadpoolctl import threadpool_limits
 
@@ -53,6 +54,17 @@ class AlsRecommender(Recommender):
     def score(self, user_id: int) -> np.ndarray:
         return self.item_factors @ self.user_factors[user_id]
 
+    def score_library(self, library: np.ndarray) -> np.ndarray:
+        """Fold-in: implicit's recalculate_user solves the user vector for this library from the
+        fixed item factors (one least-squares step, no retraining), then scores every paper."""
+        if len(library) == 0:
+            return np.zeros(self.item_factors.shape[0], dtype=np.float32)
+        row = sparse.csr_matrix((np.ones(len(library), dtype=np.float32), (np.zeros(len(library), dtype=np.int64),
+                                np.asarray(library, dtype=np.int64))), shape=(1, self.item_factors.shape[0]))
+        with threadpool_limits(limits=1, user_api="blas"):
+            user_vector = self.model.recalculate_user(0, row)
+        return self.item_factors @ np.asarray(user_vector, dtype=np.float32)
+
     def artifact_nbytes(self) -> int:
         return nbytes(self.user_factors, self.item_factors)
 
@@ -67,4 +79,5 @@ class AlsRecommender(Recommender):
                     iterations=int(saved["iterations"]), alpha=float(saved["alpha"]))
         model.train_matrix = user_item_matrix(train)
         model.user_factors, model.item_factors = saved["user_factors"], saved["item_factors"]
+        model.model.user_factors, model.model.item_factors = model.user_factors, model.item_factors  # for fold-in
         return model

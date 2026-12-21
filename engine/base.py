@@ -30,6 +30,27 @@ class Recommender:
     def score(self, user_id: int) -> np.ndarray:
         raise NotImplementedError
 
+    def score_library(self, library: np.ndarray) -> np.ndarray:
+        """Scores for an explicit library of paper_ids (a portal user, or a dataset user plus portal saves).
+
+        Gives the same profile as score(user_id) when library is the user's train library
+        (ALS is the exception: it folds the user in again from the item factors).
+        """
+        raise NotImplementedError
+
+    def recommend_for_library(
+        self,
+        library: np.ndarray,
+        k: int = 10,
+        candidate_mask: np.ndarray | None = None,
+    ) -> np.ndarray:
+        """Like recommend(), for an explicit library; the library papers themselves are excluded."""
+        scores = self.score_library(library).astype(np.float64, copy=True)
+        if candidate_mask is not None:
+            scores[~candidate_mask] = -np.inf
+        scores[library] = -np.inf
+        return top_k(scores, k)
+
     def seen_items(self, user_id: int) -> np.ndarray:
         """paper_ids the user saved in train."""
         row = self.train_matrix[user_id]

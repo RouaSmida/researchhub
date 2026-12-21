@@ -39,7 +39,7 @@ export function SettledSlider({ label, value, onChange, lowLabel, highLabel, dis
     <DisabledHint reason={disabledReason} className="block cursor-not-allowed rounded-md opacity-55">
       <div className="w-full">
         <div className="mb-2 flex items-baseline justify-between text-sm">
-          <span className="font-medium">{label}</span>
+          <span className="section-label text-lg">{label}</span>
           <span className="text-xs text-muted-foreground tabular-nums">{disabledReason ? 'off' : percent}</span>
         </div>
         <Slider

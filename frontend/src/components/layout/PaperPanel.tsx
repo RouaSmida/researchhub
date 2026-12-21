@@ -41,8 +41,8 @@ export function PaperPanel({ paperId, onClose }: { paperId: number | null; onClo
               </div>
               {paper.topic && <TopicChip name={paper.topic.name} parentName={paper.topic.parent_name} />}
               <section>
-                <h3 className="text-lg">Abstract</h3>
-                <p className="mt-2 text-[15px] leading-7 whitespace-pre-line">{paper.abstract || 'No abstract in the dataset for this paper.'}</p>
+                <h3 className="section-label border-b pb-1 text-lg">Abstract</h3>
+                <p className="mt-2 text-lg leading-7 whitespace-pre-line">{paper.abstract || 'No abstract in the dataset for this paper.'}</p>
               </section>
             </>
           )}

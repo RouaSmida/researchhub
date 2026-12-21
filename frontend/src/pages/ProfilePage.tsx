@@ -23,7 +23,7 @@ function Keywords({ keywords }: { keywords: InterestProfile['keywords'] }) {
         return (
           <li key={keyword}>
             <Link to={`/search?${new URLSearchParams({ keyword })}`} title={`In ${n_papers} of your papers. Search it.`}
-              className="inline-block rounded-md border px-2.5 py-1 hover:border-primary"
+              className="inline-block rounded-sm border px-2 py-0.5 hover:border-primary"
               style={{ fontSize: `${0.8 + 0.45 * strength}rem`, background: `color-mix(in srgb, var(--accent) ${Math.round(100 * strength)}%, var(--card))` }}>
               {keyword}
             </Link>
@@ -55,10 +55,10 @@ function Clusters({ clusters }: { clusters: InterestProfile['clusters'] }) {
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       {clusters.map((cluster, index) => (
-        <article key={index} className="rounded-lg border bg-card p-4 sm:p-6">
+        <article key={index} className="border-l-2 py-1 pl-4">
           <h3 className="text-lg">{cluster.keywords.join(', ')}</h3>
           <p className="text-sm text-muted-foreground">{cluster.size} {cluster.size === 1 ? 'paper' : 'papers'}, {Math.round(cluster.share * 100)}% of your library</p>
-          <ul className="mt-3 space-y-2 text-sm">
+          <ul className="mt-2 space-y-1.5 leading-5">
             {cluster.representative_papers.map((paper) => (
               <li key={paper.id}><Link to={`/papers/${paper.id}`} className="text-primary underline-offset-4 hover:underline">{paper.title}</Link></li>
             ))}
@@ -78,7 +78,7 @@ function AccountForm({ me }: { me: User }) {
     update.mutate({ name: text('name'), institution: text('institution'), research_statement: text('research_statement') })
   }
   return (
-    <form onSubmit={submit} className="grid gap-5 rounded-lg border bg-card p-4 sm:grid-cols-2 sm:p-6">
+    <form onSubmit={submit} className="grid gap-5 sm:grid-cols-2">
       <p className="text-sm text-muted-foreground sm:col-span-2">
         Signed in as <span className="font-medium text-foreground">{me.email}</span>, since {new Date(me.created_at).toLocaleDateString('en-GB', { dateStyle: 'long' })}
       </p>
@@ -104,7 +104,7 @@ export function ProfilePage() {
   return (
     <>
       <PageHeader title="Your profile">What ResearchHub believes you work on. Correct it here, and your feed follows.</PageHeader>
-      <div className="space-y-14">
+      <div className="space-y-4">
         {isError ? <ErrorState title="Your interest profile could not be loaded" error={error} onRetry={() => void refetch()} />
           : !profile ? <TilesSkeleton />
             : profile.library_size === 0 ? (
@@ -112,14 +112,14 @@ export function ProfilePage() {
                 Keywords, interests and your Bubble Meter appear once you have saved papers.
               </EmptyState>
             ) : (
-              <div className="grid items-start gap-6 lg:grid-cols-[1fr_22rem]">
-                <div className="space-y-6">
-                  <section className="rounded-lg border bg-card p-4 sm:p-6">
-                    <h2 className="mb-4 text-2xl">Keywords of your {profile.library_size.toLocaleString('en')} papers</h2>
+              <div className="grid items-start gap-4 lg:grid-cols-[1fr_22rem]">
+                <div className="space-y-4">
+                  <section className="sheet p-4 sm:p-6">
+                    <h2 className="section-label mb-4 border-b pb-1.5 text-xl">Keywords of your {profile.library_size.toLocaleString('en')} papers</h2>
                     <Keywords keywords={profile.keywords} />
                   </section>
-                  <section className="rounded-lg border bg-card p-4 sm:p-6">
-                    <h2 className="mb-4 text-2xl">Topics you read</h2>
+                  <section className="sheet p-4 sm:p-6">
+                    <h2 className="section-label mb-4 border-b pb-1.5 text-xl">Topics you read</h2>
                     <TopicBars topics={profile.topics} />
                   </section>
                 </div>
@@ -127,11 +127,11 @@ export function ProfilePage() {
               </div>
             )}
         {profile && (
-          <section>
+          <section className="sheet p-4 sm:p-6">
             <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
               <div>
-                <h2 className="text-2xl">Tune your interests</h2>
-                <p className="mt-1 text-muted-foreground">Boost a topic to see more of it. Mute it to hide it from every list.</p>
+                <h2 className="section-label text-xl">Tune your interests</h2>
+                <p className="mt-1 text-ink-soft italic">Boost a topic to see more of it. Mute it to hide it from every list.</p>
               </div>
               <Button asChild variant="link" className="px-0"><Link to="/feed">See the effect on your feed <ArrowRight aria-hidden /></Link></Button>
             </div>
@@ -139,14 +139,14 @@ export function ProfilePage() {
           </section>
         )}
         {profile && profile.clusters.length > 0 && (
-          <section>
-            <h2 className="text-2xl">Your interest groups</h2>
-            <p className="mt-1 mb-4 text-muted-foreground">SPECTER2 groups your papers by meaning, and searches around each group.</p>
+          <section className="sheet p-4 sm:p-6">
+            <h2 className="section-label text-xl">Your interest groups</h2>
+            <p className="mt-1 mb-4 border-b pb-3 text-ink-soft italic">SPECTER2 groups your papers by meaning, and searches around each group.</p>
             <Clusters clusters={profile.clusters} />
           </section>
         )}
-        <section>
-          <h2 className="mb-4 text-2xl">Account</h2>
+        <section className="sheet p-4 sm:p-6">
+          <h2 className="section-label mb-4 border-b pb-1.5 text-xl">Account</h2>
           {me.isError ? <ErrorState title="Your account could not be loaded" error={me.error} onRetry={() => void me.refetch()} />
             : me.data ? <AccountForm key={me.data.id} me={me.data} /> : <RowsSkeleton count={2} />}
         </section>

@@ -23,7 +23,7 @@ export function MethodViews({ comparison }: { comparison: PaperComparison }) {
     <>
       <ul aria-label="Methods that ranked this paper" className="space-y-3">
         {ranked.map(({ strategy, label, color, view }) => (
-          <li key={strategy} className="rounded-lg border bg-card p-4">
+          <li key={strategy} className="sheet p-4">
             <div className="mb-2 flex items-center gap-2">
               <StrategyMark color={color} />
               <h3 className="text-lg">{label}</h3>

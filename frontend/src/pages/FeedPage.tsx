@@ -42,12 +42,13 @@ export function FeedPage() {
       <PageHeader title="Your feed" action={<FilterPanel values={params} metadata={metadata} onChange={change} />} />
       <FeedControls params={params} coldStart={coldStart} metadata={metadata} onChange={change} />
 
-      <div className="mt-6 mb-4 space-y-2">
-        {list && !isError && (
+      {list && (!isError || outdated) && (
+      <div className="sheet my-4 space-y-2 px-5 py-4 sm:px-6">
+        {!isError && (
           <>
             <p className="leading-7" aria-live="polite">
-              <span className="font-serif text-lg">Why these? </span>
-              <span className="text-muted-foreground">
+              <span className="section-label text-lg">Why these? </span>
+              <span className="text-[1.05rem] text-ink-soft">
                 {whyThese(list, params, { topicCount: interests?.filter((i) => i.weight > 0).length ?? 0, hasStatement: Boolean(me?.research_statement) }, metadata)}
               </span>
             </p>
@@ -55,15 +56,16 @@ export function FeedPage() {
           </>
         )}
         {outdated && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary bg-accent px-4 py-3 text-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-primary bg-accent px-4 py-3">
             <span>{list.library_size === 0 ? 'Your library is no longer empty: your feed can now follow your reading.' : 'Your library changed since this list was made.'}</span>
             <Button size="sm" onClick={() => void refresh()}><RefreshCw aria-hidden /> Update my feed</Button>
           </div>
         )}
       </div>
+      )}
 
       {isError ? <ErrorState title="Your recommendations could not be loaded" error={error} onRetry={() => void refetch()} />
-        : !list ? <FeedSkeleton />
+        : !list ? <div className="mt-4"><FeedSkeleton /></div>
           : list.items.length === 0 ? (
             <EmptyState icon={SearchX} title="No paper fits these settings"
               action={<><Button onClick={() => change(DEFAULT_FEED_WITHOUT_FILTERS)}>Reset the feed</Button><Button asChild variant="outline"><Link to="/onboarding">Choose topics</Link></Button></>}>

@@ -391,10 +391,10 @@ The backend is one FastAPI application (a modular monolith) exposing a versioned
 
 The professor stressed that the frontend must be solid, so it gets 2.5 days of the sprint, a fixed design before coding, and a reusable component kit.
 
-**Design direction: "a modern research journal"**
+**Design direction: "Annotated preprint", a LaTeX preprint with the notes of a lab notebook**
 
-- Serif headings (Fraunces or Source Serif 4) with an Inter body.
-- Warm off-white paper background, one accent colour (deep teal), and a real dark mode.
+- EB Garamond for titles and reading text; Inter for controls, tables and numbers.
+- White sheets on faint graph paper, journal blue for links and actions, ink red for explanations, and a real dark mode.
 - Generous spacing, thin borders, almost no shadows; no generic admin template.
 - Inspiration cited in the report: Semantic Scholar (paper cards), Connected Papers (graph view), Elicit (assistant over papers), Linear (polish and speed).
 

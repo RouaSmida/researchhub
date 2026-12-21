@@ -12,19 +12,19 @@ export function BubbleGauge({ bubble }: { bubble: InterestProfile['bubble'] }) {
   const score = bubble.bubble_score ?? 0
   const percent = Math.round(score * 100)
   return (
-    <section aria-labelledby="bubble" className="flex flex-col rounded-lg border bg-card p-4 sm:p-6">
-      <h2 id="bubble" className="text-2xl">Bubble Meter</h2>
+    <section aria-labelledby="bubble" className="flex flex-col sheet p-4 sm:p-6">
+      <h2 id="bubble" className="section-label border-b pb-1.5 text-xl">Bubble Meter</h2>
       <svg viewBox="0 0 200 128" role="img" aria-label={`Bubble Meter: ${percent} out of 100`} className="mx-auto my-4 w-full max-w-64">
         <path d={ARC} fill="none" stroke="var(--muted)" strokeWidth="14" strokeLinecap="round" />
         {score > 0 && (
           <path d={ARC} fill="none" stroke="var(--primary)" strokeWidth="14" strokeLinecap="round"
             strokeDasharray={`${score * ARC_LENGTH} ${ARC_LENGTH}`} />
         )}
-        <text x="100" y="94" textAnchor="middle" className="fill-foreground font-serif text-4xl">{percent}</text>
-        <text x="20" y="123" textAnchor="middle" className="fill-muted-foreground text-[10px]">Open</text>
-        <text x="180" y="123" textAnchor="middle" className="fill-muted-foreground text-[10px]">Closed</text>
+        <text x="100" y="94" textAnchor="middle" className="fill-foreground font-sans text-4xl font-medium">{percent}</text>
+        <text x="20" y="123" textAnchor="middle" className="fill-muted-foreground font-sans text-[10px]">Open</text>
+        <text x="180" y="123" textAnchor="middle" className="fill-muted-foreground font-sans text-[10px]">Closed</text>
       </svg>
-      <p className="leading-7">
+      <p className="text-lg leading-7">
         Your reading covers {bubble.groups_covered} of {bubble.groups_total} research areas.
         {bubble.percentile !== null && ` ${Math.round(100 - bubble.percentile)}% of CiteULike researchers read in a tighter bubble than you.`}
       </p>

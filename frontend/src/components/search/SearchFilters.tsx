@@ -88,7 +88,7 @@ export function SearchFilters({ params, onChange }: SearchFiltersProps) {
   const { data: metadata } = useMetadataStatus()
   const metadataFilter = { values: params, metadata, onChange }
   return (
-    <section aria-label="Filters" className="grid gap-x-6 gap-y-5 rounded-lg border p-4 sm:grid-cols-2 sm:px-6 sm:py-5 lg:grid-cols-4">
+    <section aria-label="Filters" className="sheet grid gap-x-6 gap-y-5 p-4 sm:grid-cols-2 sm:px-6 sm:py-5 lg:grid-cols-4">
       <div className="space-y-2">
         <Label htmlFor="title">Title contains</Label>
         <SettledInput id="title" value={params.title} onSettle={(title) => onChange({ title }, { typing: true })} className="bg-card" />

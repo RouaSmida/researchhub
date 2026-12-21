@@ -13,10 +13,11 @@
     "gen:api": "openapi-typescript http://localhost:8001/openapi.json -o src/api/schema.d.ts",
     "screenshots": "node e2e/screenshots.mjs",
     "screenshots:stage9": "node e2e/stage9.mjs",
-    "screenshots:stage10": "node e2e/stage10.mjs"
+    "screenshots:stage10": "node e2e/stage10.mjs",
+    "screenshots:theme": "node e2e/theme.mjs"
   },
   "dependencies": {
-    "@fontsource/fraunces": "^5.3.2",
+    "@fontsource/eb-garamond": "^5.3.1",
     "@fontsource/inter": "^5.3.2",
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/react-query": "^5.108.9",

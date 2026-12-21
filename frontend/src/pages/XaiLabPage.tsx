@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { cn } from 'cn'
 import { BookOpen } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router'
 import { useComparison, useInterests, useMe } from '@/api/queries'
@@ -18,9 +19,9 @@ import { labUser } from '@/lib/xai'
 
 function Section({ title, intro, children }: { title: string; intro: string; children: ReactNode }) {
   return (
-    <section className="mt-14">
-      <h2 className="text-2xl">{title}</h2>
-      <p className="mt-1 mb-5 max-w-3xl text-muted-foreground">{intro}</p>
+    <section className="sheet mt-4 p-4 sm:p-6">
+      <h2 className="section-label text-xl">{title}</h2>
+      <p className="mt-0.5 mb-5 border-b pb-3 text-ink-soft italic">{intro}</p>
       {children}
     </section>
   )
@@ -38,10 +39,12 @@ function MethodComparison({ comparison, onOpen }: { comparison: Comparison; onOp
   const [highlighted, setHighlighted] = useState<number[]>([])
   return (
     <>
-      <p className="mt-8 mb-4 max-w-3xl leading-7">
-        {agreement(comparison)} <span className="text-muted-foreground">Point at a paper to find it in the other lists, or open it to see why each method chose it. The number beside a title is how many lists contain it.</span>
+      <div className="sheet p-4 sm:p-6">
+      <p className="mb-4 max-w-4xl text-lg leading-6">
+        {agreement(comparison)} <span className="text-ink-soft">Point at a paper to find it in the other lists, or open it to see why each method chose it. The number beside a title is how many lists contain it.</span>
       </p>
       <StrategyColumns comparison={comparison} highlighted={highlighted} onHighlight={setHighlighted} onOpen={onOpen} />
+      </div>
       <Section title="Overlap of the lists" intro="Jaccard similarity: shared papers divided by all the papers of the two lists. 0 means nothing in common, 1 the same ten papers. Point at a cell to mark the shared papers above.">
         <OverlapMatrix comparison={comparison} onHighlight={setHighlighted} />
       </Section>
@@ -78,20 +81,23 @@ function Lab({ isAdmin }: { isAdmin: boolean }) {
 
   return (
     <>
-      <PageHeader title="XAI Lab">One researcher, five methods side by side: where they agree, where they differ, and why.</PageHeader>
-      {isAdmin && <UserPicker userId={userId} onPick={(user) => { setOpenPaper(null); setParam('user', String(user)) }} />}
-      {libraryText && (
-        <p className="mt-4 text-sm text-muted-foreground">
-          {libraryText}
-          {userId !== undefined && ' In the reasons below, “your library” means theirs.'}
-          {hasBoosts && ' Your topic boosts are left out of the five lists, so that only the methods differ. The mode playground uses them.'}
-        </p>
-      )}
+      <PageHeader title="XAI Lab" below={(isAdmin || libraryText) && (
+        <>
+          {isAdmin && <UserPicker userId={userId} onPick={(user) => { setOpenPaper(null); setParam('user', String(user)) }} />}
+          {libraryText && (
+            <p className={cn('text-ink-soft', isAdmin && 'mt-3')}>
+              {libraryText}
+              {userId !== undefined && ' In the reasons below, “your library” means theirs.'}
+              {hasBoosts && ' Your topic boosts are left out of the five lists, so that only the methods differ. The mode playground uses them.'}
+            </p>
+          )}
+        </>
+      )}>One researcher, five methods side by side: where they agree, where they differ, and why.</PageHeader>
 
-      {isError ? <div className="mt-8"><ErrorState title="The comparison could not be loaded" error={error} onRetry={() => void refetch()} /></div>
-        : !comparison ? <Skeleton role="status" aria-label="Loading the five lists" className="mt-8 h-[40rem] rounded-lg" />
+      {isError ? <div><ErrorState title="The comparison could not be loaded" error={error} onRetry={() => void refetch()} /></div>
+        : !comparison ? <Skeleton role="status" aria-label="Loading the five lists" className="h-[40rem] rounded-lg" />
           : comparison.library_size === 0 ? (
-            <div className="mt-8">
+            <div>
               <EmptyState icon={BookOpen} title="There is nothing to compare yet" action={<Button asChild><Link to="/search">Find a paper to save</Link></Button>}>
                 Every method starts from a library, and yours is empty. Save one paper{isAdmin && ', or pick a researcher above'}.
               </EmptyState>

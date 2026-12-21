@@ -14,7 +14,7 @@ interface TopicChipProps {
 /** A research topic. The name always comes from the API: k-means keywords today, OpenAlex topics later. */
 export function TopicChip({ name, parentName, count, selected = false, onToggle }: TopicChipProps) {
   const look = cn(
-    'inline-flex max-w-full items-center gap-1.5 rounded-full border px-3 py-1 text-xs',
+    'inline-flex max-w-full items-center gap-1.5 rounded-sm border px-2 py-0.5 text-xs',
     selected ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-accent text-accent-foreground',
   )
   const label = <span className="truncate">{name}</span>

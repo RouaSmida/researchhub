@@ -17,7 +17,7 @@ import {
 /** Left navigation. Below 1024 px it shrinks to icons, which keep their names for screen readers. */
 function Sidebar() {
   return (
-    <aside className="sticky top-0 flex h-dvh w-16 shrink-0 flex-col border-r px-2 py-4 lg:w-60 lg:px-4">
+    <aside className="sticky top-0 flex h-dvh w-16 shrink-0 flex-col border-r bg-card px-2 py-4 lg:w-60 lg:px-4">
       <Link to="/feed" className="mb-6 flex justify-center px-2 lg:justify-start"><Logo compact /></Link>
       <nav aria-label="Main" className="space-y-1">
         {PAGES.map(({ to, label, icon: Icon, soon }) => (
@@ -102,12 +102,12 @@ export function AppShell() {
       <a href="#content" className="sr-only z-50 rounded-md bg-primary px-4 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:top-2 focus:left-2">Skip to content</a>
       <Sidebar />
       <div className="min-w-0 flex-1">
-        <header className="sticky top-0 z-20 flex h-16 items-center gap-2 border-b bg-background px-4 sm:px-8">
+        <header className="sticky top-0 z-20 flex h-16 items-center gap-2 border-b bg-card px-4 sm:px-8">
           <button
             type="button" onClick={() => setPaletteOpen(true)}
-            className="flex h-10 w-full max-w-md items-center gap-2 rounded-md border bg-card px-3 text-sm text-muted-foreground hover:border-input"
+            className="flex h-10 w-full min-w-0 max-w-md items-center gap-2 rounded-md border bg-card px-3 text-sm text-muted-foreground hover:border-input"
           >
-            <Search aria-hidden className="size-4" /> Search papers or jump to…
+            <Search aria-hidden className="size-4 shrink-0" /> <span className="min-w-0 truncate">Search papers or jump to…</span>
             <kbd className="ml-auto hidden rounded-sm border px-1.5 py-0.5 font-sans text-xs sm:inline">Ctrl K</kbd>
           </button>
           <div className="ml-auto flex items-center gap-1"><ThemeToggle /><UserMenu /></div>

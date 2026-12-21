@@ -106,7 +106,7 @@ async function darkTour() {
   await demoLogin(page)
   await shoot(page, '07_dark_mode')
   await page.goto(`${APP}/profile`)
-  await page.getByRole('heading', { name: 'Your topics' }).waitFor()
+  await page.getByRole('heading', { name: 'Tune your interests' }).waitFor()
   await shoot(page, '08_profile_dark')
 }
 

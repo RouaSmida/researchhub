@@ -22,7 +22,7 @@ export function MetricsTable({ metrics }: { metrics: OfflineMetrics }) {
   const bestOnNew = bestMethod(cold, 'NDCG@10')
   const cell = (best: boolean) => cn('px-3 py-2 text-right tabular-nums', best && 'bg-accent font-semibold text-accent-foreground')
   return (
-    <div className="relative overflow-x-auto rounded-lg border bg-card">
+    <div className="relative overflow-x-auto rounded-lg border">
       <table className="w-full min-w-[56rem] text-sm">
         <caption className="sr-only">Offline results of the five methods. The best value of each column is marked.</caption>
         <thead>
@@ -59,11 +59,11 @@ export function MetricsPanel() {
   const researchers = metrics.warm_val.Hybrid?.n_users
   return (
     <div className="space-y-5">
-      <ul className="max-w-3xl list-disc space-y-1.5 pl-5 leading-7" aria-label="How to read the results">
+      <ul className="max-w-3xl list-disc space-y-1 pl-5 text-lg leading-7" aria-label="How to read the results">
         {metricsReading(metrics).map((sentence) => <li key={sentence}>{sentence}</li>)}
       </ul>
       <MetricsTable metrics={metrics} />
-      <p className="max-w-3xl text-sm leading-6 text-muted-foreground">
+      <p className="max-w-4xl leading-6 text-muted-foreground">
         Measured on the validation papers of {researchers?.toLocaleString('en')} researchers, hidden during training. The Hybrid weights were chosen on
         these same papers, so the final test run may be slightly lower. New papers compete only with other new papers: do not compare that column with the others.
       </p>

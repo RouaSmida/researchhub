@@ -41,7 +41,7 @@ export function ModePlayground({ userId, mode, onModeChange, onOpen }: ModePlayg
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
         <SegmentedControl label="Mode" value={mode} options={PLAYGROUND_MODES} onChange={onModeChange} />
-        {list && <p className="text-sm text-muted-foreground" aria-live="polite">{summary} {showMoves && `${newCount} of ${items.length} papers are new compared with Interest mode.`}</p>}
+        {list && <p className="text-ink-soft italic" aria-live="polite">{summary} {showMoves && `${newCount} of ${items.length} papers are new compared with Interest mode.`}</p>}
       </div>
       {isError ? <ErrorState title="This list could not be loaded" error={error} onRetry={() => void refetch()} />
         : !list ? <FeedSkeleton />

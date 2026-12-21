@@ -22,7 +22,7 @@ interface PaperCardProps {
   onVote?: (vote: 1 | -1 | null) => void
 }
 
-/** One recommended paper: what it is, why it is here, how its score is built, and what to do with it. */
+/** One recommended paper, set like a page of a preprint: title, reasons as footnotes, the score bar, and the actions. */
 export function PaperCard({ item, saved = false, onOpen, note, onSave, onVote }: PaperCardProps) {
   const [showAll, setShowAll] = useState(false)
   const { paper } = item
@@ -34,52 +34,54 @@ export function PaperCard({ item, saved = false, onOpen, note, onSave, onVote }:
   const hiddenCount = explanations.length - VISIBLE_RULES
   const liked = item.my_vote === 1
 
+  const footnoteMarkers = rules.map((_, index) => index + 1).join(',') || undefined
+
   return (
-    <article className="flex gap-4 rounded-lg border bg-card p-4 sm:gap-5 sm:px-6 sm:py-5" aria-labelledby={`paper-${paper.id}`}>
-      <span className="w-6 shrink-0 pt-0.5 text-right font-serif text-xl text-muted-foreground tabular-nums sm:w-8 sm:text-2xl">
-        <span className="sr-only">Rank </span>{item.rank}
-      </span>
-      <div className="min-w-0 flex-1 space-y-2.5">
-        <header className="space-y-1">
-          <h3 id={`paper-${paper.id}`} className="text-lg leading-snug sm:text-xl">
+    <article className="sheet px-4 py-4 sm:px-7 sm:py-5" aria-labelledby={`paper-${paper.id}`}>
+      <div className="space-y-3">
+        <header>
+          <div className="mb-1.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+            <p className="section-label text-lg">recommendation {item.rank}</p>
+            {paper.topic && <TopicChip name={paper.topic.name} parentName={paper.topic.parent_name} />}
+          </div>
+          <h3 id={`paper-${paper.id}`} className="text-[1.35rem] leading-7 sm:text-2xl sm:leading-8">
             {onOpen ? (
-              <button type="button" onClick={() => onOpen(paper.id)} className="text-left decoration-primary decoration-1 underline-offset-4 hover:underline">
+              <button type="button" data-notes={footnoteMarkers} onClick={() => onOpen(paper.id)} className="text-left text-pretty decoration-primary decoration-1 underline-offset-4 hover:underline">
                 {paper.title}
               </button>
-            ) : paper.title}
+            ) : <span data-notes={footnoteMarkers}>{paper.title}</span>}
           </h3>
           <PaperMeta paper={paper} />
           {note}
+          {paper.top_tags.length > 0 && (
+            <p className="mt-1 flex flex-wrap gap-x-3 text-xs text-muted-foreground">
+              {paper.top_tags.slice(0, 3).map((tag) => <span key={tag}>#{tag}</span>)}
+            </p>
+          )}
         </header>
 
-        {(paper.topic || paper.top_tags.length > 0) && (
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            {paper.topic && <TopicChip name={paper.topic.name} parentName={paper.topic.parent_name} />}
-            {paper.top_tags.slice(0, 3).map((tag) => (
-              <span key={tag} className="text-xs text-muted-foreground">#{tag}</span>
-            ))}
-          </div>
-        )}
-
         {explanations.length > 0 ? (
-          <ul className="space-y-1" aria-label="Why this paper">
+          <div>
+            <div aria-hidden className="mb-2 w-24 border-t border-foreground/50" />
+            <ul className="space-y-0.5 text-ink-soft" aria-label="Why this paper">
               {rules.map((rule, index) => (
-                <WhyChip key={`${rule.rule_id}-${index}`} rule={rule}>
+                <WhyChip key={`${rule.rule_id}-${index}`} rule={rule} look="footnote" number={index + 1}>
                   {hiddenCount > 0 && index === rules.length - 1 && (
                     <button
                       type="button"
                       aria-expanded={showAll}
                       onClick={() => setShowAll(!showAll)}
-                      className="ml-3 font-medium whitespace-nowrap text-primary underline-offset-4 hover:underline"
+                      className="ml-3 text-xs font-medium whitespace-nowrap text-primary underline-offset-4 hover:underline"
                     >
                       {showAll ? 'Show fewer' : `+${hiddenCount} more`}
                     </button>
                   )}
                 </WhyChip>
               ))}
-          </ul>
+            </ul>
+          </div>
         ) : (
-          <p className="text-sm text-muted-foreground">
+          <p className="text-ink-soft italic">
             {item.reason === 'popular_in_topics' ? 'One of the most saved papers overall.' : 'Ranked by its score alone: no single reason stands out.'}
           </p>
         )}

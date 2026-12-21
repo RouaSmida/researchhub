@@ -17,7 +17,7 @@ export function CompactPaperCard({ paper, note, action }: CompactPaperCardProps)
   return (
     <article className="flex items-start gap-4 px-4 py-4 sm:px-6">
       <div className="min-w-0 flex-1 space-y-2">
-        <h3 className="text-lg leading-snug">
+        <h3 className="text-xl leading-snug">
           <Link to={`/papers/${paper.id}`} className="decoration-primary decoration-1 underline-offset-4 hover:underline">{paper.title}</Link>
         </h3>
         <PaperMeta paper={paper} />

@@ -23,10 +23,10 @@ export function RuleEvidence({ rule }: { rule: ExplainedRule }) {
   const text = evidenceText(rule)
   if (!keywords.length && !papers.length && !text) return null
   return (
-    <div className="mt-1.5 ml-7 space-y-1.5 text-sm text-muted-foreground">
+    <div className="mt-1 space-y-1 text-[0.95rem] leading-5 text-muted-foreground">
       {keywords.length > 0 && (
         <p className="flex flex-wrap gap-1.5">
-          {keywords.map((keyword) => <mark key={keyword} className="rounded-[3px] bg-highlight px-1.5 text-foreground">{keyword}</mark>)}
+          {keywords.map((keyword) => <mark key={keyword} className="rounded-sm bg-highlight px-1.5 text-foreground">{keyword}</mark>)}
         </p>
       )}
       {papers.length > 0 && (

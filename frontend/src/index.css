@@ -1,5 +1,6 @@
-/* ResearchHub design tokens: "a modern research journal".
-   Warm paper, ink text, ONE accent (deep teal), thin borders, almost no shadows. 8px spacing grid.
+/* ResearchHub design tokens: "Annotated preprint".
+   A LaTeX preprint (EB Garamond, small caps, thin rules) with the notes of its reader in ink red, on
+   white sheets over graph paper. Blue is for links and controls, red only for explanations.
    Every colour is a CSS variable, so dark mode only swaps values. Names follow shadcn/ui. */
 @import 'tailwindcss';
 @import 'tw-animate-css';
@@ -7,70 +8,85 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --radius: 0.5rem;
+  --radius: 4px;
 
-  --background: #faf7f1; /* paper */
-  --foreground: #1f1d1a; /* ink */
-  --card: #fffdf9;
-  --card-foreground: #1f1d1a;
-  --popover: #fffdf9;
-  --popover-foreground: #1f1d1a;
-  --primary: #0f5e5a; /* the accent */
+  --background: #ffffff; /* the page, under the grid */
+  --foreground: #111111; /* ink */
+  --ink-soft: #444444; /* authors, venue, introductions */
+  --card: #ffffff; /* a sheet */
+  --card-foreground: #111111;
+  --popover: #ffffff;
+  --popover-foreground: #111111;
+  --primary: #1f3a5f; /* journal blue: links, focus, controls */
   --primary-foreground: #ffffff;
-  --secondary: #f1ebdf;
-  --secondary-foreground: #1f1d1a;
-  --muted: #efe9dd;
-  --muted-foreground: #655f55;
-  --accent: #e1ece8; /* the accent as a tint: selected and hovered things */
-  --accent-foreground: #0f5e5a;
-  --destructive: #a63a2b;
-  --border: #e4ddd0;
-  --input: #cfc6b5;
-  --ring: #0f5e5a;
-  --highlight: #f6dd9b; /* the marker pen: explanation keywords found in a text */
+  --secondary: #f1efea;
+  --secondary-foreground: #111111;
+  --muted: #f1efea;
+  --muted-foreground: #6e6a62;
+  --accent: #e9eef5; /* journal blue as a tint: selected and hovered things */
+  --accent-foreground: #1f3a5f;
+  --destructive: #a3271b;
+  --border: #dcdad4;
+  --input: #b9b5ab;
+  --ring: #1f3a5f;
+  --highlight: #f3e3b5; /* the marker pen: explanation keywords found in a text */
+  --annotation: #8a3b2e; /* ink red: what the system writes in the margin */
+  --annotation-rule: #c98b6b;
+
+  /* The page behind the sheets (components/layout/NotebookBackground.tsx). */
+  --grid-line: rgb(0 0 0 / 0.035);
+  --grid-line-strong: rgb(0 0 0 / 0.06);
+  --ink-square-opacity: 1;
 
   /* Contribution bar: one fixed colour per strategy, checked for colour-blind separation. */
-  --score-tfidf: #1b7f79;
-  --score-specter2: #bd7f14;
-  --score-itemknn: #5566b8;
-  --score-als: #b0507e;
+  --score-tfidf: #359090;
+  --score-specter2: #be862e;
+  --score-itemknn: #365da5;
+  --score-als: #9d3d6d;
 }
 
 .dark {
-  --background: #171614;
-  --foreground: #ece7dd;
-  --card: #201e1b;
-  --card-foreground: #ece7dd;
-  --popover: #262420;
-  --popover-foreground: #ece7dd;
-  --primary: #6cc2b8;
-  --primary-foreground: #0e1f1d;
-  --secondary: #2a2723;
-  --secondary-foreground: #ece7dd;
-  --muted: #2a2723;
-  --muted-foreground: #a8a194;
-  --accent: #1d302d;
-  --accent-foreground: #6cc2b8;
-  --destructive: #e08573;
-  --border: #35322c;
-  --input: #4a463e;
-  --ring: #6cc2b8;
-  --highlight: #5c4a1c;
+  --background: #1c1b19;
+  --foreground: #ece8df;
+  --ink-soft: #cbc5b8;
+  --card: #232220;
+  --card-foreground: #ece8df;
+  --popover: #2a2826;
+  --popover-foreground: #ece8df;
+  --primary: #a3bddd;
+  --primary-foreground: #14202f;
+  --secondary: #2e2c29;
+  --secondary-foreground: #ece8df;
+  --muted: #2e2c29;
+  --muted-foreground: #a8a196;
+  --accent: #2b3543;
+  --accent-foreground: #a3bddd;
+  --destructive: #e88f7f;
+  --border: #3b3935;
+  --input: #5a564e;
+  --ring: #a3bddd;
+  --highlight: #594a20;
+  --annotation: #e0a08e;
+  --annotation-rule: #96614a;
 
-  --score-tfidf: #2f9e95;
-  --score-specter2: #d09a35;
-  --score-itemknn: #7f8ee6;
-  --score-als: #d06f9c;
+  --grid-line: rgb(255 255 255 / 0.022);
+  --grid-line-strong: rgb(255 255 255 / 0.04);
+  --ink-square-opacity: 0.6;
+
+  --score-tfidf: #418d7c;
+  --score-specter2: #c7a448;
+  --score-itemknn: #9490fa;
+  --score-als: #e56bb3;
 }
 
 @theme {
   --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
-  --font-serif: 'Fraunces', ui-serif, Georgia, serif;
+  --font-serif: 'EB Garamond', Garamond, Georgia, serif;
 }
 
 @theme inline {
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: calc(var(--radius) - 1px);
   --radius-lg: var(--radius);
 
   --color-background: var(--background);
@@ -92,6 +108,27 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-highlight: var(--highlight);
+  --color-ink-soft: var(--ink-soft);
+  --color-annotation: var(--annotation);
+  --color-annotation-rule: var(--annotation-rule);
+}
+
+/* A white sheet of paper: every piece of content lies on one, so no text touches the grid. */
+@utility sheet {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: 0 1px 1px rgb(0 0 0 / 0.04);
+}
+
+/* Section titles in small caps, like the headings of a journal. The text itself keeps its capitals. */
+@utility section-label {
+  font-family: var(--font-serif);
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.06em;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--ink-soft);
 }
 
 @layer base {
@@ -105,13 +142,31 @@
     color-scheme: dark;
   }
   body {
-    @apply bg-background font-sans text-foreground antialiased;
+    @apply bg-background font-serif text-foreground antialiased;
   }
   h1,
   h2,
   h3 {
     @apply font-serif font-medium;
     text-wrap: balance;
+  }
+  /* The reading text is Garamond. Controls, tables, numbers and the smallest print are Inter. */
+  button, input, textarea, select, label, table, nav, kbd, summary,
+  .text-xs, .tabular-nums,
+  [data-slot='button'], [data-slot*='menu'], [data-slot*='select'], [data-slot*='command'], [data-slot*='tooltip'] {
+    font-family: var(--font-sans);
+  }
+  :is(h1, h2, h3) button {
+    font-family: inherit;
+  }
+  /* The numbers of a paper's footnotes, after its title. In CSS, so the title stays a clean text. */
+  [data-notes]::after {
+    content: attr(data-notes) / '';
+    margin-left: 0.25em;
+    vertical-align: super;
+    font-size: 0.6em;
+    line-height: 0;
+    color: var(--annotation);
   }
   button:not(:disabled),
   [role='button']:not([aria-disabled='true']) {
@@ -135,4 +190,64 @@
     var(--foreground) 0 2px,
     color-mix(in srgb, var(--foreground) 25%, transparent) 2px 5px
   );
+}
+
+/* The marker pen: a soft band behind the words, not a box around them. */
+.marker {
+  color: inherit;
+  background: linear-gradient(transparent 8%, var(--highlight) 8% 90%, transparent 90%);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+/* ---------------------------------------------------------------- the page behind the sheets */
+.notebook {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+/* Pages full of tables and charts: half as strong. */
+.notebook[data-quiet] {
+  opacity: 0.5;
+}
+.notebook-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--grid-line-strong) 1px, transparent 1px), linear-gradient(90deg, var(--grid-line-strong) 1px, transparent 1px),
+    linear-gradient(var(--grid-line) 1px, transparent 1px), linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+  mask-image: radial-gradient(ellipse 75% 75% at center, black 45%, transparent 100%);
+}
+/* Only transform changes, so the browser blurs each square once and then just moves the picture. */
+.ink-square {
+  position: absolute;
+  border-radius: 40px;
+  filter: blur(70px);
+  will-change: transform;
+  animation: ink-drift 60s ease-in-out infinite alternate;
+}
+@keyframes ink-drift {
+  from {
+    transform: translate3d(-40px, -30px, 0) rotate(-12deg);
+  }
+  50% {
+    transform: translate3d(50px, 20px, 0) rotate(14deg);
+  }
+  to {
+    transform: translate3d(-10px, 70px, 0) rotate(38deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ink-square {
+    animation: none;
+    will-change: auto;
+  }
+}
+@media print {
+  .notebook {
+    display: none;
+  }
 }

@@ -28,10 +28,10 @@ interface TopicControlProps {
 function TopicControl({ topic, disabled, onChange }: TopicControlProps) {
   const boosted = topic.weight > 0
   const muted = topic.weight < 0
-  const toggle = 'grid size-8 place-items-center rounded-full disabled:opacity-50'
+  const toggle = 'grid size-8 place-items-center rounded-sm disabled:opacity-50'
   return (
     <li data-state={boosted ? 'boosted' : muted ? 'muted' : 'normal'}
-      className={cn('inline-flex items-center gap-0.5 rounded-full border py-0.5 pr-1 pl-4 text-sm',
+      className={cn('inline-flex items-center gap-0.5 rounded-md border py-0.5 pr-1 pl-3 text-base',
         boosted && 'border-primary bg-accent text-accent-foreground', muted && 'border-dashed border-input text-muted-foreground', !boosted && !muted && 'bg-card')}>
       <span className={cn(muted && 'line-through')}>{topic.name}</span>
       {(boosted || muted) && <span className="ml-1.5 text-xs font-medium">{boosted ? 'boosted' : 'muted'}</span>}

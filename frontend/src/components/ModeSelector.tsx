@@ -27,7 +27,7 @@ export function SegmentedControl<T extends string>({ label, value, options, onCh
       aria-label={label}
       value={value ?? ''}
       onValueChange={(next) => next && onChange(next as T)} // '' = click on the active option: keep it
-      className="inline-flex max-w-full flex-wrap gap-1 rounded-lg border bg-card p-1"
+      className="inline-flex max-w-full flex-wrap gap-1 sheet p-1"
     >
       {options.map(({ value: option, label: text, summary, icon: Icon, disabledReason }) => (
         <DisabledHint key={option} reason={disabledReason}>

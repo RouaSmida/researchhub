@@ -24,16 +24,16 @@ const SORTS: { value: LibrarySort; label: string }[] = [
 /** What this user added to the living dataset, apart from the frozen CiteULike-a data. */
 function Contributions() {
   const { data, isError, refetch } = useContributions()
-  if (isError) return <p className="mb-8 text-sm text-muted-foreground">Your contributions could not be counted. <button type="button" className="font-medium text-primary hover:underline" onClick={() => void refetch()}>Try again</button></p>
+  if (isError) return <p className="sheet mb-4 px-6 py-4 text-muted-foreground">Your contributions could not be counted. <button type="button" className="font-medium text-primary hover:underline" onClick={() => void refetch()}>Try again</button></p>
   const counts = [['Saved papers', data?.saves], ['Votes', data?.votes], ['Added tags', data?.tags], ['Rated explanations', data?.ratings]] as const
   return (
-    <section aria-labelledby="contributions" className="mb-8 rounded-lg border p-4 sm:px-6 sm:py-5">
-      <h2 id="contributions" className="text-lg">Your contributions to the dataset</h2>
+    <section aria-labelledby="contributions" className="sheet mb-4 p-4 sm:px-6 sm:py-5">
+      <h2 id="contributions" className="section-label border-b pb-1.5 text-lg">Your contributions to the dataset</h2>
       <dl className="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-4">
         {counts.map(([label, value]) => (
           <div key={label} className="flex flex-col-reverse">
             <dt className="text-sm text-muted-foreground">{label}</dt>
-            <dd className="font-serif text-3xl">{value === undefined ? <Skeleton className="h-9 w-12" /> : value.toLocaleString('en')}</dd>
+            <dd className="font-sans text-2xl font-medium tabular-nums">{value === undefined ? <Skeleton className="h-9 w-12" /> : value.toLocaleString('en')}</dd>
           </div>
         ))}
       </dl>
@@ -80,8 +80,8 @@ export function LibraryPage() {
             <EmptyState icon={BookOpen} title="No papers yet" action={<><Button asChild><Link to="/feed">Go to your feed</Link></Button><Button asChild variant="outline"><Link to="/search">Search papers</Link></Button></>}>
               Save papers from your feed, or search for one you already know.
             </EmptyState>
-          ) : entries.length === 0 ? <p role="status" className="py-8 text-muted-foreground">No saved paper matches “{text}”.</p> : (
-            <ul className="divide-y rounded-lg border bg-card">
+          ) : entries.length === 0 ? <p role="status" className="sheet px-6 py-8 text-ink-soft">No saved paper matches “{text}”.</p> : (
+            <ul className="divide-y sheet">
               <AnimatePresence initial={false}>
                 {entries.map((entry) => (
                   <motion.li key={entry.paper.id} layout="position" exit={{ opacity: 0, height: 0 }} className="overflow-hidden">

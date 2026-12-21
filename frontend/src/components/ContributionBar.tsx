@@ -32,7 +32,7 @@ export function ContributionBar({ components }: ContributionBarProps) {
           className="flex w-full cursor-help items-center gap-3 rounded-sm py-1 text-left"
         >
           <span className="text-xs text-muted-foreground">Match</span>
-          <span className="flex h-2 flex-1 gap-0.5 overflow-hidden rounded-full bg-muted" data-testid="contribution-bar">
+          <span className="flex h-1.5 flex-1 gap-0.5 overflow-hidden rounded-full bg-muted" data-testid="contribution-bar">
             {parts.map((part) => (
               <span
                 key={part.key}
@@ -68,7 +68,7 @@ export function ContributionBreakdown({ components }: ContributionBarProps) {
   const parts = visibleParts(components)
   const total = parts.reduce((sum, part) => sum + part.value, 0)
   return (
-    <ul className="space-y-1.5 text-sm" aria-label="Parts of the match score">
+    <ul className="space-y-1.5 font-sans text-[13px]" aria-label="Parts of the match score">
       {parts.map((part) => (
         <li key={part.key} className="flex items-center gap-2">
           <span className={cn('size-2.5 shrink-0 rounded-[2px]', part.className)} style={{ background: part.color }} />

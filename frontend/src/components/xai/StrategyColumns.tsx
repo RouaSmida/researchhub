@@ -19,7 +19,7 @@ export function StrategyColumns({ comparison, highlighted, onHighlight, onOpen }
     <div className="relative overflow-x-auto pb-2">
       <div className="grid min-w-[60rem] grid-cols-5 gap-3" onMouseLeave={clear}>
         {LAB_STRATEGIES.map(({ strategy, label, family, color }) => (
-          <section key={strategy} aria-labelledby={`column-${strategy}`} className="rounded-lg border bg-card">
+          <section key={strategy} aria-labelledby={`column-${strategy}`} className="rounded-lg border">
             <header className="border-b px-3 py-3">
               <h3 id={`column-${strategy}`} className="flex items-center gap-2 text-lg"><StrategyMark color={color} />{label}</h3>
               <p className="text-xs text-muted-foreground">{family}</p>

@@ -28,15 +28,15 @@ function Tags({ paper }: { paper: PaperDetail }) {
   const tags = [...new Set([...paper.tags.map((entry) => entry.tag), ...paper.dataset_tags])]
   return (
     <section className="space-y-3">
-      <h2 className="text-2xl">Tags</h2>
+      <h2 className="section-label border-b pb-1.5 text-xl">Tags</h2>
       {tags.length > 0 ? (
-        <p className="flex flex-wrap gap-x-3 gap-y-1.5 text-sm">
+        <p className="flex flex-wrap gap-x-3 gap-y-1">
           {tags.slice(0, MAX_TAGS).map((tag) => (
             <Link key={tag} to={`/search?${new URLSearchParams({ keyword: tag })}`} className="text-muted-foreground underline-offset-4 hover:text-primary hover:underline">#{tag}</Link>
           ))}
           {tags.length > MAX_TAGS && <span className="text-muted-foreground">and {tags.length - MAX_TAGS} more</span>}
         </p>
-      ) : <p className="text-sm text-muted-foreground">No tags yet. Add the first one.</p>}
+      ) : <p className="text-ink-soft italic">No tags yet. Add the first one.</p>}
       <AddTagForm paperId={paper.id} />
     </section>
   )
@@ -49,34 +49,37 @@ function PaperContent({ paper, strategy, mode }: { paper: PaperDetail; strategy:
   const total = citations.data?.total ?? 0
   return (
     <>
-      <header className="mb-8 space-y-4 border-b pb-8">
-        <h1 className="text-3xl leading-tight sm:text-4xl"><Highlighted text={paper.title} keywords={keywords} /></h1>
-        <PaperMeta paper={paper} />
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted-foreground">
-          {paper.doc_type && <span className="rounded-sm border px-1.5 py-0.5 text-xs font-medium">{paper.doc_type}</span>}
-          {paper.topic && <TopicChip name={paper.topic.name} parentName={paper.topic.parent_name} />}
-          <span>Saved by {paper.n_savers_train.toLocaleString('en')} CiteULike researchers</span>
-          {paper.cited_by != null && <span>Cited {paper.cited_by.toLocaleString('en')} times</span>}
+      <article className="sheet px-5 py-6 sm:px-10 sm:py-9">
+        <header className="mb-7 space-y-3 border-b pb-6">
+          <h1 className="text-3xl leading-tight sm:text-[2.6rem]"><Highlighted text={paper.title} keywords={keywords} /></h1>
+          <PaperMeta paper={paper} />
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-muted-foreground">
+            {paper.doc_type && <span className="rounded-sm border px-1.5 py-0.5 text-xs font-medium">{paper.doc_type}</span>}
+            {paper.topic && <TopicChip name={paper.topic.name} parentName={paper.topic.parent_name} />}
+            <span className="text-ink-soft italic">Saved by {paper.n_savers_train.toLocaleString('en')} CiteULike researchers</span>
+            {paper.cited_by != null && <span className="text-ink-soft italic">Cited {paper.cited_by.toLocaleString('en')} times</span>}
+          </div>
+          <div className="flex items-center gap-2 pt-1">
+            <SaveButton paper={paper} size="default" prominent />
+            <VoteButtons paperId={paper.id} vote={paper.my_vote} strategy={strategy} mode={mode} />
+          </div>
+        </header>
+        {/* The text on the left, the notes in its margin on the right; below 1024 px the notes come after the text. */}
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_18.5rem]">
+          <div className="min-w-0 space-y-10">
+            <section>
+              <h2 className="section-label border-b pb-1.5 text-xl">Abstract</h2>
+              <p data-annotated-text className="mt-3 text-[1.2rem] leading-8 whitespace-pre-line">
+                {paper.abstract ? <Highlighted text={paper.abstract} keywords={keywords} /> : 'No abstract in the dataset for this paper.'}
+              </p>
+              {keywords.length > 0 && <p className="mt-3 text-muted-foreground italic">Marked words are the ones behind the explanation.</p>}
+            </section>
+            <Tags paper={paper} />
+          </div>
+          <aside><WhyPanel paperId={paper.id} strategy={strategy} mode={mode} /></aside>
         </div>
-        <div className="flex items-center gap-2 pt-1">
-          <SaveButton paper={paper} size="default" prominent />
-          <VoteButtons paperId={paper.id} vote={paper.my_vote} strategy={strategy} mode={mode} />
-        </div>
-      </header>
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <div className="min-w-0 space-y-12 lg:order-1">
-          <section>
-            <h2 className="text-2xl">Abstract</h2>
-            <p className="mt-3 text-[17px] leading-8 whitespace-pre-line">
-              {paper.abstract ? <Highlighted text={paper.abstract} keywords={keywords} /> : 'No abstract in the dataset for this paper.'}
-            </p>
-            {keywords.length > 0 && <p className="mt-3 text-sm text-muted-foreground">Marked words are the ones behind the explanation.</p>}
-          </section>
-          <Tags paper={paper} />
-        </div>
-        <aside className="lg:order-2"><WhyPanel paperId={paper.id} strategy={strategy} mode={mode} /></aside>
-      </div>
-      <div className="mt-12 space-y-12">
+      </article>
+      <div className="mt-4 space-y-4">
         <PaperList title="Similar papers" intro="Closest in meaning, whoever reads them (SPECTER2 embeddings)."
           rows={similar.data?.similar.map((entry) => ({ paper: entry.paper, note: `similarity ${entry.similarity.toFixed(2)}` }))}
           empty="No similar paper found." error={similar.error} onRetry={() => void similar.refetch()} />
@@ -107,9 +110,9 @@ export function PaperPage() {
   if (isError) return <ErrorState title="This paper could not be loaded" error={error} onRetry={() => void refetch()} />
   if (!paper) {
     return (
-      <div role="status" aria-label="Loading paper" className="space-y-6">
+      <div role="status" aria-label="Loading paper" className="sheet space-y-6 p-6 sm:p-10">
         <Skeleton className="h-12 w-4/5" /><Skeleton className="h-6 w-1/3" />
-        <div className="grid gap-10 lg:grid-cols-[1fr_22rem]"><Skeleton className="h-72" /><Skeleton className="h-96" /></div>
+        <div className="grid gap-10 lg:grid-cols-[1fr_18.5rem]"><Skeleton className="h-72" /><Skeleton className="h-96" /></div>
       </div>
     )
   }

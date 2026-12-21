@@ -18,7 +18,7 @@ const NO_FILTERS: Partial<SearchParams> = {
 function Pagination({ page, pages, onChange }: { page: number; pages: number; onChange: (page: number) => void }) {
   if (pages <= 1) return null
   return (
-    <nav aria-label="Pages" className="mt-6 flex items-center justify-center gap-4">
+    <nav aria-label="Pages" className="sheet mx-auto mt-4 flex w-fit items-center justify-center gap-4 p-2">
       <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => onChange(page - 1)}><ChevronLeft aria-hidden /> Previous</Button>
       <span className="text-sm text-muted-foreground tabular-nums">Page {page.toLocaleString('en')} of {pages.toLocaleString('en')}</span>
       <Button variant="outline" size="sm" disabled={page >= pages} onClick={() => onChange(page + 1)}>Next <ChevronRight aria-hidden /></Button>
@@ -48,14 +48,14 @@ export function SearchPage() {
   return (
     <>
       <PageHeader title="Search" />
-      <div className="relative mb-4">
+      <div className="relative mb-3">
         <Search aria-hidden className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground" />
         <SettledInput type="search" aria-label="Search titles and abstracts" placeholder="Search titles and abstracts" autoFocus
           value={params.q} onSettle={(q) => change({ q }, { typing: true })} className="h-12 bg-card pl-12 text-base md:text-base" />
       </div>
       <SearchFilters params={params} onChange={change} />
-      <div className="mt-8 mb-3 flex min-h-8 items-center justify-between gap-4">
-        <h2 role="status" className="text-xl">{isError ? 'No results' : heading}</h2>
+      <div className="sheet mt-4 mb-2 flex min-h-13 items-center justify-between gap-4 px-5 py-2 sm:px-6">
+        <h2 role="status" className="section-label text-lg">{isError ? 'No results' : heading}</h2>
         {filtered && <Button variant="ghost" size="sm" onClick={() => change(NO_FILTERS)}>Clear filters</Button>}
       </div>
       {isError ? <ErrorState title="Search did not work" error={error} onRetry={() => void refetch()} />
@@ -69,7 +69,7 @@ export function SearchPage() {
             </EmptyState>
           ) : (
             <>
-              <ul className={cn('divide-y rounded-lg border bg-card transition-opacity', isPlaceholderData && 'opacity-60')} aria-busy={isPlaceholderData} aria-label="Search results">
+              <ul className={cn('divide-y sheet transition-opacity', isPlaceholderData && 'opacity-60')} aria-busy={isPlaceholderData} aria-label="Search results">
                 {data.results.map((paper) => <li key={paper.id}><CompactPaperCard paper={paper} action={<SaveButton paper={paper} />} /></li>)}
               </ul>
               <Pagination page={params.page} pages={pages} onChange={goToPage} />

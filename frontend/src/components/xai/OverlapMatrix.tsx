@@ -34,8 +34,8 @@ export function OverlapMatrix({ comparison, onHighlight }: { comparison: Compari
                     onMouseEnter={() => onHighlight(cell.shared)} onFocus={() => onHighlight(cell.shared)} onMouseLeave={clear} onBlur={clear}
                     className="h-11 w-full cursor-default rounded-sm border tabular-nums"
                     style={{
-                      background: `color-mix(in oklab, var(--primary) ${Math.round(strength * 100)}%, var(--card))`,
-                      color: strength > 0.5 ? 'var(--primary-foreground)' : 'var(--foreground)',
+                      // At most 45% blue: ink stays readable on every step, in light and dark mode.
+                      background: `color-mix(in oklab, var(--primary) ${Math.round(strength * 45)}%, var(--card))`,
                     }}
                   >
                     {cell.jaccard.toFixed(2)}

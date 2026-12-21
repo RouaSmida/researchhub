@@ -12,10 +12,10 @@ interface EmptyStateProps {
 
 export function EmptyState({ icon: Icon, title, children, action }: EmptyStateProps) {
   return (
-    <div className="flex flex-col items-center rounded-lg border border-dashed px-6 py-16 text-center">
+    <div className="flex flex-col items-center sheet border-dashed px-6 py-16 text-center">
       <Icon aria-hidden className="size-8 text-primary" strokeWidth={1.5} />
       <h2 className="mt-4 text-xl">{title}</h2>
-      <div className="mt-2 max-w-md text-sm leading-6 text-muted-foreground">{children}</div>
+      <div className="mt-2 max-w-md text-base leading-6 text-ink-soft">{children}</div>
       {action && <div className="mt-6 flex flex-wrap justify-center gap-2">{action}</div>}
     </div>
   )
@@ -23,7 +23,7 @@ export function EmptyState({ icon: Icon, title, children, action }: EmptyStatePr
 
 export function ErrorState({ title, error, onRetry }: { title: string; error?: unknown; onRetry: () => void }) {
   return (
-    <div role="alert" className="flex flex-col items-center rounded-lg border px-6 py-16 text-center">
+    <div role="alert" className="flex flex-col items-center sheet px-6 py-16 text-center">
       <CloudOff aria-hidden className="size-8 text-destructive" strokeWidth={1.5} />
       <h2 className="mt-4 text-xl">{title}</h2>
       <p className="mt-2 max-w-md text-sm leading-6 text-muted-foreground">

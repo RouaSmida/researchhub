@@ -52,7 +52,7 @@ export function YearFilter({ values, metadata, onChange }: MetadataFilterProps) 
   const available = Boolean(metadata?.years)
   return (
     <fieldset>
-      <legend className="mb-2 text-sm font-medium">Publication year</legend>
+      <legend className="mb-2 font-sans text-sm font-medium">Publication year</legend>
       <DisabledHint reason={available ? undefined : AFTER_ENRICHMENT} className={BLOCK}>
         <div className="flex items-center gap-2">
           <YearInput key={`from-${values.yearFrom}`} label="From year" value={values.yearFrom} disabled={!available}
@@ -70,7 +70,7 @@ export function TypeFilter({ values, metadata, onChange }: MetadataFilterProps) 
   const docTypes = metadata?.doc_types ?? []
   return (
     <div className="space-y-2">
-      <p className="text-sm font-medium">Document type</p>
+      <p className="font-sans text-sm font-medium">Document type</p>
       <DisabledHint reason={docTypes.length ? undefined : AFTER_ENRICHMENT} className={BLOCK}>
         <Select value={values.type ?? ANY_TYPE} disabled={docTypes.length === 0}
           onValueChange={(type) => onChange({ type: type === ANY_TYPE ? undefined : type })}>

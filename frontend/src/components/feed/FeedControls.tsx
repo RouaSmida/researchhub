@@ -19,15 +19,15 @@ export function FeedControls({ params, coldStart, metadata, onChange }: FeedCont
   const needsLibrary = coldStart ? NEEDS_LIBRARY : undefined
   const needsTrends = needsLibrary ?? (metadata?.trends ? undefined : AFTER_ENRICHMENT)
   return (
-    <section aria-label="Feed controls" className="grid gap-6 rounded-lg border p-4 sm:px-6 sm:py-5 xl:grid-cols-[auto_1fr] xl:gap-10">
+    <section aria-label="Feed controls" className="sheet grid gap-6 p-4 sm:px-6 sm:py-5 xl:grid-cols-[auto_1fr] xl:gap-10">
       <div className="space-y-4">
         <div>
-          <p className="mb-2 text-sm font-medium">Method</p>
+          <p className="section-label mb-1 text-lg">Method</p>
           <SegmentedControl label="Method" value={coldStart ? null : params.strategy} onChange={(strategy) => onChange({ strategy })}
             options={STRATEGIES.map((option) => ({ ...option, summary: `${option.label} ${option.summary}`, disabledReason: needsLibrary }))} />
         </div>
         <div>
-          <p className="mb-2 text-sm font-medium">Mode</p>
+          <p className="section-label mb-1 text-lg">Mode</p>
           <SegmentedControl label="Mode" value={coldStart ? null : params.mode} onChange={(mode) => onChange({ mode })}
             options={MODES.map((option) => ({ ...option, disabledReason: option.value === 'trend' ? needsTrends : needsLibrary }))} />
         </div>

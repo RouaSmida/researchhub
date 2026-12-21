@@ -44,7 +44,7 @@ function TopicPicker({ selected, onToggle }: { selected: Set<number>; onToggle: 
       )}
       <div className="grid gap-4 md:grid-cols-2">
         {fields.map((field) => (
-          <section key={field.node_id} className="rounded-lg border bg-card p-4" aria-label={field.name}>
+          <section key={field.node_id} className="rounded-lg border p-4" aria-label={field.name}>
             <h3 className="mb-3 text-lg">{field.name}</h3>
             <div className="flex flex-wrap gap-2">
               {field.children.map((topic) => (
@@ -69,9 +69,9 @@ function PaperPicker({ papers, onChange }: { papers: Paper[]; onChange: (papers:
   return (
     <div className="max-w-3xl space-y-4">
       {papers.length > 0 && (
-        <ul className="divide-y rounded-lg border bg-accent" aria-label="Papers you picked">
+        <ul className="divide-y rounded-md border bg-accent" aria-label="Papers you picked">
           {papers.map((paper) => (
-            <li key={paper.id} className="flex items-center gap-3 px-4 py-2 text-sm">
+            <li key={paper.id} className="flex items-center gap-3 px-4 py-2">
               <span className="min-w-0 flex-1">{paper.title}</span>
               <Button variant="ghost" size="icon-sm" aria-label={`Remove ${paper.title}`} onClick={() => onChange(papers.filter((other) => other.id !== paper.id))}><X aria-hidden /></Button>
             </li>
@@ -84,9 +84,9 @@ function PaperPicker({ papers, onChange }: { papers: Paper[]; onChange: (papers:
       {active && search.isPending && <Skeleton className="h-32 rounded-lg" />}
       {active && search.data && results.length === 0 && <p role="status" className="text-sm text-muted-foreground">No other paper matches. Try fewer or more general words.</p>}
       {results.length > 0 && (
-        <ul className="divide-y rounded-lg border bg-card" aria-label="Search results">
+        <ul className="divide-y sheet" aria-label="Search results">
           {results.map((paper) => (
-            <li key={paper.id} className="flex items-center gap-3 px-4 py-2.5 text-sm">
+            <li key={paper.id} className="flex items-center gap-3 px-4 py-2.5">
               <span className="min-w-0 flex-1">{paper.title}</span>
               <Button variant="outline" size="sm" aria-label={`Pick ${paper.title}`} onClick={() => onChange([...papers, paper])}><Plus aria-hidden /> Pick</Button>
             </li>
@@ -124,26 +124,26 @@ function OnboardingForm({ me, interests }: { me: User; interests: Interest[] }) 
 
   return (
     <>
-      <main className="mx-auto max-w-5xl space-y-16 px-4 pt-8 pb-40 sm:px-8">
-        <header>
+      <main className="mx-auto max-w-5xl space-y-4 px-4 pt-6 pb-32 sm:px-8">
+        <header className="sheet p-5 sm:p-8">
           <h1 className="text-4xl sm:text-5xl">What do you work on?</h1>
-          <p className="mt-3 max-w-2xl text-lg text-muted-foreground">
+          <p className="mt-3 max-w-2xl text-lg text-ink-soft italic">
             Answer in one, two or all three ways. Your first recommendations use exactly what you give here, and say so.
           </p>
         </header>
-        <section aria-labelledby="topics">
-          <h2 id="topics" className="mb-1 text-2xl">Choose topics</h2>
-          <p className="mb-4 text-muted-foreground">Each name lists the words that best describe a group of papers.</p>
+        <section aria-labelledby="topics" className="sheet p-5 sm:p-8">
+          <h2 id="topics" className="section-label text-xl">Choose topics</h2>
+          <p className="mb-4 border-b pb-3 text-ink-soft italic">Each name lists the words that best describe a group of papers.</p>
           <TopicPicker selected={selected} onToggle={toggleTopic} />
         </section>
-        <section aria-labelledby="papers">
-          <h2 id="papers" className="mb-1 text-2xl">Pick papers you like</h2>
-          <p className="mb-4 text-muted-foreground">They start your library. Three are enough for personal recommendations.</p>
+        <section aria-labelledby="papers" className="sheet p-5 sm:p-8">
+          <h2 id="papers" className="section-label text-xl">Pick papers you like</h2>
+          <p className="mb-4 border-b pb-3 text-ink-soft italic">They start your library. Three are enough for personal recommendations.</p>
           <PaperPicker papers={papers} onChange={setPapers} />
         </section>
-        <section aria-labelledby="sentence">
-          <h2 id="sentence" className="mb-1 text-2xl">Describe your research</h2>
-          <p className="mb-4 text-muted-foreground">One sentence in English, with the words you would use in a title.</p>
+        <section aria-labelledby="sentence" className="sheet p-5 sm:p-8">
+          <h2 id="sentence" className="section-label text-xl">Describe your research</h2>
+          <p className="mb-4 border-b pb-3 text-ink-soft italic">One sentence in English, with the words you would use in a title.</p>
           <textarea
             aria-labelledby="sentence" rows={2} maxLength={500} value={statement} onChange={(event) => setStatement(event.target.value)}
             placeholder="I study how communities form in online social networks"
@@ -151,7 +151,7 @@ function OnboardingForm({ me, interests }: { me: User; interests: Interest[] }) 
           />
         </section>
       </main>
-      <div className="fixed inset-x-0 bottom-0 z-10 border-t bg-background">
+      <div className="fixed inset-x-0 bottom-0 z-10 border-t bg-card">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-3 px-4 py-4 sm:px-8">
           <p role="status" className="mr-auto text-sm text-muted-foreground">
             {answers.length ? `Using ${answers.join(', ')}` : 'Nothing chosen yet'}
@@ -173,10 +173,10 @@ export function OnboardingPage() {
   const failed = me.isError ? me : interests.isError ? interests : null
   return (
     <div className="min-h-dvh">
-      <header className="mx-auto flex h-20 max-w-5xl items-center justify-between px-4 sm:px-8"><Logo /><ThemeToggle /></header>
+      <header className="border-b bg-card"><div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4 sm:px-8"><Logo /><ThemeToggle /></div></header>
       {failed ? <main className="mx-auto max-w-2xl px-4"><ErrorState title="This page could not be loaded" error={failed.error} onRetry={() => void failed.refetch()} /></main>
         : me.data && interests.data ? <OnboardingForm me={me.data} interests={interests.data} />
-          : <main className="mx-auto max-w-5xl px-4 sm:px-8"><FeedSkeleton count={2} /></main>}
+          : <main className="mx-auto max-w-5xl px-4 pt-6 sm:px-8"><FeedSkeleton count={2} /></main>}
     </div>
   )
 }

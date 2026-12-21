@@ -7,6 +7,7 @@ import { Toaster } from 'sonner'
 import { shouldRetry } from '@/api/queries'
 import { useSessionStatus } from '@/api/session'
 import { AppShell } from '@/components/layout/AppShell'
+import { NotebookBackground } from '@/components/layout/NotebookBackground'
 import { OnboardingGate, ProtectedRoute, PublicOnlyRoute } from '@/components/layout/RouteGuards'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useTheme } from '@/lib/theme'
@@ -39,6 +40,7 @@ export default function App() {
       <MotionConfig reducedMotion="user">
         <TooltipProvider delayDuration={150}>
           <BrowserRouter>
+            <NotebookBackground />
             <Routes>
               <Route path="/" element={<LandingPage />} />
               <Route element={<PublicOnlyRoute />}>

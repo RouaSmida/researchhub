@@ -1,0 +1,11 @@
+{
+  "note": "The test split is evaluated once. See pipeline/final_test.py.",
+  "runs": [
+    {
+      "started_at": "2026-12-21T20:46:45+00:00",
+      "forced": false,
+      "git_commit": "d4b1b96",
+      "uncommitted_changes": true
+    }
+  ]
+}

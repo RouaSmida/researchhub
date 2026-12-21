@@ -1,7 +1,7 @@
 """Hybrid scorer (stage 2a): fuse the four generators into one explainable score.
 
 1. Candidate generation: each generator (TF-IDF, SPECTER2, item-KNN, ALS) proposes its top-200
-   papers for the user (train papers excluded); the candidates are the union (~400-700 papers).
+   papers for the user (train papers and their confirmed twins excluded, engine/duplicates.py); the candidates are the union (~400-700 papers).
 2. Per-user min-max normalisation of each strategy's score over the candidates, so the four scales
    (cosines, co-occurrence sums, dot products) become comparable 0-1 values.
    "Missing" = the strategy cannot score that paper: collaborative strategies (item-KNN, ALS) know
@@ -108,12 +108,12 @@ class HybridRecommender(Recommender):
         """
         if extra_groups:
             raw_scores = {key: generator.score(user_id) for key, generator in self.generators.items()}
-            return self._build_table(raw_scores, self.seen_items(user_id), candidate_mask, extra_groups)
+            return self._build_table(raw_scores, self.excluded_items(user_id), candidate_mask, extra_groups)
         cache_key = (user_id, None if candidate_mask is None else id(candidate_mask))
         if self._cache is not None and cache_key in self._cache:
             return self._cache[cache_key]
         raw_scores = {key: generator.score(user_id) for key, generator in self.generators.items()}
-        table = self._build_table(raw_scores, self.seen_items(user_id), candidate_mask)
+        table = self._build_table(raw_scores, self.excluded_items(user_id), candidate_mask)
         if self._cache is not None:
             self._cache[cache_key] = table
         return table
@@ -123,7 +123,7 @@ class HybridRecommender(Recommender):
         """The same table for an explicit library (portal users): every generator uses score_library()."""
         library = np.asarray(library, dtype=np.int64)
         raw_scores = {key: generator.score_library(library) for key, generator in self.generators.items()}
-        return self._build_table(raw_scores, library, candidate_mask, extra_groups)
+        return self._build_table(raw_scores, self.twins.expand(library), candidate_mask, extra_groups)
 
     def _build_table(self, raw_scores: dict[str, np.ndarray], seen: np.ndarray,
                      candidate_mask: np.ndarray | None,

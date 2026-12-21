@@ -7,6 +7,7 @@ import pandas as pd
 from scipy import sparse
 
 from engine.data import user_item_matrix
+from engine.duplicates import NO_TWINS, Twins
 
 
 class Recommender:
@@ -18,6 +19,7 @@ class Recommender:
     """
 
     name = "base"
+    twins: Twins = NO_TWINS   # confirmed duplicates; set model.twins = load_twins() to apply the rule
 
     def fit(self, train: pd.DataFrame) -> "Recommender":
         self.train_matrix = user_item_matrix(train)
@@ -48,13 +50,17 @@ class Recommender:
         scores = self.score_library(library).astype(np.float64, copy=True)
         if candidate_mask is not None:
             scores[~candidate_mask] = -np.inf
-        scores[library] = -np.inf
+        scores[self.twins.expand(library)] = -np.inf
         return top_k(scores, k)
 
     def seen_items(self, user_id: int) -> np.ndarray:
         """paper_ids the user saved in train."""
         row = self.train_matrix[user_id]
         return row.indices
+
+    def excluded_items(self, user_id: int) -> np.ndarray:
+        """What is never recommended to the user: the train papers and their confirmed twins."""
+        return self.twins.expand(self.seen_items(user_id))
 
     def recommend(
         self,
@@ -65,14 +71,14 @@ class Recommender:
     ) -> np.ndarray:
         """Return the k best paper_ids for the user, best first.
 
-        exclude_seen removes the user's train papers; candidate_mask (bool, shape N_PAPERS) restricts
+        exclude_seen removes the user's train papers and their twins; candidate_mask (bool, shape N_PAPERS) restricts
         the ranking to a subset, e.g. warm papers only or cold papers only.
         """
         scores = self.score(user_id).astype(np.float64, copy=True)
         if candidate_mask is not None:
             scores[~candidate_mask] = -np.inf
         if exclude_seen:
-            scores[self.seen_items(user_id)] = -np.inf
+            scores[self.excluded_items(user_id)] = -np.inf
         return top_k(scores, k)
 
     def artifact_nbytes(self) -> int:

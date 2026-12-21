@@ -90,15 +90,52 @@ BIBTEX_ESCAPED_MOJIBAKE = re.compile(r"\{?\\\^a\}?(?=[\u0080-\u009f])")  # "{\^a
 FTFY_CONFIG = ftfy.TextFixerConfig(uncurl_quotes=False)
 
 
+# HTML and publisher markup. Only KNOWN tag names are removed, because "<" and ">" are also used in
+# real sentences of this dataset ("(p <0.05 ... >", "<w(t1), w(t2)>"). Attributes must look like
+# attributes for the one-letter tags, so "a <b and c> d" is never mistaken for a tag.
+INLINE_NAMES = ("em|strong|span|font|su[bp]|small|big|italic|bold|it|tt|cite|code|tex|tex-math|latex|ext-link|"
+                "inline-formula|named-content|st1:[\\w-]+|o:[\\w-]+")
+BLOCK_NAMES = ("br|hr|li|ul|ol|dl|dt|dd|div|img|td|th|tr|table|tbody|thead|blockquote|center|h[1-6]|html|head|body|"
+               "meta|link|pre|title|sec|para|simplepara|figure|caption|captionnumber|captioncontent")
+ATTRIBUTES = r"(?:\s+[\w:-]+\s*=\s*(?:\"[^\"]*\"|'[^']*'|[^\s<>]+))*"
+HTML_COMMENT = re.compile(r"<\s*/?\s*!--.*?--\s*/?>", re.DOTALL)
+INLINE_TAG = re.compile(rf"<\s*/?\s*(?:(?:{INLINE_NAMES})(?:\s[^<>]*)?|[abisu]{ATTRIBUTES})\s*/?\s*>", re.IGNORECASE)
+BLOCK_TAG = re.compile(rf"<\s*/?\s*(?:(?:{BLOCK_NAMES})(?:\s[^<>]*)?|p{ATTRIBUTES})\s*/?\s*>", re.IGNORECASE)
+
+# Entities of old publisher character sets (ISO 8879), which html.unescape does not know.
+GREEK = dict(zip("a b g d e z ee th i k l m n x o p r s t u ph kh ps oh".split(), "αβγδεζηθικλμνξοπρστυφχψω"))
+PUBLISHER_ENTITIES = {f"&{name}gr;": letter for name, letter in GREEK.items()}
+PUBLISHER_ENTITIES |= {f"&{name.upper()}gr;": letter.upper() for name, letter in GREEK.items()}
+PUBLISHER_ENTITIES |= {"&phis;": "φ", "&percent;": "%", "&dbond;": "="}
+PUBLISHER_ENTITY = re.compile("|".join(re.escape(name) for name in PUBLISHER_ENTITIES))
+
+
+def strip_html(text: str) -> str:
+    """Decode HTML entities and remove HTML tags.
+
+    Entities first: "&lt;br&gt;" becomes a tag that must go too. Some texts were escaped twice
+    ("&amp;#8211;"), so decoding repeats until nothing changes. Block tags (<br>, <p>) separate words
+    and become a space; inline tags (<i>, <sub>) can sit inside a word ("H<sub>2</sub>O") and leave nothing.
+    """
+    for _ in range(3):
+        decoded = html.unescape(text)
+        if decoded == text:
+            break
+        text = decoded
+    text = PUBLISHER_ENTITY.sub(lambda match: PUBLISHER_ENTITIES[match.group()], text)
+    text = HTML_COMMENT.sub(" ", text)
+    return INLINE_TAG.sub("", BLOCK_TAG.sub(" ", text))
+
+
 def clean_text(text: str) -> str:
-    """Normalise one title or abstract: encoding repairs, HTML entities, braces, spaces."""
+    """Normalise one title or abstract: encoding repairs, HTML, braces, spaces."""
     text = text.replace("\x00", "").replace("�", "")
     # CiteULike sometimes turned the "â" of a mojibake run into the BibTeX escape "{\\^a}"
     # ("protein\\^a€“protein"); undo the escape so ftfy can see and repair the whole run.
     text = BIBTEX_ESCAPED_MOJIBAKE.sub("â", text)
     text = ftfy.fix_text(text, FTFY_CONFIG)
-    text = html.unescape(text)  # "&nbsp;" -> non-breaking space, "&amp;" -> "&"
-    text = BIBTEX_BRACES.sub(r"\1", text)
+    text = BIBTEX_BRACES.sub(r"\1", text)  # before the entities: "{&}#8211;" hides one
+    text = strip_html(text)
     return WHITESPACE.sub(" ", text).strip()
 
 

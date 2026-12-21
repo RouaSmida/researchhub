@@ -80,7 +80,7 @@ def test_demo_user_gets_10_explained_recommendations(client, demo_headers):
     assert body["mode"] == "interest" and body["library_size"] == 22
     items = check_items(body)
     assert all(item["explanations"] for item in items), "every item should carry at least one rule sentence"
-    assert items[0]["paper"]["id"] == 6648      # same top paper as pipeline/explain_example.py
+    assert items[0]["paper"]["id"] == 10428     # same top paper as pipeline/explain_example.py
 
     library = {entry["paper"]["id"] for entry in client.get(f"{API}/library", headers=demo_headers(503)).json()["papers"]}
     assert not library & {item["paper"]["id"] for item in items}

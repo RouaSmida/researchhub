@@ -1,6 +1,6 @@
 # ResearchHub: project brief for Claude Code
 
-Individual ML course project (IT430, Tunis Business School). Research paper recommender on CiteULike-a.
+Individual ML course project (IT430, Tunis Business School; individual work confirmed by the professor). Research paper recommender on CiteULike-a.
 Full plan: docs/PLAN.md. Follow it; ask before deviating.
 
 ## Hard rules

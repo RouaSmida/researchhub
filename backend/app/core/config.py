@@ -27,6 +27,15 @@ class Settings(BaseSettings):
     rate_limit_sensitive: str = "10/minute"        # /auth/login and /chat
     rate_limit_enabled: bool = True
 
+    # Database connections. Every uvicorn worker is a process with its own pool, so the API can open up to
+    # api_workers x (db_pool_size + db_max_overflow) connections; the startup check in db/session.py
+    # refuses a setting that does not fit in PostgreSQL's max_connections minus db_reserved_connections.
+    api_workers: int = Field(default=1, ge=1, description="uvicorn --workers (start.sh passes API_WORKERS)")
+    db_pool_size: int = 10
+    db_max_overflow: int = 5
+    db_pool_timeout_seconds: int = 30
+    db_reserved_connections: int = 20     # left for migrations, seeding, psql, the tests and a dev server
+
     # Engine: which papers the API may recommend. The frozen cold papers are recommendable in the
     # portal (content methods score them); evaluation keeps its own masks offline.
     load_engine: bool = Field(default=True, description="False only in tests that do not need recommendations")

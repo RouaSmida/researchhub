@@ -2,6 +2,9 @@
 
 Real engine, 200 random dataset users, every strategy x every mode, on two libraries per user:
 the train library, and the same library changed in the portal (one paper removed, three saved).
+Confirmed duplicates count as selected too (engine/duplicates.py): the forbidden set is the library,
+the removed papers and their twins, and a last test gives a portal user ONE edition of each confirmed
+pair, the case where the content models would otherwise rank the other edition first.
 The same rule is checked through the HTTP API in tests/backend/test_never_recommend_library_api.py.
 """
 
@@ -51,7 +54,7 @@ def test_no_strategy_or_mode_recommends_a_library_paper(engine, portal_changes, 
         if portal_changes:
             library, removed = portal_library(engine, user_id, library)
         user = UserContext(user_id, library, library_is_train=not portal_changes, removed=removed)
-        forbidden = set(library.tolist()) | set(removed.tolist())
+        forbidden = set(engine.twins.expand(np.concatenate([library, removed])).tolist())
         for strategy in STRATEGIES:
             for mode in MODES:
                 items, _ = engine.recommend(user, 10, strategy, mode)
@@ -62,4 +65,22 @@ def test_no_strategy_or_mode_recommends_a_library_paper(engine, portal_changes, 
         compared = engine.compare(user)["lists"]
         violations += [(user_id, name, "compare") for name, papers in compared.items() if forbidden & set(papers)]
     assert len(users) == N_USERS // N_SHARDS and checked == len(users) * len(STRATEGIES) * len(MODES)
+    assert not violations, f"{len(violations)} violations, first: {violations[:5]}"
+
+
+@pytest.mark.parametrize("direction", ["a_saved", "b_saved"])
+def test_the_twin_of_a_saved_paper_is_never_recommended(engine, direction):
+    """A one-paper portal library per confirmed pair: its other edition must not appear anywhere."""
+    from backend.app.services.engine import STRATEGIES, UserContext
+    pairs = engine.twins.pairs if direction == "a_saved" else engine.twins.pairs[:, ::-1]
+    assert len(pairs) > 0, "no confirmed pairs: run pipeline/flag_duplicates.py"
+    violations = []
+    for saved, twin in pairs.tolist():
+        user = UserContext(None, np.array([saved], dtype=np.int64), library_is_train=False)
+        for strategy in STRATEGIES:
+            for mode in MODES:
+                items, _ = engine.recommend(user, 10, strategy, mode)
+                papers = {item.paper_id for item in items}
+                if twin in papers or saved in papers:
+                    violations.append((saved, twin, strategy, mode))
     assert not violations, f"{len(violations)} violations, first: {violations[:5]}"

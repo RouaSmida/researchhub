@@ -1,0 +1,3 @@
+# Load test of the API (loadtest/locustfile.py). Install next to the backend, without changing it:
+#   uv pip install -r requirements/loadtest.txt -c requirements/backend.lock.txt
+locust==2.48.0

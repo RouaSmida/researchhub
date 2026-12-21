@@ -41,6 +41,12 @@ services:
       REFRESH_TOKEN_DAYS: ${REFRESH_TOKEN_DAYS:-7}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
       RESEARCHHUB_TOPIC_SOURCE: ${RESEARCHHUB_TOPIC_SOURCE:-kmeans}
+      # 4 worker processes x (10 + 5) pooled connections = 60, within max_connections 100 (checked at startup)
+      API_WORKERS: ${API_WORKERS:-4}
+      DB_POOL_SIZE: ${DB_POOL_SIZE:-10}
+      DB_MAX_OVERFLOW: ${DB_MAX_OVERFLOW:-5}
+      # Only a load test sets this to false, explicitly: RATE_LIMIT_ENABLED=false docker compose up -d api
+      RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-true}
       # Accounts created by pipeline/seed_db.py
       DEMO_PASSWORD: ${DEMO_PASSWORD:?set DEMO_PASSWORD in .env}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@researchhub.local}

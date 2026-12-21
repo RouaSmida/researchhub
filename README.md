@@ -24,103 +24,27 @@ Still to come: publication years, authors and trends (from OpenAlex), an Insight
 
 ### Offline results
 
-Validation split, NDCG@10 (higher is better). *Known papers* have been saved by other researchers; *new papers* have not,
-so methods that learn from saves cannot rank them. All metrics are in [reports/metrics_val.csv](reports/metrics_val.csv).
+Final test set, NDCG@10 with its 95% confidence interval (higher is better), measured once after every choice was
+frozen on the validation split. *Known papers* have been saved by other researchers; *new papers* have not, so
+methods that learn from saves cannot rank them.
 
 | Method | Known papers | New papers |
 | --- | --- | --- |
-| Most popular | 0.008 | – |
-| SPECTER2 | 0.059 | 0.290 |
-| TF-IDF | 0.078 | 0.350 |
-| item-KNN | 0.107 | – |
-| ALS | 0.151 | – |
-| **Hybrid** | **0.161** | **0.370** |
+| Most popular | 0.013 [0.012, 0.015] | – |
+| SPECTER2 | 0.082 [0.078, 0.086] | 0.298 [0.288, 0.308] |
+| TF-IDF | 0.112 [0.107, 0.116] | 0.355 [0.344, 0.365] |
+| item-KNN | 0.187 [0.180, 0.194] | – |
+| ALS | 0.244 [0.237, 0.252] | – |
+| **Hybrid** | **0.263 [0.255, 0.271]** | **0.383 [0.372, 0.394]** |
 
-The two columns cannot be compared with each other: the new-paper test ranks 849 papers instead of the whole catalogue.
+The hybrid beats every single method on the same users, and the difference is statistically significant (Wilcoxon and
+paired bootstrap, Holm-corrected): +0.019 NDCG@10 [+0.016, +0.021] over ALS. The two columns cannot be compared with each
+other: the new-paper test ranks 849 papers instead of the whole catalogue. Everything is in
+[reports/metrics_test.csv](reports/metrics_test.csv), [reports/performance.json](reports/performance.json) and the
+notebook [04_final_results](notebooks/04_final_results.ipynb).
 
-## Architecture
-
-![Architecture: the browser talks to nginx, which forwards API calls to FastAPI; the API uses the in-memory engine and PostgreSQL; an offline pipeline builds the models](docs/figures/architecture.svg)
-
-Everything slow (training, encoding text) runs once, offline. The API only scores saved vectors. Both use the same `engine/`
-code, so the model that is evaluated is the model that is served.
-
-## Quick start with Docker
-
-**You need** Docker, and the contents of `data/` and `artifacts/`. These two folders are too big for git: copy them from a machine
-that has them, or [build them](#reproduce-the-ml-pipeline).
-
-1. Create the settings file, then fill in `POSTGRES_PASSWORD`, `JWT_SECRET`, `DEMO_PASSWORD` and `ADMIN_PASSWORD`:
-
-   ```bash
-   cp .env.example .env
-   python3 -c "import secrets; print(secrets.token_urlsafe(48))"    # makes a random value
-   ```
-
-2. Start everything. The database tables are created automatically.
-
-   ```bash
-   docker compose up --build
-   ```
-
-3. The first time only, load the dataset from a second terminal (about 20 seconds):
-
-   ```bash
-   docker compose exec api python pipeline/seed_db.py
-   ```
-
-4. Open **http://localhost:8080** and log in as `demo503@researchhub.local` with your `DEMO_PASSWORD`. Every researcher of the dataset
-   has such an account, from `demo0` to `demo5550`.
-
-| Service | Address | Change the port in `.env` |
-| --- | --- | --- |
-| Web app | http://localhost:8080 | `WEB_PORT` |
-| API documentation (Swagger) | http://localhost:8001/docs | `API_PORT` |
-| PostgreSQL | localhost:5433 | `POSTGRES_PORT` |
-
-`docker compose down` stops everything and keeps the data. Adding `-v` also **deletes the database**, including accounts and saved papers.
-
-## Developer setup
-
-You need [uv](https://docs.astral.sh/uv/), Node.js 22.22 or newer, and Docker for the database. On Windows, work inside WSL2.
-
-**1. Python packages**
-
-```bash
-uv venv --python 3.11 .venv
-uv pip install -r requirements/backend.lock.txt -r requirements/dev.txt
-```
-
-**2. Database.** In `.env`, also fill in `DATABASE_URL` and `TEST_DATABASE_URL` with your password and port.
-
-```bash
-docker compose up -d db
-.venv/bin/alembic -c backend/alembic.ini upgrade head
-.venv/bin/python pipeline/seed_db.py
-```
-
-**3. Backend**, on port 8001. If the Docker version is running, stop its API first: `docker compose stop api web`.
-
-```bash
-OPENBLAS_NUM_THREADS=1 .venv/bin/uvicorn backend.app.main:app --port 8001 --reload --reload-dir backend --reload-dir engine
-```
-
-**4. Frontend**, in a second terminal: http://localhost:5173
-
-```bash
-cd frontend
-npm ci
-npm run dev
-```
-
-**5. Checks.** The [CI](.github/workflows/ci.yml) runs these on every push, except the tests marked `needs_artifacts`, which need the dataset and the models.
-
-```bash
-.venv/bin/ruff check .
-.venv/bin/python -m pytest                              # everything
-.venv/bin/python -m pytest -m "not needs_artifacts"     # what the CI runs
-cd frontend && npm run lint && npm test && npm run build
-```
+**Speed:** a recommendation takes 46 ms at the median and under 90 ms at p99 over HTTP. With 4 API workers the service
+handles about 90 requests per second at 100 simultaneous users (p95 440 ms).
 
 More detail: [backend/README.md](backend/README.md) and [frontend/README.md](frontend/README.md).
 
@@ -142,15 +66,20 @@ Then run the steps in this order, from the repository root:
 | 2. Split | `.venv/bin/python pipeline/split.py` | Train, validation, test and cold-start sets in `data/splits/` |
 | 3. Enrich (optional) | `.venv/bin/python pipeline/enrich_openalex.py`, then again with `--finalize` | Years, authors and venues in `data/enriched/` |
 | 4. Embeddings | `.venv/bin/python pipeline/build_embeddings.py` | SPECTER2 vectors and the FAISS index |
-| 5. Topics | `.venv/bin/python pipeline/build_topics.py` | 60 topics in 12 groups |
-| 6. Evaluate | `.venv/bin/python pipeline/evaluate.py` | Fitted models in `artifacts/`, metrics in `reports/` |
+| 5. Duplicates | `.venv/bin/python pipeline/flag_duplicates.py` | Duplicate papers; the confirmed ones are never recommended twice |
+| 6. Topics | `.venv/bin/python pipeline/build_topics.py` | 60 topics in 12 groups |
+| 7. Evaluate | `.venv/bin/python pipeline/evaluate.py` | Models tuned on the validation split in `artifacts/`, metrics in `reports/` |
+| 8. Final test | `.venv/bin/python pipeline/evaluate.py --test` | One run on the test split: `reports/metrics_test.*` (locked by `reports/TEST_LOCK`) |
+| 9. Performance | `.venv/bin/python pipeline/benchmark.py engine http loadtest memory scalability` | `reports/performance.json` (needs the database, and `requirements/loadtest.txt` for the load test) |
 
 - **Step 3** needs a free [OpenAlex](https://openalex.org) API key in `.env`. Its free daily budget is limited, so a full run may need more than one day; the script continues where it stopped. The app works without this step.
 - **Step 4** is the longest on a CPU. Try `--benchmark 200` first to estimate the time. It also continues after an interruption.
-- **Same result every time:** the splits use seed 42, and a test checks that running the split again gives identical files. The test split is kept for one final evaluation.
-- **For the report only:** `pipeline/flag_duplicates.py` lists possible duplicate papers, and `pipeline/build_bubble.py` computes the Bubble Meter of all researchers.
+- **Step 4 after a text fix:** `--changed-only` encodes only the papers whose text changed.
+- **Same result every time:** the splits use seed 42, and a test checks that running the split again gives identical files.
+- **Step 8 runs once.** It refits the models on train + validation and scores the test split. A second run is refused unless you add `--force`, so the test set cannot become a second validation set. `--rehearsal` runs the same code on the validation split.
+- **For the report only:** `pipeline/build_bubble.py` computes the Bubble Meter of all researchers.
 
-The notebooks [01_eda](notebooks/01_eda.ipynb) and [02_model_comparison](notebooks/02_model_comparison.ipynb) show the data and the results.
+The notebooks [01_eda](notebooks/01_eda.ipynb), [02_model_comparison](notebooks/02_model_comparison.ipynb) and [04_final_results](notebooks/04_final_results.ipynb) show the data, the validation results and the final results.
 
 ## Project structure
 
@@ -160,6 +89,7 @@ pipeline/        offline scripts: load, split, enrich, encode, evaluate, seed th
 backend/         FastAPI app, database models and migrations, Dockerfile
 frontend/        React app, nginx settings, Dockerfile
 tests/           engine tests; tests/backend/ for the API
+loadtest/        Locust load test of the API
 notebooks/       data exploration and model comparison
 reports/         measured results
 requirements/    Python packages for each part, and the locked versions

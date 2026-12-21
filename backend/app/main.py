@@ -19,6 +19,7 @@ from backend.app.api import auth, living, metrics, papers, recommendations, syst
 from backend.app.core.config import get_settings
 from backend.app.core.limiter import enforce_rate_limit, limiter
 from backend.app.core.middleware import LatencyMiddleware
+from backend.app.db.session import check_connection_budget
 
 API_PREFIX = "/api/v1"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -28,6 +29,9 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 async def lifespan(app: FastAPI):
     """Load every engine artifact ONCE, before the first request; requests only score vectors."""
     settings = get_settings()
+    if not settings.rate_limit_enabled:
+        logging.getLogger(__name__).warning("RATE LIMITING IS OFF (RATE_LIMIT_ENABLED=false): load tests only")
+    check_connection_budget()
     app.state.engine = None
     if settings.load_engine:
         from backend.app.services.engine import EngineService  # heavy imports only when needed

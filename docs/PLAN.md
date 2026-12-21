@@ -31,6 +31,9 @@ ResearchHub is a research paper recommender that tells researchers what to read,
 `docs/assignment.pdf` is the official brief and takes priority over this plan. Status on 21 December 2026:
 **done** = implemented and tested, **partial** = the part named is missing, **planned** = not built yet.
 
+**Individual project.** The professor confirmed that ResearchHub is individual work: one student
+covers every part of the brief, and no team or role split applies.
+
 **Grading weights**
 
 | Assessment dimension | Weight | Main evidence in the project |
@@ -49,7 +52,7 @@ ResearchHub is a research paper recommender that tells researchers what to read,
 | --- | --- | --- | --- |
 | 2 | Files, attributes, counts, distribution of papers across users | Notebook 01, sections a-g | done |
 | 2 | Frequent topics and keywords | Notebook 01, sections d and l | done |
-| 2 | Missing values, duplicates, quality issues; justified preprocessing | Notebook 01, sections h-k; `load_raw.py` | partial: OpenAlex coverage (stage 6b) |
+| 2 | Missing values, duplicates, quality issues; justified preprocessing | Notebook 01, sections h-k; `load_raw.py` (HTML cleanup), `flag_duplicates.py` (confirmed twins) | partial: OpenAlex coverage (stage 6b) |
 | 3.1 | Register, log in, profile, stored papers | `/auth`, `/me`, `/library`; login, register, Library and Profile pages | done |
 | 3.2 | Profile from selected papers: keywords, topics, semantic representation | `engine/profile.py`, `GET /me/interest-profile`; Profile page | done |
 | 3.2 | Inspect and update interests | `/profile/interests`: add, boost, mute; Profile page | done |
@@ -60,9 +63,9 @@ ResearchHub is a research paper recommender that tells researchers what to read,
 | 4.1, 4.3, 4.4, 4.5 | Interest, discovery, cold-start, diversity (at least two required) | Modes of `engine/reranker.py`; onboarding and feed controls | done |
 | 4.2 | Trend-based; explain the missing temporal information | `trend` mode; publication years from OpenAlex as the alternative | partial: real trend scores (6b) |
 | 6 | Frontend, backend API, data layer | `frontend/`, `backend/`, PostgreSQL | partial: shell, auth, onboarding, feed, paper page, search, library, profile and XAI Lab done; Insights planned |
-| 7.1 | Precision, Recall, NDCG, MAP@K, MRR at the same K; per-user holdout (no timestamps) | `engine/metrics.py`, `pipeline/evaluate.py` | partial: validation done, single final run on test planned |
-| 7.2 | Coverage, intra-list diversity, novelty, response time | `reports/metrics_val.*`, latency header and `/metrics/live` | done |
-| 7.2 | Throughput, memory, scalability | Load test, subsampling experiment | partial: model sizes reported, the rest planned |
+| 7.1 | Precision, Recall, NDCG, MAP@K, MRR at the same K; per-user holdout (no timestamps) | `engine/metrics.py`, `pipeline/evaluate.py`, `pipeline/final_test.py`, `reports/metrics_test.*`, notebook 04 | done: validation, then one locked run on test with bootstrap intervals and significance tests |
+| 7.2 | Coverage, intra-list diversity, novelty, response time | `reports/metrics_val.*`, `reports/metrics_test.*`, `reports/performance.json` (p50/p95/p99, engine stages), `/metrics/live` | done |
+| 7.2 | Throughput, memory, scalability | `loadtest/locustfile.py`, `pipeline/benchmark.py`, `reports/performance.json`, notebook 04 | done |
 | 8 | Report, source code, demonstration, presentation | Deliverables section | planned (code in progress) |
 | 10 | Cite datasets, libraries, algorithms; separate implemented from future work | Report; the status column above | planned |
 
@@ -482,14 +485,26 @@ One evaluation harness scores every strategy and every mode on the same frozen t
 
 Extra results that will stand out: an accuracy-vs-diversity curve as the MMR lambda moves from 1 to 0.5, a cold-start table (content vs CF on new papers), and the tag-leakage ablation.
 
+**Final test protocol (run once)**
+
+1. Everything is chosen on VAL, then frozen: ALS parameters (`reports/metrics_val.json`, `als_best`), hybrid weights (`artifacts/hybrid_weights.json`), MMR lambda, k-means topics; the other models have fixed settings.
+2. Every core model is refitted on **train + val** with those choices and evaluated on **test**. The user's train and val papers, and their confirmed twins, are excluded from the candidates; cold papers are not candidates in the warm scenario. The refit happens in memory only: the portal keeps serving the train-only artifacts, so the served models are the ones measured on VAL.
+3. Warm table: Random, MostPopular, TF-IDF, SPECTER2, ItemKNN, ALS, Hybrid (interest mode), at K = 10 (main), 5 and 20. Cold start on `cold_test`: Random, TF-IDF, SPECTER2, Hybrid, ranking only the 849 cold papers.
+4. 95% bootstrap intervals over users (1,000 resamples, seed 42, the same resamples for every strategy). Coverage is not a mean over users, so its interval is shifted to centre on the full-data value.
+5. Significance: Hybrid vs each single strategy on per-user NDCG@10, Wilcoxon signed-rank and paired bootstrap, Holm-corrected over the 6 comparisons; effect size = mean difference with its interval, and the rank-biserial correlation.
+6. Segments: NDCG@10 by library-size quartile, and on the head (20% most-saved warm papers) vs the tail of the held-out papers, for ALS, TF-IDF and the Hybrid.
+7. `python pipeline/evaluate.py --test` writes `reports/TEST_LOCK` (UTC time, git commit) before it reads the test split and refuses to run again without `--force`; forced runs are appended to the lock. `--rehearsal` runs the same code fitted on train and scored on val, and must reproduce the VAL table first.
+
+**Confirmed duplicates.** A flagged pair is confirmed when the normalised titles match (token_sort_ratio >= 90) and the centred SPECTER2 cosine is >= 0.95 (20 pairs). The twin of a paper in the user's library is never recommended, in every strategy, mode and in the API, and offline. A held-out paper that is the twin of a train paper stays relevant, so it is a miss for every strategy alike.
+
 **System metrics**
 
 | Metric | How it is measured |
 | --- | --- |
-| Response time | p50 and p95 latency per endpoint, from FastAPI middleware logs |
-| Throughput | Requests per second under a Locust load test (50 simulated users) |
-| Memory | Resident memory of the API process with all artifacts loaded |
-| Scalability | Re-run on 25%, 50%, 75% and 100% of users and papers; plot latency and memory against size |
+| Response time | p50/p95/p99 of `/recommendations` (interest, diversity, discovery; 200 calls each) and of the engine alone, split into scoring, re-ranking and explanation (`pipeline/benchmark.py engine http`) |
+| Throughput | Locust (`loadtest/locustfile.py`): 60% recommendations, 25% paper pages, 15% search; 10/50/100 users; 1 and 4 uvicorn workers; requests/second and p95. The rate limit is off only through `RATE_LIMIT_ENABLED=false` in the benchmark API's own environment |
+| Memory | Resident memory of the API at startup and under load; in-memory size of each artifact (`benchmark.py memory`) |
+| Scalability | 25/50/75/100% of the users, then of the papers (nested subsets, re-indexed): fit time, scoring latency, model memory, VAL NDCG@10, and the fitted log-log exponent next to the complexity table below |
 
 **Complexity (N = 16,980 papers, d = 768, k = latent factors, C = candidates, K = 10)**
 

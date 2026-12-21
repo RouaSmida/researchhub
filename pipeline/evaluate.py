@@ -19,6 +19,11 @@ Scenarios (VAL only; the test split stays untouched until the single final run)
 - tag_ablation : TF-IDF with item tags appended vs without. Caveat: item-tag.dat pools the tags of
                  ALL users (val/test users included), so "with tags" is optimistic by construction.
 
+- twins        : how many held-out pairs and top-10 recommendations the confirmed-duplicate rule
+                 (engine/duplicates.py) affects. Every strategy applies the rule; a held-out paper that
+                 is the twin of a train paper stays in the relevant set, so it is a miss for every
+                 strategy alike (the frozen split is not edited).
+
 Metrics: Precision, Recall, NDCG, MAP, MRR, HitRate at K = 5, 10, 20; at K = 10 also catalog coverage,
 intra-list diversity, novelty and serendipity (relevant papers in the top-10 that MostPopular's
 top-50 for that user does not contain, divided by 10).
@@ -27,11 +32,16 @@ Outputs: reports/metrics_val.json and .csv; artifacts (tfidf_*, itemknn_topk.npz
 popularity.json, hybrid_weights.json). Needs data/splits/*, artifacts/specter2_embeddings.npy
 (pipeline/build_embeddings.py) and artifacts/topics_kmeans.json (pipeline/build_topics.py).
 
-Run from the repository root:  python pipeline/evaluate.py
+Run from the repository root:
+    python pipeline/evaluate.py               # VAL: tune, evaluate, save artifacts (as above)
+    python pipeline/evaluate.py --rehearsal   # final-test code fitted on train, scored on VAL (no lock)
+    python pipeline/evaluate.py --test        # the single final run on TEST (pipeline/final_test.py);
+                                              # writes reports/TEST_LOCK, refuses to rerun without --force
 """
 
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 import time
@@ -56,6 +66,7 @@ from engine.data import (  # noqa: E402
     ARTIFACTS_DIR, N_PAPERS, N_USERS, PROCESSED_DIR, REPORTS_DIR,
     items_by_user, load_cold_papers, load_papers, load_split, paper_texts,
 )
+from engine.duplicates import NO_TWINS, Twins, load_twins  # noqa: E402
 from engine.hybrid import HybridRecommender, tune_weights  # noqa: E402
 from engine.reranker import Reranker, user_topic_profile  # noqa: E402
 from engine.topics import KMEANS_PATH, NO_TOPIC, load_topic_assignment  # noqa: E402
@@ -168,10 +179,41 @@ def als_factor_check(grid_best: AlsRecommender, grid_ndcg: float, grid_fit: floa
                                         "tried": tried, "kept_factors": keep.params["factors"], "note": note}
 
 
+TWINS: Twins = NO_TWINS   # set in main(): confirmed duplicates, applied to every fitted model
+
+
 def fit_timed(model: Recommender, train: pd.DataFrame) -> tuple[Recommender, float]:
+    model.twins = TWINS
     started = time.perf_counter()
     model.fit(train)
     return model, time.perf_counter() - started
+
+
+def twin_effect(models: dict[str, Recommender], train: pd.DataFrame, heldout: pd.DataFrame,
+                mask: np.ndarray) -> dict:
+    """Held-out pairs that are twins of a train paper, and the top-10 slots the rule changes per strategy.
+
+    Only users with a twin of one of their train papers can be affected, so only they are re-ranked
+    without the rule, to count the twins that would otherwise have been recommended.
+    """
+    libraries = items_by_user(train)
+    affected_users = [u for u, papers in libraries.items() if len(TWINS.twins_of(papers))]
+    twins_by_user = {u: set(TWINS.twins_of(libraries[u]).tolist()) for u in affected_users}
+    heldout_twins = int(sum(p in twins_by_user.get(u, ()) for u, p in zip(heldout["user_id"], heldout["paper_id"])))
+    recommended = {}
+    for name, model in models.items():
+        cache = getattr(model, "_cache", None)
+        if cache is not None:
+            model._cache = None
+        model.twins = NO_TWINS
+        recommended[name] = int(sum(len(twins_by_user[u] & set(model.recommend(u, 10, candidate_mask=mask).tolist()))
+                                    for u in affected_users))
+        model.twins = TWINS
+        if cache is not None:
+            model._cache = cache
+    return {"confirmed_pairs": len(TWINS), "users_with_a_twin_of_a_train_paper": len(affected_users),
+            "heldout_pairs_that_are_twins_of_a_train_paper": heldout_twins, "heldout_pairs": len(heldout),
+            "top10_twins_without_the_rule": recommended}
 
 
 def efficiency(fit_seconds: float, model: Recommender) -> dict[str, float]:
@@ -204,6 +246,8 @@ def tag_texts() -> list[str]:
 # --------------------------------------------------------------------------- #
 def main() -> None:
     """Fit, tune, evaluate every scenario, save reports and artifacts."""
+    global TWINS
+    TWINS = load_twins()
     for path, script in [(EMBEDDINGS_PATH, "build_embeddings.py"), (KMEANS_PATH, "build_topics.py")]:
         if not path.exists():
             sys.exit(f"{path.relative_to(ARTIFACTS_DIR.parent)} is missing: run pipeline/{script} first")
@@ -226,7 +270,7 @@ def main() -> None:
           f"cold_test {len(cold_test):,} ({len(cold_by_user):,} users, {len(cold_papers)} papers) | "
           f"topics: {topics.source}")
 
-    popular = MostPopularRecommender().fit(train)
+    popular, _ = fit_timed(MostPopularRecommender(), train)
     popular_top = {u: set(popular.recommend(u, SERENDIPITY_POPULAR_DEPTH, candidate_mask=warm_mask).tolist())
                    for u in val_by_user}
     libraries = items_by_user(train)
@@ -280,7 +324,9 @@ def main() -> None:
 
     # 3. Hybrid: candidates from the 4 generators, weights tuned on val.
     generator_names = {"tfidf": "TF-IDF", "specter2": "SPECTER2", "itemknn": "ItemKNN", "als": "ALS"}
-    hybrid = HybridRecommender({key: fitted[name] for key, name in generator_names.items()}).fit(train)
+    hybrid = HybridRecommender({key: fitted[name] for key, name in generator_names.items()})
+    hybrid.twins = TWINS
+    hybrid.fit(train)
     hybrid.enable_cache()
     started = time.perf_counter()
     val_users = list(val_by_user)
@@ -337,7 +383,11 @@ def main() -> None:
     for name, result in report["tag_ablation"].items():
         print(f"  {name:<26} NDCG@10 {result['NDCG@10']:.4f}  Recall@10 {result['Recall@10']:.4f}")
 
-    # 7. Save artifacts and reports.
+    # 7. Effect of the confirmed-duplicate rule.
+    report["twins"] = twin_effect({**fitted, "Hybrid": hybrid}, train, val, warm_mask)
+    print(f"\nTwins: {report['twins']}")
+
+    # 8. Save artifacts and reports.
     fitted["TF-IDF"].save(ARTIFACTS_DIR)
     fitted["ItemKNN"].save(ARTIFACTS_DIR / "itemknn_topk.npz")
     best_als.save(ARTIFACTS_DIR / "als_model.npz")
@@ -368,5 +418,22 @@ def print_main_table(warm: dict) -> None:
         print(table.to_string())
 
 
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--test", action="store_true", help="final evaluation on TEST, run once (locked)")
+    group.add_argument("--rehearsal", action="store_true", help="the final-test code on VAL, to check it")
+    parser.add_argument("--force", action="store_true", help="rerun --test although reports/TEST_LOCK exists")
+    parser.add_argument("--workers", type=int, default=4, help="processes for ranking (--test/--rehearsal)")
+    return parser.parse_args()
+
+
 if __name__ == "__main__":
-    main()
+    args = parse_args()
+    if args.force and not args.test:
+        sys.exit("--force only applies to --test")
+    if args.test or args.rehearsal:
+        from final_test import run   # pipeline/ is on sys.path when this file runs as a script
+        run("test" if args.test else "val", force=args.force, n_workers=args.workers)
+    else:
+        main()

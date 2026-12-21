@@ -1,0 +1,961 @@
+{
+  "memory": {
+    "in_memory_mb": {
+      "TF-IDF (paper matrix, its transpose, user profiles)": 90.1,
+      "SPECTER2 embeddings": 49.7,
+      "SPECTER2 centred copy (MMR, explanations)": 49.7,
+      "FAISS index (flat inner product)": 49.7,
+      "ItemKNN top-100 neighbours": 11.5,
+      "ALS factors (users + papers)": 22.0,
+      "Train user-item matrix": 1.1
+    },
+    "on_disk_mb": {
+      "TF-IDF": 10.8,
+      "SPECTER2 embeddings": 49.7,
+      "FAISS index": 49.7,
+      "ItemKNN": 4.5,
+      "ALS": 22.0
+    },
+    "engine_process_rss_mb": 657.1,
+    "measured_at": "2026-12-21T20:52:43+00:00"
+  },
+  "machine": {
+    "cpu_count": 20,
+    "memory_gb": 15.5,
+    "python": "3.11.18",
+    "platform": "linux"
+  },
+  "latency_engine": {
+    "users_per_mode": 200,
+    "k": 10,
+    "strategy": "hybrid",
+    "engine_load_seconds": 0.9,
+    "interest": {
+      "scoring": {
+        "p50_ms": 7.207768001535442,
+        "p95_ms": 22.907835801015608,
+        "p99_ms": 35.803486530094226,
+        "mean_ms": 11.938946139962354,
+        "n": 200
+      },
+      "reranking": {
+        "p50_ms": 0.23693349612585735,
+        "p95_ms": 0.4197859503619835,
+        "p99_ms": 0.5446253005720775,
+        "mean_ms": 0.2623957950345357,
+        "n": 200
+      },
+      "explanation": {
+        "p50_ms": 9.321355000793119,
+        "p95_ms": 13.108429599378722,
+        "p99_ms": 15.731250429998887,
+        "mean_ms": 9.953812089970597,
+        "n": 200
+      },
+      "recommend": {
+        "p50_ms": 7.576588999654632,
+        "p95_ms": 23.183357698508186,
+        "p99_ms": 36.24760438946395,
+        "mean_ms": 12.20134193499689,
+        "n": 200
+      },
+      "total": {
+        "p50_ms": 21.259728999211802,
+        "p95_ms": 35.31324094838055,
+        "p99_ms": 49.02528386857736,
+        "mean_ms": 22.155154024967487,
+        "n": 200
+      }
+    },
+    "diversity": {
+      "scoring": {
+        "p50_ms": 6.698061000861344,
+        "p95_ms": 24.005592349931238,
+        "p99_ms": 34.05589856003643,
+        "mean_ms": 11.689622454905475,
+        "n": 200
+      },
+      "reranking": {
+        "p50_ms": 0.6987714987189975,
+        "p95_ms": 1.0740707004515566,
+        "p99_ms": 1.5409647102569557,
+        "mean_ms": 0.7813148899003863,
+        "n": 200
+      },
+      "explanation": {
+        "p50_ms": 9.387126001456636,
+        "p95_ms": 13.007188548726841,
+        "p99_ms": 14.336692408978701,
+        "mean_ms": 9.877345825025259,
+        "n": 200
+      },
+      "recommend": {
+        "p50_ms": 7.458956000846229,
+        "p95_ms": 24.897505400258513,
+        "p99_ms": 35.60847132026536,
+        "mean_ms": 12.470937344805861,
+        "n": 200
+      },
+      "total": {
+        "p50_ms": 17.861435499071376,
+        "p95_ms": 37.45433504973333,
+        "p99_ms": 50.74003338082548,
+        "mean_ms": 22.34828316983112,
+        "n": 200
+      }
+    },
+    "discovery": {
+      "scoring": {
+        "p50_ms": 13.014778500291868,
+        "p95_ms": 23.374358098044464,
+        "p99_ms": 29.29231476133281,
+        "mean_ms": 12.654246859947307,
+        "n": 200
+      },
+      "reranking": {
+        "p50_ms": 0.6334240024443716,
+        "p95_ms": 0.9381231006045709,
+        "p99_ms": 1.2021597804414341,
+        "mean_ms": 0.6618289251309761,
+        "n": 200
+      },
+      "explanation": {
+        "p50_ms": 10.158565499295946,
+        "p95_ms": 14.457190750727017,
+        "p99_ms": 15.712707738020981,
+        "mean_ms": 10.57482030511892,
+        "n": 200
+      },
+      "recommend": {
+        "p50_ms": 13.565753499278799,
+        "p95_ms": 24.061163997794203,
+        "p99_ms": 30.331528388669533,
+        "mean_ms": 13.316075785078283,
+        "n": 200
+      },
+      "total": {
+        "p50_ms": 23.00376349921862,
+        "p95_ms": 37.88855205330037,
+        "p99_ms": 44.417017890482384,
+        "mean_ms": 23.890896090197202,
+        "n": 200
+      }
+    },
+    "measured_at": "2026-12-21T20:52:58+00:00"
+  },
+  "latency_http": {
+    "calls_per_mode": 200,
+    "warmup_calls": 30,
+    "workers": 1,
+    "k": 10,
+    "startup_seconds": 7.1,
+    "rss_at_startup_mb": 721.3,
+    "interest": {
+      "client": {
+        "p50_ms": 46.11685750023753,
+        "p95_ms": 74.76594505078538,
+        "p99_ms": 84.42875389056996,
+        "mean_ms": 46.86404782014506,
+        "n": 200
+      },
+      "server": {
+        "p50_ms": 44.45,
+        "p95_ms": 73.115,
+        "p99_ms": 82.42499999999988,
+        "mean_ms": 45.187999999999995,
+        "n": 200
+      }
+    },
+    "diversity": {
+      "client": {
+        "p50_ms": 45.6737635013269,
+        "p95_ms": 78.66064490062854,
+        "p99_ms": 89.90362751977953,
+        "mean_ms": 47.630767509854195,
+        "n": 200
+      },
+      "server": {
+        "p50_ms": 43.650000000000006,
+        "p95_ms": 77.02499999999999,
+        "p99_ms": 87.81699999999998,
+        "mean_ms": 45.974500000000006,
+        "n": 200
+      }
+    },
+    "discovery": {
+      "client": {
+        "p50_ms": 46.06244299975515,
+        "p95_ms": 74.90914179961692,
+        "p99_ms": 84.46477454737759,
+        "mean_ms": 48.28264450010465,
+        "n": 200
+      },
+      "server": {
+        "p50_ms": 44.5,
+        "p95_ms": 73.41,
+        "p99_ms": 81.82599999999998,
+        "mean_ms": 46.6525,
+        "n": 200
+      }
+    },
+    "rss_after_calls_mb": 737.3,
+    "measured_at": "2026-12-21T21:05:18+00:00"
+  },
+  "throughput": {
+    "mix": {
+      "recommendations": 0.6,
+      "paper_detail": 0.25,
+      "search": 0.15
+    },
+    "think_time_seconds": [
+      0.5,
+      1.5
+    ],
+    "runs": [
+      {
+        "users": 10,
+        "seconds": 40,
+        "requests": 368,
+        "failures": 0,
+        "rps": 9.395135979567533,
+        "p50_ms": 43.0,
+        "p95_ms": 130.0,
+        "p99_ms": 1190.0,
+        "peak_rss_mb": 786.7,
+        "by_endpoint": {
+          "/papers/search": {
+            "requests": 58,
+            "failures": 0,
+            "rps": 1.4807551272144481,
+            "p50_ms": 34.0,
+            "p95_ms": 56.0
+          },
+          "/papers/{id}": {
+            "requests": 94,
+            "failures": 0,
+            "rps": 2.3998445165199676,
+            "p50_ms": 25.0,
+            "p95_ms": 83.0
+          },
+          "/recommendations [discovery]": {
+            "requests": 44,
+            "failures": 0,
+            "rps": 1.1233314758178572,
+            "p50_ms": 51.0,
+            "p95_ms": 100.0
+          },
+          "/recommendations [diversity]": {
+            "requests": 45,
+            "failures": 0,
+            "rps": 1.1488617366318994,
+            "p50_ms": 54.0,
+            "p95_ms": 1190.0
+          },
+          "/recommendations [interest]": {
+            "requests": 127,
+            "failures": 0,
+            "rps": 3.2423431233833604,
+            "p50_ms": 53.0,
+            "p95_ms": 140.0
+          }
+        },
+        "workers": 1,
+        "rss_at_startup_mb": 719.0
+      },
+      {
+        "users": 50,
+        "seconds": 40,
+        "requests": 1051,
+        "failures": 0,
+        "rps": 26.71500351623445,
+        "p50_ms": 880.0,
+        "p95_ms": 1500.0,
+        "p99_ms": 1900.0,
+        "peak_rss_mb": 823.2,
+        "by_endpoint": {
+          "/papers/search": {
+            "requests": 157,
+            "failures": 0,
+            "rps": 3.9907284034717496,
+            "p50_ms": 380.0,
+            "p95_ms": 750.0
+          },
+          "/papers/{id}": {
+            "requests": 246,
+            "failures": 0,
+            "rps": 6.252988453847455,
+            "p50_ms": 410.0,
+            "p95_ms": 890.0
+          },
+          "/recommendations [discovery]": {
+            "requests": 135,
+            "failures": 0,
+            "rps": 3.4315180539406764,
+            "p50_ms": 1100.0,
+            "p95_ms": 1600.0
+          },
+          "/recommendations [diversity]": {
+            "requests": 140,
+            "failures": 0,
+            "rps": 3.5586113151977385,
+            "p50_ms": 1100.0,
+            "p95_ms": 1700.0
+          },
+          "/recommendations [interest]": {
+            "requests": 373,
+            "failures": 0,
+            "rps": 9.481157289776831,
+            "p50_ms": 1100.0,
+            "p95_ms": 1600.0
+          }
+        },
+        "workers": 1,
+        "rss_at_startup_mb": 719.0
+      },
+      {
+        "users": 100,
+        "seconds": 40,
+        "requests": 100,
+        "failures": 27,
+        "rps": 3.091636594743807,
+        "p50_ms": 31000.0,
+        "p95_ms": 32000.0,
+        "p99_ms": 32000.0,
+        "peak_rss_mb": 832.2,
+        "by_endpoint": {
+          "/papers/search": {
+            "requests": 24,
+            "failures": 9,
+            "rps": 0.7419927827385137,
+            "p50_ms": 31000.0,
+            "p95_ms": 32000.0
+          },
+          "/papers/{id}": {
+            "requests": 32,
+            "failures": 7,
+            "rps": 0.9893237103180182,
+            "p50_ms": 31000.0,
+            "p95_ms": 32000.0
+          },
+          "/recommendations [discovery]": {
+            "requests": 6,
+            "failures": 2,
+            "rps": 0.18549819568462841,
+            "p50_ms": 30000.0,
+            "p95_ms": 31000.0
+          },
+          "/recommendations [diversity]": {
+            "requests": 10,
+            "failures": 3,
+            "rps": 0.3091636594743807,
+            "p50_ms": 32000.0,
+            "p95_ms": 32000.0
+          },
+          "/recommendations [interest]": {
+            "requests": 28,
+            "failures": 6,
+            "rps": 0.865658246528266,
+            "p50_ms": 31000.0,
+            "p95_ms": 32000.0
+          }
+        },
+        "workers": 1,
+        "rss_at_startup_mb": 719.0
+      },
+      {
+        "users": 10,
+        "seconds": 40,
+        "requests": 384,
+        "failures": 0,
+        "rps": 9.800925916685413,
+        "p50_ms": 39.0,
+        "p95_ms": 82.0,
+        "p99_ms": 500.0,
+        "peak_rss_mb": 2837.0,
+        "by_endpoint": {
+          "/papers/search": {
+            "requests": 55,
+            "failures": 0,
+            "rps": 1.4037784516085878,
+            "p50_ms": 33.0,
+            "p95_ms": 57.0
+          },
+          "/papers/{id}": {
+            "requests": 89,
+            "failures": 0,
+            "rps": 2.271568767148442,
+            "p50_ms": 22.0,
+            "p95_ms": 43.0
+          },
+          "/recommendations [discovery]": {
+            "requests": 57,
+            "failures": 0,
+            "rps": 1.454824940757991,
+            "p50_ms": 49.0,
+            "p95_ms": 90.0
+          },
+          "/recommendations [diversity]": {
+            "requests": 54,
+            "failures": 0,
+            "rps": 1.3782552070338863,
+            "p50_ms": 48.0,
+            "p95_ms": 310.0
+          },
+          "/recommendations [interest]": {
+            "requests": 129,
+            "failures": 0,
+            "rps": 3.292498550136506,
+            "p50_ms": 47.0,
+            "p95_ms": 82.0
+          }
+        },
+        "workers": 4,
+        "rss_at_startup_mb": 2735.8
+      },
+      {
+        "users": 50,
+        "seconds": 40,
+        "requests": 1888,
+        "failures": 0,
+        "rps": 48.01359749219962,
+        "p50_ms": 38.0,
+        "p95_ms": 120.0,
+        "p99_ms": 620.0,
+        "peak_rss_mb": 2872.5,
+        "by_endpoint": {
+          "/papers/search": {
+            "requests": 264,
+            "failures": 0,
+            "rps": 6.713765751027913,
+            "p50_ms": 30.0,
+            "p95_ms": 68.0
+          },
+          "/papers/{id}": {
+            "requests": 510,
+            "failures": 0,
+            "rps": 12.969774746303925,
+            "p50_ms": 20.0,
+            "p95_ms": 52.0
+          },
+          "/recommendations [discovery]": {
+            "requests": 212,
+            "failures": 0,
+            "rps": 5.391357345522415,
+            "p50_ms": 46.0,
+            "p95_ms": 130.0
+          },
+          "/recommendations [diversity]": {
+            "requests": 237,
+            "failures": 0,
+            "rps": 6.027130617400059,
+            "p50_ms": 50.0,
+            "p95_ms": 150.0
+          },
+          "/recommendations [interest]": {
+            "requests": 665,
+            "failures": 0,
+            "rps": 16.911569031945312,
+            "p50_ms": 47.0,
+            "p95_ms": 140.0
+          }
+        },
+        "workers": 4,
+        "rss_at_startup_mb": 2735.8
+      },
+      {
+        "users": 100,
+        "seconds": 40,
+        "requests": 3500,
+        "failures": 0,
+        "rps": 89.00063795839925,
+        "p50_ms": 71.0,
+        "p95_ms": 440.0,
+        "p99_ms": 1000.0,
+        "peak_rss_mb": 2939.2,
+        "by_endpoint": {
+          "/papers/search": {
+            "requests": 535,
+            "failures": 0,
+            "rps": 13.604383230783887,
+            "p50_ms": 46.0,
+            "p95_ms": 170.0
+          },
+          "/papers/{id}": {
+            "requests": 863,
+            "failures": 0,
+            "rps": 21.94501444517102,
+            "p50_ms": 35.0,
+            "p95_ms": 170.0
+          },
+          "/recommendations [discovery]": {
+            "requests": 419,
+            "failures": 0,
+            "rps": 10.654647801305511,
+            "p50_ms": 110.0,
+            "p95_ms": 540.0
+          },
+          "/recommendations [diversity]": {
+            "requests": 422,
+            "failures": 0,
+            "rps": 10.730934062412711,
+            "p50_ms": 110.0,
+            "p95_ms": 460.0
+          },
+          "/recommendations [interest]": {
+            "requests": 1261,
+            "failures": 0,
+            "rps": 32.06565841872613,
+            "p50_ms": 110.0,
+            "p95_ms": 530.0
+          }
+        },
+        "workers": 4,
+        "rss_at_startup_mb": 2735.8
+      }
+    ],
+    "measured_at": "2026-12-21T20:58:36+00:00"
+  },
+  "scalability": {
+    "fractions": [
+      0.25,
+      0.5,
+      0.75,
+      1.0
+    ],
+    "seed": 42,
+    "eval_users_max": 1000,
+    "points": [
+      {
+        "axis": "users",
+        "fraction": 0.25,
+        "n_users": 1388,
+        "n_papers": 16980,
+        "train_pairs": 32552,
+        "eval_users": 1000,
+        "models": {
+          "TF-IDF": {
+            "fit_seconds": 6.495,
+            "score_ms_mean": 1.7112264450224757,
+            "score_ms_p95": 2.4756962988249143,
+            "memory_mb": 28.39,
+            "val_ndcg@10": 0.0761139043913673
+          },
+          "SPECTER2": {
+            "fit_seconds": 0.014,
+            "score_ms_mean": 7.792650500032323,
+            "score_ms_p95": 15.004382399274618,
+            "memory_mb": 55.11,
+            "val_ndcg@10": 0.05814881262203354
+          },
+          "ItemKNN": {
+            "fit_seconds": 0.142,
+            "score_ms_mean": 0.23249120993568795,
+            "score_ms_p95": 0.3203929985829745,
+            "memory_mb": 6.73,
+            "val_ndcg@10": 0.041311219010797415
+          },
+          "ALS": {
+            "fit_seconds": 1.881,
+            "score_ms_mean": 0.9743935851656715,
+            "score_ms_p95": 1.5019574499092407,
+            "memory_mb": 17.94,
+            "val_ndcg@10": 0.07487397049053039
+          },
+          "Hybrid": {
+            "fit_seconds": 8.532,
+            "score_ms_mean": 10.427497289911116,
+            "score_ms_p95": 15.957403100219377,
+            "memory_mb": 108.17,
+            "val_ndcg@10": 0.08272816935469784
+          }
+        }
+      },
+      {
+        "axis": "users",
+        "fraction": 0.5,
+        "n_users": 2776,
+        "n_papers": 16980,
+        "train_pairs": 66845,
+        "eval_users": 1000,
+        "models": {
+          "TF-IDF": {
+            "fit_seconds": 6.478,
+            "score_ms_mean": 1.8778147199009254,
+            "score_ms_p95": 2.858881448082684,
+            "memory_mb": 44.59,
+            "val_ndcg@10": 0.07382822855724933
+          },
+          "SPECTER2": {
+            "fit_seconds": 0.025,
+            "score_ms_mean": 8.761972980137216,
+            "score_ms_p95": 17.552608651385526,
+            "memory_mb": 55.32,
+            "val_ndcg@10": 0.060366196971933975
+          },
+          "ItemKNN": {
+            "fit_seconds": 0.204,
+            "score_ms_mean": 0.2674734651191102,
+            "score_ms_p95": 0.3738481478649191,
+            "memory_mb": 9.62,
+            "val_ndcg@10": 0.08104044100217538
+          },
+          "ALS": {
+            "fit_seconds": 1.829,
+            "score_ms_mean": 1.032144555083505,
+            "score_ms_p95": 1.34571319904353,
+            "memory_mb": 19.29,
+            "val_ndcg@10": 0.12228647417975815
+          },
+          "Hybrid": {
+            "fit_seconds": 8.536,
+            "score_ms_mean": 10.565868979956576,
+            "score_ms_p95": 15.405885049949568,
+            "memory_mb": 128.82,
+            "val_ndcg@10": 0.13255839061648783
+          }
+        }
+      },
+      {
+        "axis": "users",
+        "fraction": 0.75,
+        "n_users": 4163,
+        "n_papers": 16980,
+        "train_pairs": 100371,
+        "eval_users": 1000,
+        "models": {
+          "TF-IDF": {
+            "fit_seconds": 6.526,
+            "score_ms_mean": 1.9173714149837906,
+            "score_ms_p95": 2.97988524671382,
+            "memory_mb": 60.47,
+            "val_ndcg@10": 0.07182426382388618
+          },
+          "SPECTER2": {
+            "fit_seconds": 0.043,
+            "score_ms_mean": 7.965888584967615,
+            "score_ms_p95": 15.269350946982739,
+            "memory_mb": 55.26,
+            "val_ndcg@10": 0.061521508539127245
+          },
+          "ItemKNN": {
+            "fit_seconds": 0.248,
+            "score_ms_mean": 0.2615847499691881,
+            "score_ms_p95": 0.37161789878155105,
+            "memory_mb": 10.88,
+            "val_ndcg@10": 0.08759923018375713
+          },
+          "ALS": {
+            "fit_seconds": 2.113,
+            "score_ms_mean": 1.061536190118204,
+            "score_ms_p95": 1.5883830472375846,
+            "memory_mb": 20.65,
+            "val_ndcg@10": 0.13533533165119643
+          },
+          "Hybrid": {
+            "fit_seconds": 8.931,
+            "score_ms_mean": 11.508169425069354,
+            "score_ms_p95": 18.026313102382108,
+            "memory_mb": 147.26,
+            "val_ndcg@10": 0.14566194071050242
+          }
+        }
+      },
+      {
+        "axis": "users",
+        "fraction": 1.0,
+        "n_users": 5551,
+        "n_papers": 16980,
+        "train_pairs": 136167,
+        "eval_users": 1000,
+        "models": {
+          "TF-IDF": {
+            "fit_seconds": 7.369,
+            "score_ms_mean": 2.0301383700461884,
+            "score_ms_p95": 3.332604148090467,
+            "memory_mb": 77.11,
+            "val_ndcg@10": 0.08250327684142356
+          },
+          "SPECTER2": {
+            "fit_seconds": 0.05,
+            "score_ms_mean": 9.11199009487973,
+            "score_ms_p95": 19.399354999768548,
+            "memory_mb": 55.33,
+            "val_ndcg@10": 0.06282605216900262
+          },
+          "ItemKNN": {
+            "fit_seconds": 0.321,
+            "score_ms_mean": 0.2536103900092712,
+            "score_ms_p95": 0.35067719763901534,
+            "memory_mb": 11.48,
+            "val_ndcg@10": 0.1146628538867634
+          },
+          "ALS": {
+            "fit_seconds": 2.314,
+            "score_ms_mean": 1.0276710150901636,
+            "score_ms_p95": 1.3830692992996774,
+            "memory_mb": 22.0,
+            "val_ndcg@10": 0.16493895722875226
+          },
+          "Hybrid": {
+            "fit_seconds": 10.053,
+            "score_ms_mean": 10.2606508649842,
+            "score_ms_p95": 16.695075549068846,
+            "memory_mb": 165.92,
+            "val_ndcg@10": 0.17964005063052338
+          }
+        }
+      },
+      {
+        "axis": "papers",
+        "fraction": 0.25,
+        "n_users": 5551,
+        "n_papers": 4245,
+        "train_pairs": 34303,
+        "eval_users": 1000,
+        "models": {
+          "TF-IDF": {
+            "fit_seconds": 1.59,
+            "score_ms_mean": 0.444483690062043,
+            "score_ms_p95": 0.783906949982338,
+            "memory_mb": 26.45,
+            "val_ndcg@10": 0.09835956863434767
+          },
+          "SPECTER2": {
+            "fit_seconds": 0.041,
+            "score_ms_mean": 1.4924253699064138,
+            "score_ms_p95": 6.2035844024649105,
+            "memory_mb": 16.06,
+            "val_ndcg@10": 0.09073993649712832
+          },
+          "ItemKNN": {
+            "fit_seconds": 0.036,
+            "score_ms_mean": 0.18902296002124785,
+            "score_ms_p95": 0.30501474793709343,
+            "memory_mb": 2.01,
+            "val_ndcg@10": 0.13843871860602588
+          },
+          "ALS": {
+            "fit_seconds": 1.269,
+            "score_ms_mean": 0.2205247098390828,
+            "score_ms_p95": 0.25618284817028325,
+            "memory_mb": 9.57,
+            "val_ndcg@10": 0.177137144822776
+          },
+          "Hybrid": {
+            "fit_seconds": 2.936,
+            "score_ms_mean": 2.288873405104823,
+            "score_ms_p95": 4.04685770135984,
+            "memory_mb": 54.09,
+            "val_ndcg@10": 0.18667869393729347
+          }
+        }
+      },
+      {
+        "axis": "papers",
+        "fraction": 0.5,
+        "n_users": 5551,
+        "n_papers": 8490,
+        "train_pairs": 68809,
+        "eval_users": 1000,
+        "models": {
+          "TF-IDF": {
+            "fit_seconds": 3.272,
+            "score_ms_mean": 0.8199866450377158,
+            "score_ms_p95": 1.2515354495917563,
+            "memory_mb": 45.81,
+            "val_ndcg@10": 0.07908849031275506
+          },
+          "SPECTER2": {
+            "fit_seconds": 0.049,
+            "score_ms_mean": 3.300550670210214,
+            "score_ms_p95": 9.066449049532817,
+            "memory_mb": 29.11,
+            "val_ndcg@10": 0.06774510424206111
+          },
+          "ItemKNN": {
+            "fit_seconds": 0.112,
+            "score_ms_mean": 0.19130998001855914,
+            "score_ms_p95": 0.2466111991452635,
+            "memory_mb": 5.18,
+            "val_ndcg@10": 0.11683819838415513
+          },
+          "ALS": {
+            "fit_seconds": 1.777,
+            "score_ms_mean": 0.49961336502747145,
+            "score_ms_p95": 0.8130308026011334,
+            "memory_mb": 13.71,
+            "val_ndcg@10": 0.16476361417702184
+          },
+          "Hybrid": {
+            "fit_seconds": 5.21,
+            "score_ms_mean": 4.654391289786872,
+            "score_ms_p95": 8.137001599061476,
+            "memory_mb": 93.82,
+            "val_ndcg@10": 0.173885235041869
+          }
+        }
+      },
+      {
+        "axis": "papers",
+        "fraction": 0.75,
+        "n_users": 5551,
+        "n_papers": 12735,
+        "train_pairs": 102479,
+        "eval_users": 1000,
+        "models": {
+          "TF-IDF": {
+            "fit_seconds": 5.377,
+            "score_ms_mean": 1.5784074599650921,
+            "score_ms_p95": 2.6341045031585955,
+            "memory_mb": 62.16,
+            "val_ndcg@10": 0.0743795006378851
+          },
+          "SPECTER2": {
+            "fit_seconds": 0.088,
+            "score_ms_mean": 6.4883076248224825,
+            "score_ms_p95": 12.895393299550049,
+            "memory_mb": 42.13,
+            "val_ndcg@10": 0.06977697647388328
+          },
+          "ItemKNN": {
+            "fit_seconds": 0.219,
+            "score_ms_mean": 0.1930330200229946,
+            "score_ms_p95": 0.3016354494320694,
+            "memory_mb": 8.35,
+            "val_ndcg@10": 0.12180122618373693
+          },
+          "ALS": {
+            "fit_seconds": 2.275,
+            "score_ms_mean": 0.5269109601067612,
+            "score_ms_p95": 0.8773436979026882,
+            "memory_mb": 17.86,
+            "val_ndcg@10": 0.16184056609591807
+          },
+          "Hybrid": {
+            "fit_seconds": 7.959,
+            "score_ms_mean": 6.637696929883532,
+            "score_ms_p95": 11.527884451606951,
+            "memory_mb": 130.5,
+            "val_ndcg@10": 0.17866422356229772
+          }
+        }
+      },
+      {
+        "axis": "papers",
+        "fraction": 1.0,
+        "n_users": 5551,
+        "n_papers": 16980,
+        "train_pairs": 136167,
+        "eval_users": 1000,
+        "models": {
+          "TF-IDF": {
+            "fit_seconds": 7.03,
+            "score_ms_mean": 1.919761864883185,
+            "score_ms_p95": 3.241312098361959,
+            "memory_mb": 77.11,
+            "val_ndcg@10": 0.08250327684142356
+          },
+          "SPECTER2": {
+            "fit_seconds": 0.048,
+            "score_ms_mean": 7.78323130991339,
+            "score_ms_p95": 15.63562285082297,
+            "memory_mb": 55.33,
+            "val_ndcg@10": 0.06282605216900262
+          },
+          "ItemKNN": {
+            "fit_seconds": 0.329,
+            "score_ms_mean": 0.26581296491713147,
+            "score_ms_p95": 0.3620163497544126,
+            "memory_mb": 11.48,
+            "val_ndcg@10": 0.1146628538867634
+          },
+          "ALS": {
+            "fit_seconds": 2.232,
+            "score_ms_mean": 1.1612126549698587,
+            "score_ms_p95": 1.626368949837342,
+            "memory_mb": 22.0,
+            "val_ndcg@10": 0.16493895722875226
+          },
+          "Hybrid": {
+            "fit_seconds": 9.639,
+            "score_ms_mean": 10.49675919020956,
+            "score_ms_p95": 15.846376498666357,
+            "memory_mb": 165.92,
+            "val_ndcg@10": 0.17964005063052338
+          }
+        }
+      }
+    ],
+    "fitted_exponents": {
+      "users": {
+        "TF-IDF": {
+          "fit_seconds": 0.07,
+          "score_ms_mean": 0.12,
+          "memory_mb": 0.72
+        },
+        "SPECTER2": {
+          "fit_seconds": 0.96,
+          "score_ms_mean": 0.08,
+          "memory_mb": 0.0
+        },
+        "ItemKNN": {
+          "fit_seconds": 0.57,
+          "score_ms_mean": 0.07,
+          "memory_mb": 0.39
+        },
+        "ALS": {
+          "fit_seconds": 0.15,
+          "score_ms_mean": 0.05,
+          "memory_mb": 0.14
+        },
+        "Hybrid": {
+          "fit_seconds": 0.1,
+          "score_ms_mean": 0.02,
+          "memory_mb": 0.3
+        }
+      },
+      "papers": {
+        "TF-IDF": {
+          "fit_seconds": 1.09,
+          "score_ms_mean": 1.1,
+          "memory_mb": 0.77
+        },
+        "SPECTER2": {
+          "fit_seconds": 0.28,
+          "score_ms_mean": 1.24,
+          "memory_mb": 0.89
+        },
+        "ItemKNN": {
+          "fit_seconds": 1.61,
+          "score_ms_mean": 0.19,
+          "memory_mb": 1.26
+        },
+        "ALS": {
+          "fit_seconds": 0.44,
+          "score_ms_mean": 1.07,
+          "memory_mb": 0.6
+        },
+        "Hybrid": {
+          "fit_seconds": 0.87,
+          "score_ms_mean": 1.06,
+          "memory_mb": 0.81
+        }
+      }
+    },
+    "note": "ALS fit uses all CPU cores (implicit); scoring is single-threaded.",
+    "measured_at": "2026-12-21T21:04:18+00:00"
+  },
+  "throughput_docker_4_workers": {
+    "note": "1-worker bottleneck: one uvicorn process scores one request at a time (Python GIL), so at 100 users requests queued while holding database connections until the 10 + 10 pool timed out after 30 s (3.1 req/s, p95 32 s, 27 errors). Fix: the Docker API now runs API_WORKERS=4 processes by default, each with a 10 + 5 pool (4 x 15 = 60 connections, checked at startup against max_connections 100 minus 23 kept for other clients).",
+    "setup": "docker compose api, 4 workers, RATE_LIMIT_ENABLED=false for this run only; Locust 100 users, spawn 100/s, 40 s after reset, same mix (60/25/15) and think time (0.5-1.5 s)",
+    "users": 100,
+    "requests": 3437,
+    "failures": 0,
+    "rps": 87.5,
+    "p50_ms": 61,
+    "p95_ms": 410,
+    "p99_ms": 2100,
+    "container_memory_gib": 2.64,
+    "measured_at": "2026-12-21T21:16:34+00:00"
+  }
+}

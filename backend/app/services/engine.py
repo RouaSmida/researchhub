@@ -35,6 +35,7 @@ from engine.compare import compare_lists
 from engine.content_semantic import EMBEDDINGS_PATH, Specter2Recommender, center_embeddings
 from engine.content_tfidf import TfidfRecommender
 from engine.data import ARTIFACTS_DIR, PROCESSED_DIR, REPORTS_DIR, load_papers, load_split
+from engine.duplicates import load_twins
 from engine.explainer import Explainer, Explanation
 from engine.hybrid import COMPONENT_KEYS, CandidateTable, HybridRecommender
 from engine.profile import bubble_meter, bubble_scores, interest_clusters, top_keywords, topic_distribution
@@ -118,6 +119,10 @@ class EngineService:
         weights_file = json.loads((ARTIFACTS_DIR / "hybrid_weights.json").read_text())
         self.hybrid = HybridRecommender(self.generators, weights_file["weights"]).fit(train)
         self.popularity = MostPopularRecommender().fit(train).popularity
+        # Confirmed duplicates: the twin of a paper the user has is never recommended (engine/duplicates.py).
+        self.twins = load_twins()
+        for model in (*self.generators.values(), self.hybrid):
+            model.twins = self.twins
 
         # Cold start from a sentence: TF-IDF only, so the API needs neither torch nor the SPECTER2 model.
         self.text_scorer = TextScorer(self.generators["tfidf"].vectorizer, self.generators["tfidf"].paper_vectors)
@@ -145,10 +150,9 @@ class EngineService:
 
     # ------------------------------------------------------------------ helpers
     def candidate_mask(self, user: UserContext) -> np.ndarray:
-        """All papers except the library, the papers removed from it, and the downvoted ones."""
+        """All papers except the library, the papers removed from it, the downvoted ones, and their twins."""
         mask = np.ones(self.n_papers, dtype=bool)
-        for papers in (user.library, user.removed, user.excluded):
-            mask[papers] = False
+        mask[self.twins.expand(np.concatenate([user.library, user.removed, user.excluded]))] = False
         return mask
 
     def _library_argument(self, user: UserContext) -> np.ndarray | None:

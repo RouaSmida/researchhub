@@ -10,6 +10,7 @@ Fast: rows are streamed with COPY into temporary tables, then upserted in one st
                    email demo{user_id}@researchhub.local. They all share ONE bcrypt hash of
                    DEMO_PASSWORD (.env), computed once, so seeding takes seconds instead of
                    5,551 x 0.2 s of hashing. Plus one admin account (ADMIN_EMAIL / ADMIN_PASSWORD).
+- tags, paper_tags : the CiteULike-a tags (tags.dat, item-tag.dat), for display and search only.
 - interactions_original : every (user, paper) with its frozen split label.
 
 Run from the repository root, after `alembic upgrade head`:
@@ -32,7 +33,7 @@ from dotenv import load_dotenv
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # make `engine` importable
 
-from engine.data import N_USERS, REPO_ROOT, load_papers, load_split  # noqa: E402
+from engine.data import N_USERS, PROCESSED_DIR, REPO_ROOT, load_papers, load_split  # noqa: E402
 from engine.topics import NO_TOPIC, load_topic_assignment  # noqa: E402
 
 SPLIT_NAMES = ("train", "val", "test", "cold_test")
@@ -90,6 +91,22 @@ def seed_papers(cursor: psycopg.Cursor, topic_node: dict[int, int], topics) -> N
     print(f"papers: {len(papers):,} upserted (metadata columns left for OpenAlex)")
 
 
+def seed_tags(cursor: psycopg.Cursor) -> None:
+    """tags.dat -> tags, item-tag.dat -> paper_tags."""
+    tags = pd.read_parquet(PROCESSED_DIR / "tags.parquet")
+    paper_tags = pd.read_parquet(PROCESSED_DIR / "item_tags.parquet")
+    cursor.execute("CREATE TEMP TABLE tags_in (id int, name text) ON COMMIT DROP")
+    copy_rows(cursor, "tags_in", ["id", "name"], ((int(t), name) for t, name in zip(tags["tag_id"], tags["tag"])))
+    cursor.execute("""INSERT INTO tags (id, name) SELECT id, name FROM tags_in
+                      ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name WHERE tags.name <> EXCLUDED.name""")
+    cursor.execute("CREATE TEMP TABLE paper_tags_in (paper_id int, tag_id int) ON COMMIT DROP")
+    copy_rows(cursor, "paper_tags_in", ["paper_id", "tag_id"],
+              ((int(p), int(t)) for p, t in zip(paper_tags["paper_id"], paper_tags["tag_id"])))
+    cursor.execute("""INSERT INTO paper_tags (paper_id, tag_id) SELECT paper_id, tag_id FROM paper_tags_in
+                      ON CONFLICT DO NOTHING""")
+    print(f"tags: {len(tags):,} upserted; paper_tags: {len(paper_tags):,} upserted")
+
+
 def seed_users(cursor: psycopg.Cursor, demo_password: str, admin_email: str | None, admin_password: str | None) -> None:
     started = time.perf_counter()
     shared_hash = bcrypt.hashpw(demo_password.encode(), bcrypt.gensalt(rounds=BCRYPT_ROUNDS)).decode()
@@ -141,6 +158,7 @@ def main() -> None:
     with psycopg.connect(psycopg_url(args.database_url)) as connection, connection.cursor() as cursor:
         topic_node, topics = seed_taxonomy(cursor)
         seed_papers(cursor, topic_node, topics)
+        seed_tags(cursor)
         seed_users(cursor, demo_password, os.environ.get("ADMIN_EMAIL"), os.environ.get("ADMIN_PASSWORD"))
         seed_interactions(cursor)
         cursor.execute("SELECT count(*) FROM users")

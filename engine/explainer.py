@@ -12,7 +12,11 @@
                    saved it AND at least one paper of this library
      citation      an (undirected) citation link with a library paper
      discovery     picked by discovery mode from a sibling topic
-     interest      cold start: the paper's topic is one the user chose (or popular inside it)
+     interest      cold start: the paper's topic is one the user chose (or popular inside it);
+                   otherwise: the paper's topic is one the user boosted, and the boost raised its score
+     similar_researchers_topic
+                   the paper's topic is among the top 5 topics of the user's 50 nearest researchers
+                   (cosine between libraries in TRAIN; each neighbour counts equally)
      same_author   (inactive until OpenAlex authors arrive)
      trending      (inactive until a real trend provider exists)
 4. Return a structured Explanation: rules fired (id, sentence, evidence data) and the weighted
@@ -29,13 +33,15 @@ import pandas as pd
 from scipy import sparse
 
 from engine.content_semantic import center_embeddings
-from engine.reranker import RecItem, TrendProvider, user_topic_profile
+from engine.reranker import BOOST_KEY, RecItem, TrendProvider, user_topic_profile
 from engine.topics import NO_TOPIC, TopicAssignment
 
 N_PAPER_TERMS = 15          # look at the paper's 15 strongest TF-IDF terms
 MIN_LIBRARY_PAPERS_PER_KEYWORD = 2
 MAX_KEYWORDS_SHOWN = 3
 SIMILAR_PAPER_THRESHOLD = 0.60  # on mean-centred SPECTER2 vectors
+N_NEAREST_USERS = 50        # similar_researchers_topic: neighbourhood size
+N_NEIGHBOUR_TOPICS = 5      # ... and how many of the neighbours' topics count as "frequently explored"
 TRENDING_THRESHOLD = 0.0    # a topic counts as trending when its trend score is above this
 
 
@@ -60,6 +66,15 @@ class Explanation:
 
 def short_title(title: str, limit: int = 80) -> str:
     return title if len(title) <= limit else title[: limit - 1].rstrip() + "…"
+
+
+def user_topic_shares(train_matrix: sparse.csr_matrix, topics: TopicAssignment) -> tuple[np.ndarray, np.ndarray]:
+    """(sorted topic ids, matrix users x topics): the share of each user's library in each topic."""
+    topic_ids = np.array(sorted(topics.topic_parent), dtype=np.int64)
+    membership = (topics.paper_topic[:, None] == topic_ids[None, :]).astype(np.float32)   # papers x topics
+    counts = np.asarray(train_matrix @ membership)
+    sizes = np.asarray(train_matrix.sum(axis=1)).reshape(-1, 1)
+    return topic_ids, counts / np.maximum(sizes, 1)
 
 
 class Explainer:
@@ -91,6 +106,8 @@ class Explainer:
         self.topics = topics
         self.metadata = metadata
         self.trend_provider = trend_provider
+        self.user_sizes = np.asarray(self.train_matrix.sum(axis=1)).ravel()
+        self.topic_ids, self.user_topic_share = user_topic_shares(self.train_matrix, topics)
         self.citation_neighbors: dict[int, set[int]] = {}
         for a, b in zip(citations["paper_a"], citations["paper_b"]):
             self.citation_neighbors.setdefault(int(a), set()).add(int(b))
@@ -116,6 +133,7 @@ class Explainer:
             self.rule_citation(item.paper_id, library),
             self.rule_discovery(item, library),
             self.rule_interest(item, interest_topic_ids or []),
+            self.rule_similar_researchers_topic(user_id, item, library),
             self.rule_same_author(item.paper_id, library),
             self.rule_trending(item),
         ]
@@ -196,7 +214,11 @@ class Explainer:
         return RuleHit("discovery", sentence, {"paper_topic": item.topic_id, "user_topic": close[0], "parent": int(parent)})
 
     def rule_interest(self, item: RecItem, interest_topic_ids: list[int]) -> RuleHit | None:
-        """Cold start: fires only when the paper's topic is one of the user's chosen topics."""
+        """Cold start: the paper's topic is one the user chose. Other modes: a boost raised its score."""
+        if item.components.get(BOOST_KEY, 0.0) > 0:
+            topic = self.topics.topic_name(item.topic_id)
+            return RuleHit("interest", f"In {topic}, a topic you boosted",
+                           {"topic_id": item.topic_id, "reason": "boosted", "bonus": round(item.components[BOOST_KEY], 3)})
         if item.mode != "cold_start" or item.topic_id == NO_TOPIC or item.topic_id not in interest_topic_ids:
             return None
         topic = self.topics.topic_name(item.topic_id)
@@ -205,6 +227,44 @@ class Explainer:
         else:
             sentence = f"Matches {topic}, a topic you chose"
         return RuleHit("interest", sentence, {"topic_id": item.topic_id, "reason": item.reason})
+
+    def nearest_users(self, user_id: int, library: np.ndarray) -> np.ndarray:
+        """The N_NEAREST_USERS train users most similar to this library.
+
+        cosine(u, v) = |library_u & library_v| / sqrt(|library_u| x |library_v|) on the binary matrix.
+        Users with nothing in common are never neighbours; user_id itself is left out.
+        """
+        overlap = np.asarray(self.train_matrix_csc[:, library].sum(axis=1)).ravel()
+        cosine = overlap / np.sqrt(np.maximum(self.user_sizes, 1) * max(len(library), 1))
+        if user_id >= 0:
+            cosine[user_id] = 0.0
+        order = np.argsort(-cosine, kind="stable")[:N_NEAREST_USERS]
+        return order[cosine[order] > 0]
+
+    def neighbour_top_topics(self, user_id: int, library: np.ndarray) -> tuple[dict[int, float], np.ndarray]:
+        """({topic_id: mean share of the neighbours' libraries} for the top topics, the neighbours)."""
+        neighbours = self.nearest_users(user_id, library)
+        if len(neighbours) == 0:
+            return {}, neighbours
+        shares = self.user_topic_share[neighbours].mean(axis=0)
+        top = [i for i in np.argsort(-shares, kind="stable")[:N_NEIGHBOUR_TOPICS] if shares[i] > 0]
+        return {int(self.topic_ids[i]): float(shares[i]) for i in top}, neighbours
+
+    def rule_similar_researchers_topic(self, user_id: int, item: RecItem, library: np.ndarray) -> RuleHit | None:
+        """The paper's topic is one of the topics the user's nearest researchers read most."""
+        if item.topic_id == NO_TOPIC or len(library) == 0:
+            return None
+        top_topics, neighbours = self.neighbour_top_topics(user_id, library)
+        if item.topic_id not in top_topics:
+            return None
+        column = int(np.searchsorted(self.topic_ids, item.topic_id))
+        n_reading = int((self.user_topic_share[neighbours, column] > 0).sum())
+        sentence = (f"Addresses “{self.topics.topic_name(item.topic_id)}”, a topic frequently explored by "
+                    f"researchers with similar reading histories")
+        return RuleHit("similar_researchers_topic", sentence, {
+            "topic_id": item.topic_id, "rank_among_neighbour_topics": list(top_topics).index(item.topic_id) + 1,
+            "neighbours": int(len(neighbours)), "neighbours_reading_topic": n_reading,
+            "mean_library_share": round(top_topics[item.topic_id], 3)})
 
     def rule_same_author(self, paper_id: int, library: np.ndarray) -> RuleHit | None:
         """Inactive until author metadata exists (metadata with an 'author_names' column)."""

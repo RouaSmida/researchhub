@@ -36,6 +36,8 @@ MODES = ("interest", "diversity", "discovery", "trend", "cold_start")
 DEFAULT_POOL_SIZE = 100     # MMR re-ranks the best 100 hybrid candidates (discovery uses all of them)
 DEFAULT_TOPIC_CAP = 3
 DEFAULT_TOP_TOPICS = 3
+BOOST_PER_WEIGHT = 0.2      # hybrid scores lie in [0, 1]: weight 1 nudges a topic, weight 5 puts it on top
+BOOST_KEY = "interest_boost"  # extra component shown in the contribution bar when the user has boosts
 
 
 # --------------------------------------------------------------------------- #
@@ -88,6 +90,25 @@ class Filters:
         if self.exclude_retracted and "is_retracted" in rows:
             keep &= ~rows["is_retracted"].astype("boolean").fillna(False).to_numpy(dtype=bool)
         return keep
+
+
+@dataclass
+class TopicPreferences:
+    """What the user said about topics: boosts {topic_id: weight > 0} and muted topic ids.
+
+    muted   -> papers of these topics are removed before ranking, in every mode.
+    boosts  -> score bonus = BOOST_PER_WEIGHT x weight, and each boosted topic is guaranteed some
+               candidates (a topic new to the user often has none in the regular candidate pool).
+    """
+
+    boosts: dict[int, float] = field(default_factory=dict)
+    muted: set[int] = field(default_factory=set)
+
+    def keep_mask(self, paper_topics: np.ndarray) -> np.ndarray:
+        return ~np.isin(paper_topics, list(self.muted))
+
+    def bonus(self, paper_topics: np.ndarray) -> np.ndarray:
+        return np.array([BOOST_PER_WEIGHT * self.boosts.get(int(t), 0.0) for t in paper_topics], dtype=np.float64)
 
 
 class TrendProvider(Protocol):
@@ -267,30 +288,34 @@ class Reranker:
         filters: Filters | None = None,
         candidate_mask: np.ndarray | None = None,
         library: np.ndarray | None = None,
+        preferences: TopicPreferences | None = None,
     ) -> list[RecItem]:
         """The single public entry point used by the pipeline and by the API.
 
         library: explicit paper_ids of the user's library (portal users, or dataset users with
         portal saves). When given, it replaces the train library of `target` everywhere.
+        preferences: muted topics (excluded in every mode) and boosted topics (score bonus).
         """
         if mode not in MODES:
             raise ValueError(f"unknown mode {mode!r}; expected one of {MODES}")
+        preferences = preferences or TopicPreferences()
+        if preferences.muted:
+            not_muted = preferences.keep_mask(self.topics.paper_topic)
+            candidate_mask = not_muted if candidate_mask is None else candidate_mask & not_muted
         if isinstance(target, ColdStartProfile) or mode == "cold_start":
             if not isinstance(target, ColdStartProfile):
                 raise ValueError("cold_start mode needs a ColdStartProfile (topics and/or text)")
             return self._cold_start(target, k, filters, candidate_mask)
 
         user_id = int(target)
-        if library is None:
-            table = self.hybrid.candidate_table(user_id, candidate_mask)
-        else:
-            table = self.hybrid.candidate_table_for_library(library, candidate_mask)
+        table = self.candidates(user_id, candidate_mask, library, preferences)
         paper_ids = table.paper_ids
         components = table.components(self.hybrid.weights)
         keep = (filters or Filters()).keep_mask(paper_ids, self.metadata)
         paper_ids, components = paper_ids[keep], components[keep]
-        relevance = components.sum(axis=1)
         candidate_topics = self.topics.topic_of(paper_ids)
+        bonus = preferences.bonus(candidate_topics)
+        relevance = components.sum(axis=1) + bonus
 
         reasons = [""] * len(paper_ids)
         if mode == "interest":
@@ -320,13 +345,24 @@ class Reranker:
             RecItem(
                 paper_id=int(paper_ids[i]),
                 final_score=float(score),
-                components={key: float(v) for key, v in zip(COMPONENT_KEYS, components[i])},
+                components={key: float(v) for key, v in zip(COMPONENT_KEYS, components[i])}
+                | ({BOOST_KEY: float(bonus[i])} if preferences.boosts else {}),
                 topic_id=int(candidate_topics[i]),
                 mode=mode,
                 reason=reasons[i],
             )
             for i, score in zip(order, final)
         ]
+
+    def candidates(self, user_id: int, candidate_mask: np.ndarray | None, library: np.ndarray | None,
+                   preferences: TopicPreferences) -> CandidateTable:
+        """The hybrid's candidate table, plus a few papers from each boosted topic."""
+        options = {}
+        if preferences.boosts:
+            options["extra_groups"] = [self.topics.paper_topic == topic for topic in preferences.boosts]
+        if library is None:
+            return self.hybrid.candidate_table(user_id, candidate_mask, **options)
+        return self.hybrid.candidate_table_for_library(library, candidate_mask, **options)
 
     # ----------------------------------------------------------------- cold start
     def _cold_start(self, profile: ColdStartProfile, k: int, filters, candidate_mask) -> list[RecItem]:

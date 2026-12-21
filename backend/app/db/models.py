@@ -106,6 +106,28 @@ class PaperAuthor(Base):
     position: Mapped[int | None] = mapped_column(SmallInteger)
 
 
+class Tag(Base):
+    """The CiteULike-a tag vocabulary (tags.dat); id = line number in the file."""
+
+    __tablename__ = "tags"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
+    name: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)
+    # "Social-Networks" and "social_networks" are both found by the filter "social networks".
+    search_name: Mapped[str] = mapped_column(
+        String(100), Computed("translate(lower(name), '-_', '  ')", persisted=True), index=True)
+
+
+class PaperTag(Base):
+    """item-tag.dat: tags pooled over ALL CiteULike users. Display and search only: the models never
+    read this table, because it contains the tags of held-out (val/test) savers too."""
+
+    __tablename__ = "paper_tags"
+
+    paper_id: Mapped[int] = mapped_column(ForeignKey("papers.id", ondelete="CASCADE"), primary_key=True)
+    tag_id: Mapped[int] = mapped_column(ForeignKey("tags.id", ondelete="CASCADE"), primary_key=True, index=True)
+
+
 class InteractionOriginal(Base):
     __tablename__ = "interactions_original"
     __table_args__ = (one_of("split", SPLITS), Index("ix_interactions_original_paper", "paper_id"))
@@ -162,7 +184,10 @@ class UserTag(Base):
 
 
 class UserInterest(Base):
+    """A topic the user added or boosted (weight > 0) or muted (weight < 0)."""
+
     __tablename__ = "user_interests"
+    __table_args__ = (CheckConstraint("weight <> 0", name="weight_not_zero"),)
 
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
     taxonomy_node_id: Mapped[int] = mapped_column(ForeignKey("taxonomy_nodes.id", ondelete="CASCADE"), primary_key=True)

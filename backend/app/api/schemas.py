@@ -62,7 +62,18 @@ class UserPatch(BaseModel):
 
 class InterestIn(BaseModel):
     node_id: int
-    weight: float = Field(default=1.0, gt=0, le=10)
+    weight: float = Field(default=1.0, ge=-1, le=5, description="> 0 adds or boosts the topic, < 0 mutes it")
+
+    @field_validator("weight")
+    @classmethod
+    def not_zero(cls, value: float) -> float:
+        if value == 0:
+            raise ValueError("weight must be > 0 (boost) or < 0 (mute); use DELETE to forget a topic")
+        return value
+
+
+class WeightIn(InterestIn):
+    node_id: int | None = None     # the node is in the URL
 
 
 class InterestsIn(BaseModel):
@@ -74,6 +85,7 @@ class InterestOut(BaseModel):
     name: str
     level: str
     weight: float
+    status: Literal["boosted", "muted"]
 
 
 # --------------------------------------------------------------------- papers
@@ -100,7 +112,8 @@ class PaperDetail(PaperBrief):
     openalex_id: str | None
     n_savers_train: int
     in_library: bool
-    tags: list[dict]
+    dataset_tags: list[str]     # CiteULike-a tags, most used first
+    tags: list[dict]            # tags added in the portal, with counts
 
 
 class SearchOut(BaseModel):

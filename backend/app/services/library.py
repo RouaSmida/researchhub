@@ -4,7 +4,10 @@ library  = the user's TRAIN interactions (dataset users only)
            + papers saved in the portal - papers removed in the portal (latest action wins)
 excluded = papers whose latest vote from this user is a thumbs down: they disappear from the
            user's next recommendations immediately (no retraining needed).
-Interests are taxonomy nodes; a field-level choice expands to all its subfields (engine topics).
+removed  = papers whose latest portal action is "remove": previously selected papers, so they are
+           not recommended again either (saving one again puts it back in the library).
+Interests are taxonomy nodes: weight > 0 adds/boosts a topic, weight < 0 mutes it. A field-level
+choice applies to all its subfields (engine topics); a choice on the subfield itself wins over it.
 """
 
 from __future__ import annotations
@@ -15,6 +18,7 @@ from sqlalchemy.orm import Session
 
 from backend.app.db.models import InteractionOriginal, TaxonomyNode, User, UserInterest
 from backend.app.services.engine import EngineService, UserContext
+from engine.reranker import TopicPreferences
 
 LATEST_PORTAL_ACTIONS = text("""
     SELECT DISTINCT ON (paper_id) paper_id, action
@@ -45,11 +49,11 @@ def portal_actions(db: Session, user: User) -> dict[int, str]:
     return {row.paper_id: row.action for row in db.execute(LATEST_PORTAL_ACTIONS, {"user_id": user.id})}
 
 
-def library_ids(db: Session, user: User) -> tuple[list[int], set[int]]:
+def library_ids(db: Session, user: User, actions: dict[int, str] | None = None) -> tuple[list[int], set[int]]:
     """(sorted library paper_ids, the train part) for this user."""
     train = train_papers(db, user)
     library = set(train)
-    for paper_id, action in portal_actions(db, user).items():
+    for paper_id, action in (portal_actions(db, user) if actions is None else actions).items():
         if action == "save":
             library.add(paper_id)
         else:
@@ -57,29 +61,31 @@ def library_ids(db: Session, user: User) -> tuple[list[int], set[int]]:
     return sorted(library), train
 
 
-def interest_topic_ids(db: Session, user: User, engine: EngineService) -> list[int]:
-    """Engine topic ids chosen by the user, for the current topic source; fields expand to subfields."""
+def topic_preferences(db: Session, user: User, engine: EngineService) -> TopicPreferences:
+    """Boosted and muted engine topics, for the current topic source; fields expand to subfields."""
     rows = db.execute(
-        select(TaxonomyNode.level, TaxonomyNode.external_id)
+        select(TaxonomyNode.level, TaxonomyNode.external_id, UserInterest.weight)
         .join(UserInterest, UserInterest.taxonomy_node_id == TaxonomyNode.id)
         .where(UserInterest.user_id == user.id, TaxonomyNode.source == engine.topics.source)
     ).all()
-    topics: set[int] = set()
-    for level, external_id in rows:
-        if level == "subfield":
-            topics.add(external_id)
-        elif level == "field":
-            topics.update(t for t, parent in engine.topics.topic_parent.items() if parent == external_id)
-    return sorted(topics)
+    weights: dict[int, float] = {}
+    for level, external_id, weight in rows:
+        if level == "field":
+            weights.update({t: weight for t, parent in engine.topics.topic_parent.items() if parent == external_id})
+    weights.update({external_id: weight for level, external_id, weight in rows if level == "subfield"})
+    return TopicPreferences(boosts={t: w for t, w in sorted(weights.items()) if w > 0},
+                            muted={t for t, w in weights.items() if w < 0})
 
 
 def user_context(db: Session, user: User, engine: EngineService) -> UserContext:
-    library, train = library_ids(db, user)
+    actions = portal_actions(db, user)
+    library, train = library_ids(db, user, actions)
     excluded = [row.paper_id for row in db.execute(DOWNVOTED, {"user_id": user.id})]
     return UserContext(
         dataset_user_id=user.dataset_user_id,
         library=np.array(library, dtype=np.int64),
         library_is_train=user.dataset_user_id is not None and set(library) == train,
         excluded=np.array(excluded, dtype=np.int64),
-        interest_topic_ids=interest_topic_ids(db, user, engine),
+        removed=np.array(sorted(p for p, action in actions.items() if action == "remove"), dtype=np.int64),
+        preferences=topic_preferences(db, user, engine),
     )

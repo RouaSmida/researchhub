@@ -26,6 +26,46 @@ ResearchHub is a research paper recommender that tells researchers what to read,
 
 **Industry framing:** the engine follows the two-stage design used by large-scale recommenders such as YouTube. Stage 1 is candidate generation, where several retrievers propose papers. Stage 2 fuses, re-ranks and explains them.
 
+## Assignment alignment
+
+`docs/assignment.pdf` is the official brief and takes priority over this plan. Status on 21 December 2026:
+**done** = implemented and tested, **partial** = the part named is missing, **planned** = not built yet.
+
+**Grading weights**
+
+| Assessment dimension | Weight | Main evidence in the project |
+| --- | --- | --- |
+| Dataset exploration and preprocessing | 10% | `notebooks/01_eda.ipynb`, `pipeline/load_raw.py`, `pipeline/flag_duplicates.py` |
+| Implementation of recommendation algorithms | 20% | `engine/` (TF-IDF, SPECTER2, item-KNN, ALS, hybrid) |
+| Experimental design and model evaluation | 20% | `pipeline/split.py`, `pipeline/evaluate.py`, `notebooks/02_model_comparison.ipynb`, `reports/` |
+| Explainability and advanced strategies | 15% | `engine/explainer.py`, `engine/reranker.py`, `/explanations`, `/xai/compare` |
+| System architecture and functional implementation | 15% | `backend/`, PostgreSQL, `frontend/` |
+| Technical report and documentation | 10% | Report, READMEs, this plan |
+| Final presentation and demonstration | 10% | Slides and demo with several researcher profiles |
+
+**Requirements**
+
+| Brief | Requirement | Where it is covered | Status |
+| --- | --- | --- | --- |
+| 2 | Files, attributes, counts, distribution of papers across users | Notebook 01, sections a-g | done |
+| 2 | Frequent topics and keywords | Notebook 01, sections d and l | done |
+| 2 | Missing values, duplicates, quality issues; justified preprocessing | Notebook 01, sections h-k; `load_raw.py` | partial: OpenAlex coverage (stage 6b) |
+| 3.1 | Register, log in, profile, stored papers | `/auth`, `/me`, `/library` | done (API) |
+| 3.2 | Profile from selected papers: keywords, topics, semantic representation | `engine/profile.py`, `GET /me/interest-profile` | done (API) |
+| 3.2 | Inspect and update interests | `/profile/interests`: add, boost, mute | done (API) |
+| 3.3 | Search and browse, filters, publication information | `/papers/search` (text, tag, keyword, topic), `/papers/{id}` | partial: author and year need OpenAlex (6b) |
+| 3.4 | Top-10 with content-based, collaborative and hybrid approaches, compared | `engine/`, notebook 02, `/recommendations` | done |
+| 3.4 | Previously selected papers never appear | `tests/test_never_recommend_library.py` and its API version | done |
+| 3.5, 5 | Human-readable, rule-based explanation in 4 steps | `engine/explainer.py`: keywords, similar paper, community, similar researchers' topic, citation | partial: shared authors need OpenAlex (6b) |
+| 4.1, 4.3, 4.4, 4.5 | Interest, discovery, cold-start, diversity (at least two required) | Modes of `engine/reranker.py` | done |
+| 4.2 | Trend-based; explain the missing temporal information | `trend` mode; publication years from OpenAlex as the alternative | partial: real trend scores (6b) |
+| 6 | Frontend, backend API, data layer | `frontend/`, `backend/`, PostgreSQL | partial: frontend planned |
+| 7.1 | Precision, Recall, NDCG, MAP@K, MRR at the same K; per-user holdout (no timestamps) | `engine/metrics.py`, `pipeline/evaluate.py` | partial: validation done, single final run on test planned |
+| 7.2 | Coverage, intra-list diversity, novelty, response time | `reports/metrics_val.*`, latency header and `/metrics/live` | done |
+| 7.2 | Throughput, memory, scalability | Load test, subsampling experiment | partial: model sizes reported, the rest planned |
+| 8 | Report, source code, demonstration, presentation | Deliverables section | planned (code in progress) |
+| 10 | Cite datasets, libraries, algorithms; separate implemented from future work | Report; the status column above | planned |
+
 ## Requirements map
 
 Every requirement from the professor's ResearchHub document and from his oral instructions maps to a part of this plan. The document sets the minimum; the oral additions are where the top grade comes from.
@@ -135,7 +175,8 @@ Heavy computation runs offline once; the online API only scores precomputed vect
 | `feedback` | user\_id, paper\_id, vote, reason, strategy, mode, created\_at | Thumbs up or down, "not interested because" |
 | `explanation_ratings` | user\_id, paper\_id, helpful, created\_at | XAI quality data |
 | `user_tags` | user\_id, paper\_id, tag, created\_at | Crowdsourced tags |
-| `user_interests` | user\_id, taxonomy\_node\_id, weight | Onboarding and profile choices |
+| `tags`, `paper_tags` | tag id, name; paper-tag link | CiteULike-a tags, for display and search only (never a model input: leakage) |
+| `user_interests` | user\_id, taxonomy\_node\_id, weight | Onboarding and profile choices: weight > 0 adds or boosts a topic, weight < 0 mutes it |
 
 **Model artifacts** (files under `artifacts/`, loaded into memory at API start)
 
@@ -224,6 +265,7 @@ Explanations come in three layers: the spec's rule pipeline, a score-contributio
 | Same author | An author appears in the user's library | "By *\[author\]*, whom you have read 4 times" |
 | Citation | Cites or is cited by a library paper | "Cited by *\[your paper\]*" |
 | Community | Item-KNN neighbour of library papers | "8 researchers with libraries like yours saved it" |
+| Similar researchers' topic | The paper's topic is among the 5 main topics of the user's 50 nearest researchers | "Addresses *\[topic\]*, a topic frequently explored by researchers with similar reading histories" |
 | Trend | Topic trend score in the top 10% | "Its topic grew 40% over the last 3 years" |
 | Discovery | Picked by Discovery mode | "Outside your usual fields, but close to *\[your topic\]*" |
 
@@ -273,6 +315,7 @@ Limitation to state openly: years are publication years, not saving times, becau
 **Bubble Meter**
 
 - Bubble score = 1 minus the normalized Shannon entropy of the user's library across taxonomy fields.
+- Computed on the parent level of the current topic provider (k-means groups now, OpenAlex fields later) by `engine/profile.py`.
 - 0 means reading spread evenly across many fields; 1 means a single field.
 - The profile page shows the gauge and a prompt: "your reading covers 2 of 19 fields; try Discovery mode."
 
@@ -315,9 +358,10 @@ The backend is one FastAPI application (a modular monolith) exposing a versioned
 | --- | --- | --- | --- |
 | `POST /auth/register`, `POST /auth/login`, `POST /auth/refresh` | 1 | Public | Accounts, JWT access and refresh tokens |
 | `GET /me`, `PATCH /me` | 1 | User | Profile details |
-| `GET /profile/interests`, `PUT /profile/interests` | 2 | User | Taxonomy interests |
+| `GET /me/interest-profile` | 2 | User | Keywords, topics, interest clusters, Bubble Meter |
+| `GET /profile/interests`, `PUT /profile/interests`, `PUT` or `DELETE /profile/interests/{node_id}` | 2 | User | Add, boost, mute or forget topics |
 | `GET /library`, `POST /library/{paper_id}`, `DELETE /library/{paper_id}` | 2 | User | Saved papers |
-| `GET /papers/search?q=&year_from=&year_to=&type=&field=` | 3 | User | Search and filters |
+| `GET /papers/search?q=&year_from=&year_to=&type=&field=&tag=&keyword=` | 3 | User | Search and filters |
 | `GET /papers/{id}`, `GET /papers/{id}/similar` | 3 | User | Paper page |
 | `GET /recommendations?strategy=&mode=&explore=&trend=&year_from=&exclude_retracted=` | 4 | User | Top-10 with explanation chips |
 | `GET /explanations/{paper_id}?strategy=` | 5 | User | Full evidence, contribution bar, LLM sentence |
@@ -501,10 +545,12 @@ researchhub/
 │   ├── hybrid.py           # stage 2a: candidate union, min-max, tuned weights, contribution bar
 │   ├── topics.py           # pluggable topic tree (k-means now, OpenAlex via RESEARCHHUB_TOPIC_SOURCE)
 │   ├── reranker.py         # stage 2b: the 5 modes, filters, trend provider
+│   ├── profile.py          # interest profile of a library, Bubble Meter
 │   ├── explainer.py        # rule-based 4-step explanation pipeline
 │   └── compare.py          # strategy lists + Jaccard overlap for the XAI Lab
 ├── pipeline/               # scripts that run the engine offline: load_raw, enrich_openalex, split,
-│                           # build_embeddings, build_topics, evaluate, explain_example, seed_db
+│                           # build_embeddings, build_topics, flag_duplicates, build_bubble, evaluate,
+│                           # explain_example, seed_db
 ├── reports/                # metrics_val.json / .csv (offline results read by the dashboard)
 ├── tests/                  # pytest: split, metrics, reranker, explainer, library scoring
 │   └── backend/            # API tests (TestClient) on a separate test database

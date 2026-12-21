@@ -5,15 +5,27 @@ from __future__ import annotations
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query, status
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
+from sqlalchemy.orm import aliased
 
 from backend.app.api.deps import DbSession, Engine, get_paper_or_404, paper_briefs
 from backend.app.api.schemas import PaperDetail, SearchOut, SimilarOut
 from backend.app.core.security import CurrentUser
-from backend.app.db.models import Paper, TaxonomyNode, UserTag
+from backend.app.db.models import Paper, PaperTag, Tag, TaxonomyNode, UserTag
 from backend.app.services.library import library_ids
 
 router = APIRouter(prefix="/papers", tags=["papers"])
+
+
+def tagged_with(tag: str):
+    """Condition: the paper carries this tag, in CiteULike-a or added in the portal.
+
+    Case, hyphens and underscores are ignored: "social networks" finds social-networks.
+    """
+    wanted = " ".join(tag.lower().replace("-", " ").replace("_", " ").split())
+    dataset = select(PaperTag.paper_id).join(Tag, Tag.id == PaperTag.tag_id).where(Tag.search_name == wanted)
+    portal = select(UserTag.paper_id).where(func.translate(UserTag.tag, "-_", "  ") == wanted)
+    return or_(Paper.id.in_(dataset), Paper.id.in_(portal))
 
 
 @router.get("/search", response_model=SearchOut)
@@ -26,6 +38,8 @@ def search(
     year_to: int | None = None,
     type: Annotated[str | None, Query(description="doc_type, e.g. article (OpenAlex)")] = None,
     field: Annotated[int | None, Query(description="taxonomy node id (a field or a subfield)")] = None,
+    tag: Annotated[list[str] | None, Query(description="tag name; repeat the parameter to require several")] = None,
+    keyword: Annotated[str | None, Query(max_length=100, description="a tag, or a phrase of the title/abstract")] = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
     offset: Annotated[int, Query(ge=0)] = 0,
 ):
@@ -52,6 +66,12 @@ def search(
         node_ids = [node.id] + list(db.scalars(select(TaxonomyNode.id).where(TaxonomyNode.parent_id == node.id)))
         query = query.where(Paper.taxonomy_topic_id.in_(node_ids))
 
+    for name in tag or []:
+        query = query.where(tagged_with(name))
+    if keyword and keyword.strip():
+        phrase = Paper.search_vector.op("@@")(func.phraseto_tsquery("english", keyword))
+        query = query.where(or_(tagged_with(keyword), phrase))
+
     total = db.scalar(select(func.count()).select_from(query.subquery()))
     ordered = query.order_by(rank.desc(), Paper.id) if rank is not None else query.order_by(Paper.id)
     ids = list(db.scalars(ordered.limit(limit).offset(offset)))
@@ -65,10 +85,15 @@ def paper_detail(paper_id: int, user: CurrentUser, db: DbSession, engine: Engine
     brief = paper_briefs(db, engine, [paper_id])[paper_id]
     tags = db.execute(select(UserTag.tag, func.count()).where(UserTag.paper_id == paper_id)
                       .group_by(UserTag.tag).order_by(func.count().desc())).all()
+    usage = aliased(PaperTag)
+    papers_per_tag = select(func.count()).where(usage.tag_id == Tag.id).correlate(Tag).scalar_subquery()
+    dataset_tags = db.scalars(select(Tag.name).join(PaperTag, PaperTag.tag_id == Tag.id)
+                              .where(PaperTag.paper_id == paper_id).order_by(papers_per_tag.desc(), Tag.name)).all()
     library, _ = library_ids(db, user)
     savers = int(engine.popularity[paper_id]) if paper_id < engine.n_papers else 0
     return PaperDetail(**brief.model_dump(), abstract=paper.abstract, cited_by=paper.cited_by,
                        openalex_id=paper.openalex_id, n_savers_train=savers, in_library=paper_id in library,
+                       dataset_tags=list(dataset_tags),
                        tags=[{"tag": tag, "count": count} for tag, count in tags])
 
 

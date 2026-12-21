@@ -36,7 +36,8 @@ from engine.content_tfidf import TfidfRecommender
 from engine.data import ARTIFACTS_DIR, PROCESSED_DIR, REPORTS_DIR, load_papers, load_split
 from engine.explainer import Explainer, Explanation
 from engine.hybrid import COMPONENT_KEYS, CandidateTable, HybridRecommender
-from engine.reranker import MODES, ColdStartProfile, Filters, RecItem, Reranker
+from engine.profile import bubble_meter, bubble_scores, interest_clusters, top_keywords, topic_distribution
+from engine.reranker import BOOST_KEY, MODES, ColdStartProfile, Filters, RecItem, Reranker, TopicPreferences
 from engine.topics import NO_TOPIC, load_topic_assignment
 
 logger = logging.getLogger("researchhub.engine")
@@ -56,11 +57,11 @@ class WeightedView:
         self.hybrid = hybrid
         self.weights = weights
 
-    def candidate_table(self, user_id: int, candidate_mask=None) -> CandidateTable:
-        return self.hybrid.candidate_table(user_id, candidate_mask)
+    def candidate_table(self, user_id: int, candidate_mask=None, extra_groups=None) -> CandidateTable:
+        return self.hybrid.candidate_table(user_id, candidate_mask, extra_groups)
 
-    def candidate_table_for_library(self, library, candidate_mask=None) -> CandidateTable:
-        return self.hybrid.candidate_table_for_library(library, candidate_mask)
+    def candidate_table_for_library(self, library, candidate_mask=None, extra_groups=None) -> CandidateTable:
+        return self.hybrid.candidate_table_for_library(library, candidate_mask, extra_groups)
 
     def seen_items(self, user_id: int) -> np.ndarray:
         return self.hybrid.seen_items(user_id)
@@ -74,7 +75,13 @@ class UserContext:
     library: np.ndarray                  # paper_ids (train + portal saves - removals)
     library_is_train: bool               # True -> use the evaluated per-user path
     excluded: np.ndarray = field(default_factory=lambda: np.array([], dtype=np.int64))  # downvoted
-    interest_topic_ids: list[int] = field(default_factory=list)
+    removed: np.ndarray = field(default_factory=lambda: np.array([], dtype=np.int64))   # taken out of the library
+    preferences: TopicPreferences = field(default_factory=TopicPreferences)             # boosted / muted topics
+
+    @property
+    def interest_topic_ids(self) -> list[int]:
+        """Topics the user added or boosted (the cold-start profile)."""
+        return sorted(self.preferences.boosts)
 
     @property
     def engine_user(self) -> int:
@@ -117,6 +124,7 @@ class EngineService:
             self.hybrid.train_matrix, pd.read_parquet(PROCESSED_DIR / "citations.parquet"), self.topics,
             similarity_vectors=self.similarity_vectors,
         )
+        self.bubble_population = bubble_scores(self.hybrid.train_matrix, self.topics)["score"]
         self.topic_sizes = pd.Series(self.topics.paper_topic).value_counts().to_dict()
         self.load_seconds = time.perf_counter() - started
         logger.info("engine loaded in %.1f s (topics: %s, weights %s)", self.load_seconds, self.topics.source,
@@ -128,9 +136,10 @@ class EngineService:
 
     # ------------------------------------------------------------------ helpers
     def candidate_mask(self, user: UserContext) -> np.ndarray:
-        """All papers except the ones the user downvoted (excluded immediately)."""
+        """All papers except the library, the papers removed from it, and the downvoted ones."""
         mask = np.ones(self.n_papers, dtype=bool)
-        mask[user.excluded] = False
+        for papers in (user.library, user.removed, user.excluded):
+            mask[papers] = False
         return mask
 
     def _library_argument(self, user: UserContext) -> np.ndarray | None:
@@ -155,13 +164,14 @@ class EngineService:
             raise ValueError(f"unknown mode {mode!r}; expected one of {MODES}")
         reranker = self.rerankers[strategy]
         mask = self.candidate_mask(user)
-        mask[user.library] = False
         if len(user.library) == 0 or mode == "cold_start":
             profile = ColdStartProfile(topic_ids=user.interest_topic_ids)
-            return reranker.recommend(profile, k, "cold_start", filters=filters, candidate_mask=mask), "cold_start"
+            return reranker.recommend(profile, k, "cold_start", filters=filters, candidate_mask=mask,
+                                      preferences=user.preferences), "cold_start"
         target = user.engine_user
         items = reranker.recommend(target, k, mode, explore_lambda=explore_lambda, trend_beta=trend_beta,
-                                   filters=filters, candidate_mask=mask, library=self._library_argument(user))
+                                   filters=filters, candidate_mask=mask, library=self._library_argument(user),
+                                   preferences=user.preferences)
         return items, mode
 
     def explain(self, user: UserContext, item: RecItem) -> Explanation:
@@ -176,17 +186,18 @@ class EngineService:
         Returns (explanation, in_candidates): components come from the user's candidate table;
         a paper outside it has all components 0 (none of the generators ranked it in its top-200).
         """
-        weights = self.rerankers[strategy].hybrid.weights
+        reranker = self.rerankers[strategy]
         in_candidates = False
         components = {key: 0.0 for key in COMPONENT_KEYS}
         if len(user.library):
-            library = self._library_argument(user)
-            table = (self.hybrid.candidate_table(user.engine_user) if library is None
-                     else self.hybrid.candidate_table_for_library(library))
+            mask = self.candidate_mask(user) & user.preferences.keep_mask(self.topics.paper_topic)
+            table = reranker.candidates(user.engine_user, mask, self._library_argument(user), user.preferences)
             row = np.flatnonzero(table.paper_ids == paper_id)
             if len(row):
                 in_candidates = True
-                components = {key: float(v) for key, v in zip(COMPONENT_KEYS, table.components(weights)[row[0]])}
+                components = {key: float(v) for key, v in zip(COMPONENT_KEYS, table.components(reranker.hybrid.weights)[row[0]])}
+                if user.preferences.boosts:
+                    components[BOOST_KEY] = float(user.preferences.bonus(self.topics.paper_topic[[paper_id]])[0])
         item = RecItem(paper_id, sum(components.values()), components, int(self.topics.paper_topic[paper_id]),
                        "cold_start" if len(user.library) == 0 else mode)
         return self.explain(user, item), in_candidates
@@ -195,12 +206,25 @@ class EngineService:
         """The 4 single strategies and the hybrid side by side, with pairwise Jaccard overlap."""
         strategies = {STRATEGY_LABELS[key]: model for key, model in self.generators.items()}
         strategies["Hybrid"] = self.hybrid
-        mask = self.candidate_mask(user)
+        mask = self.candidate_mask(user) & user.preferences.keep_mask(self.topics.paper_topic)
         if len(user.library) == 0:
             return {"user_id": None, "k": k, "lists": {}, "overlap": [], "paper_in_n_lists": {},
                     "note": "empty library: strategies need at least one saved paper"}
         library = self._library_argument(user)
         return compare_strategies(user.engine_user, strategies, k=k, candidate_mask=mask, library=library)
+
+    # ----------------------------------------------------------- interest profile
+    def interest_profile(self, user: UserContext) -> dict:
+        """Keywords, topics, interest clusters and Bubble Meter of the user's current library."""
+        tfidf = self.generators["tfidf"]
+        return {
+            "library_size": len(user.library),
+            "topic_source": self.topics.source,
+            "keywords": top_keywords(user.library, tfidf.paper_vectors, self.explainer.terms),
+            "topics": topic_distribution(user.library, self.topics),
+            "clusters": interest_clusters(user.library, self.embeddings, tfidf.paper_vectors, self.explainer.terms),
+            "bubble": bubble_meter(user.library, self.topics, self.bubble_population),
+        }
 
     # ------------------------------------------------------------------ papers
     def similar(self, paper_id: int, k: int = 10) -> list[tuple[int, float]]:

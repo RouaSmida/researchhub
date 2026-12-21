@@ -1,15 +1,16 @@
-"""GET/PATCH /me, GET/PUT /profile/interests, GET/POST/DELETE /library: the user's own data."""
+"""GET/PATCH /me, GET /me/interest-profile, /profile/interests, /library: the user's own data."""
 
 from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import delete, select
+from sqlalchemy.dialects.postgresql import insert
 
 from backend.app.api.deps import DbSession, Engine, get_paper_or_404, paper_briefs
-from backend.app.api.schemas import InterestOut, InterestsIn, LibraryEntry, LibraryOut, UserOut, UserPatch
+from backend.app.api.schemas import InterestOut, InterestsIn, LibraryEntry, LibraryOut, UserOut, UserPatch, WeightIn
 from backend.app.core.security import CurrentUser
 from backend.app.db.models import InteractionPortal, TaxonomyNode, UserInterest
-from backend.app.services.library import library_ids
+from backend.app.services.library import library_ids, user_context
 
 router = APIRouter(tags=["profile"])
 
@@ -28,6 +29,23 @@ def update_me(body: UserPatch, user: CurrentUser, db: DbSession):
     return user
 
 
+@router.get("/me/interest-profile")
+def interest_profile(user: CurrentUser, db: DbSession, engine: Engine):
+    """What the system believes the user works on, and the evidence for it.
+
+    Keywords (TF-IDF), topic distribution (current topic provider), the 1-4 interest clusters used by
+    the semantic recommender with 3 representative papers each, the Bubble Meter, and the topics the
+    user boosted or muted.
+    """
+    profile = engine.interest_profile(user_context(db, user, engine))
+    shown = {p for cluster in profile["clusters"] for p in cluster["representative_paper_ids"]}
+    briefs = paper_briefs(db, engine, sorted(shown))
+    for cluster in profile["clusters"]:
+        cluster["representative_papers"] = [{"id": p, "title": briefs[p].title}
+                                            for p in cluster.pop("representative_paper_ids")]
+    return {"user_id": user.id} | profile | {"interests": read_interests(user, db)}
+
+
 @router.get("/profile/interests", response_model=list[InterestOut])
 def read_interests(user: CurrentUser, db: DbSession):
     rows = db.execute(
@@ -35,19 +53,40 @@ def read_interests(user: CurrentUser, db: DbSession):
         .join(TaxonomyNode, TaxonomyNode.id == UserInterest.taxonomy_node_id)
         .where(UserInterest.user_id == user.id).order_by(UserInterest.weight.desc())
     ).all()
-    return [InterestOut(node_id=r[0], name=r[1], level=r[2], weight=r[3]) for r in rows]
+    return [InterestOut(node_id=r[0], name=r[1], level=r[2], weight=r[3],
+                        status="boosted" if r[3] > 0 else "muted") for r in rows]
 
 
 @router.put("/profile/interests", response_model=list[InterestOut])
 def replace_interests(body: InterestsIn, user: CurrentUser, db: DbSession):
-    """Replace the user's interests (taxonomy nodes); used for onboarding and cold start."""
+    """Replace all the user's interests: weight > 0 adds or boosts a topic, weight < 0 mutes it."""
     node_ids = {interest.node_id for interest in body.interests}
     known = set(db.scalars(select(TaxonomyNode.id).where(TaxonomyNode.id.in_(node_ids))))
     if node_ids - known:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail=f"unknown taxonomy nodes {sorted(node_ids - known)}")
     db.execute(delete(UserInterest).where(UserInterest.user_id == user.id))
-    for interest in body.interests:
-        db.add(UserInterest(user_id=user.id, taxonomy_node_id=interest.node_id, weight=interest.weight))
+    for node_id, weight in {i.node_id: i.weight for i in body.interests}.items():   # last one wins
+        db.add(UserInterest(user_id=user.id, taxonomy_node_id=node_id, weight=weight))
+    db.commit()
+    return read_interests(user, db)
+
+
+@router.put("/profile/interests/{node_id}", response_model=list[InterestOut])
+def set_interest(node_id: int, body: WeightIn, user: CurrentUser, db: DbSession):
+    """Add, boost (weight > 0) or mute (weight < 0) one topic, leaving the others as they are."""
+    if db.get(TaxonomyNode, node_id) is None:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail=f"unknown taxonomy node {node_id}")
+    statement = insert(UserInterest).values(user_id=user.id, taxonomy_node_id=node_id, weight=body.weight)
+    db.execute(statement.on_conflict_do_update(index_elements=["user_id", "taxonomy_node_id"],
+                                               set_={"weight": body.weight}))
+    db.commit()
+    return read_interests(user, db)
+
+
+@router.delete("/profile/interests/{node_id}", response_model=list[InterestOut])
+def forget_interest(node_id: int, user: CurrentUser, db: DbSession):
+    """Forget a boost or a mute: the topic is ranked normally again."""
+    db.execute(delete(UserInterest).where(UserInterest.user_id == user.id, UserInterest.taxonomy_node_id == node_id))
     db.commit()
     return read_interests(user, db)
 

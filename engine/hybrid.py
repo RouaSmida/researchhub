@@ -29,6 +29,7 @@ from engine.base import Recommender, top_k
 COMPONENT_KEYS = ("tfidf", "specter2", "itemknn", "als")
 COLLABORATIVE_KEYS = ("itemknn", "als")
 N_CANDIDATES_PER_GENERATOR = 200
+EXTRA_PER_GROUP = 10                 # papers each generator adds per boosted topic
 
 
 @dataclass
@@ -99,8 +100,15 @@ class HybridRecommender(Recommender):
         self._cache = {}
 
     # --------------------------------------------------------------- candidates
-    def candidate_table(self, user_id: int, candidate_mask: np.ndarray | None = None) -> CandidateTable:
-        """Union of each generator's top-n (train papers excluded) with normalised scores."""
+    def candidate_table(self, user_id: int, candidate_mask: np.ndarray | None = None,
+                        extra_groups: list[np.ndarray] | None = None) -> CandidateTable:
+        """Union of each generator's top-n (train papers excluded) with normalised scores.
+
+        extra_groups: boolean paper masks (e.g. one per boosted topic) that must also be represented.
+        """
+        if extra_groups:
+            raw_scores = {key: generator.score(user_id) for key, generator in self.generators.items()}
+            return self._build_table(raw_scores, self.seen_items(user_id), candidate_mask, extra_groups)
         cache_key = (user_id, None if candidate_mask is None else id(candidate_mask))
         if self._cache is not None and cache_key in self._cache:
             return self._cache[cache_key]
@@ -110,16 +118,23 @@ class HybridRecommender(Recommender):
             self._cache[cache_key] = table
         return table
 
-    def candidate_table_for_library(self, library: np.ndarray, candidate_mask: np.ndarray | None = None) -> CandidateTable:
+    def candidate_table_for_library(self, library: np.ndarray, candidate_mask: np.ndarray | None = None,
+                                    extra_groups: list[np.ndarray] | None = None) -> CandidateTable:
         """The same table for an explicit library (portal users): every generator uses score_library()."""
         library = np.asarray(library, dtype=np.int64)
         raw_scores = {key: generator.score_library(library) for key, generator in self.generators.items()}
-        return self._build_table(raw_scores, library, candidate_mask)
+        return self._build_table(raw_scores, library, candidate_mask, extra_groups)
 
     def _build_table(self, raw_scores: dict[str, np.ndarray], seen: np.ndarray,
-                     candidate_mask: np.ndarray | None) -> CandidateTable:
-        """Candidates = union of each generator's top-n eligible papers; columns = min-max scores."""
-        proposed = []
+                     candidate_mask: np.ndarray | None,
+                     extra_groups: list[np.ndarray] | None = None) -> CandidateTable:
+        """Candidates = union of each generator's top-n eligible papers; columns = min-max scores.
+
+        Each extra group adds every generator's best EXTRA_PER_GROUP papers of that group. The min-max
+        range still comes from the regular candidates, so adding a group never changes their scores;
+        the added papers are scaled with the same range and clipped to [0, 1].
+        """
+        proposed, extra = [], []
         for key in COMPONENT_KEYS:
             eligible = raw_scores[key].astype(np.float64, copy=True)
             raw_scores[key] = eligible.copy()
@@ -130,6 +145,10 @@ class HybridRecommender(Recommender):
                 eligible[~self.cf_can_score] = -np.inf  # CF has no opinion on never-saved papers
             if np.isfinite(eligible).any():
                 proposed.append(top_k(eligible, self.n_candidates))
+            for group in extra_groups or []:
+                in_group = np.where(group, eligible, -np.inf)
+                if np.isfinite(in_group).any():
+                    extra.append(top_k(in_group, EXTRA_PER_GROUP))
 
         paper_ids = np.unique(np.concatenate(proposed)) if proposed else np.array([], dtype=np.int64)
         columns = []
@@ -139,7 +158,21 @@ class HybridRecommender(Recommender):
             else:
                 available = np.ones(len(paper_ids), dtype=bool)
             columns.append(min_max(raw_scores[key][paper_ids], available))
-        return CandidateTable(paper_ids=paper_ids, normalized=np.column_stack(columns) if columns else np.zeros((0, 4)))
+        table = CandidateTable(paper_ids=paper_ids, normalized=np.column_stack(columns) if columns else np.zeros((0, 4)))
+        added = np.setdiff1d(np.concatenate(extra), paper_ids) if extra else np.array([], dtype=np.int64)
+        return self._append_papers(table, raw_scores, added) if len(added) else table
+
+    def _append_papers(self, table: CandidateTable, raw_scores: dict[str, np.ndarray], added: np.ndarray) -> CandidateTable:
+        """Add papers to a table, scaled with the table's own min-max range and clipped to [0, 1]."""
+        columns = []
+        for key in COMPONENT_KEYS:
+            can_score = self.cf_can_score if key in COLLABORATIVE_KEYS else np.ones(len(self.cf_can_score), dtype=bool)
+            base = raw_scores[key][table.paper_ids[can_score[table.paper_ids]]]
+            span = base.max() - base.min() if len(base) else 0.0
+            scaled = np.clip((raw_scores[key][added] - base.min()) / span, 0, 1) if span > 0 else np.zeros(len(added))
+            columns.append(np.where(can_score[added], scaled, 0.0))
+        return CandidateTable(paper_ids=np.concatenate([table.paper_ids, added]),
+                              normalized=np.vstack([table.normalized, np.column_stack(columns)]))
 
     def recommend_for_library(self, library, k=10, candidate_mask=None) -> np.ndarray:
         table = self.candidate_table_for_library(library, candidate_mask)

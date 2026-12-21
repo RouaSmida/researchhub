@@ -26,8 +26,8 @@ docker compose ps                # wait for "(healthy)"
 ## 3. Migrate and seed
 
 ```bash
-.venv/bin/alembic -c backend/alembic.ini upgrade head     # 11 tables
-.venv/bin/python pipeline/seed_db.py                      # ~10 s, safe to rerun
+.venv/bin/alembic -c backend/alembic.ini upgrade head     # 13 tables
+.venv/bin/python pipeline/seed_db.py                      # ~15 s, safe to rerun
 ```
 
 The seed loads:
@@ -35,7 +35,8 @@ The seed loads:
 - 5,551 demo accounts, `demo{user_id}@researchhub.local`, all with the password `DEMO_PASSWORD`;
 - the admin account (`ADMIN_EMAIL` / `ADMIN_PASSWORD`);
 - 204,986 frozen interactions with their split;
-- the 12 + 60 topic taxonomy.
+- the 12 + 60 topic taxonomy;
+- 46,391 CiteULike-a tags and their 239,253 links to papers (display and search only).
 
 The engine artifacts must exist first. They come from `pipeline/evaluate.py` and `pipeline/build_topics.py`.
 
@@ -59,6 +60,17 @@ Every response carries an `X-Response-Time` header. Per-endpoint p50/p95 latency
 ```
 
 The tests use `TEST_DATABASE_URL`, never the development database. Before running, they migrate it, seed it, and empty the portal tables.
+
+To run everything in about two minutes, prepare the test database once, then run the independent parts in parallel:
+
+```bash
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=2
+T=".venv/bin/python -m pytest -q"; API_SAFETY=tests/backend/test_never_recommend_library_api.py
+$T tests --ignore=tests/backend --ignore=tests/test_never_recommend_library.py &
+$T tests/backend --ignore=$API_SAFETY &
+for s in 0 1 2 3; do $T tests/test_never_recommend_library.py -k shard$s & done; wait
+for s in 0 1 2 3; do TEST_DATABASE_READY=1 $T $API_SAFETY -k shard$s & done; wait
+```
 
 ## Layout
 

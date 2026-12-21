@@ -44,7 +44,13 @@ def pytest_collection_modifyitems(config, items):
 
 @pytest.fixture(scope="session")
 def prepared_database():
-    """alembic upgrade head + seed_db.py on the test database, then empty the portal tables."""
+    """alembic upgrade head + seed_db.py on the test database, then empty the portal tables.
+
+    Skipped with TEST_DATABASE_READY=1: several pytest processes can then share a database that one
+    earlier run prepared, without truncating each other's rows.
+    """
+    if os.environ.get("TEST_DATABASE_READY") == "1":
+        return
     environment = os.environ | {"ALEMBIC_DATABASE_URL": TEST_DATABASE_URL}
     python = sys.executable
     subprocess.run([python, "-m", "alembic", "-c", "backend/alembic.ini", "upgrade", "head"],

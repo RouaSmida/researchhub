@@ -107,9 +107,26 @@ def main() -> None:
             none_fired += not rules
             n_items += 1
     print(f"\nRule firing rate over {N_RULE_SAMPLE_USERS} random users x top-10 ({n_items} recommendations, interest mode):")
-    for rule_id in ["keywords", "similar_paper", "community", "citation", "discovery", "same_author", "trending"]:
-        print(f"  {rule_id:<14} {fired[rule_id] / n_items:6.1%}")
-    print(f"  {'no rule':<14} {none_fired / n_items:6.1%}")
+    for rule_id in ["keywords", "similar_paper", "community", "similar_researchers_topic", "citation", "discovery", "same_author",
+                    "trending"]:
+        print(f"  {rule_id:<26} {fired[rule_id] / n_items:6.1%}")
+    print(f"  {'no rule':<26} {none_fired / n_items:6.1%}")
+
+    # Is the neighbourhood rule selective? Compare with random warm papers, and with other cut-offs.
+    print("\nsimilar_researchers_topic: recommended papers vs random unread papers, by number of neighbour topics")
+    warm_papers = np.flatnonzero(warm_mask)
+    recommended, random_papers = [], []
+    for sample_user in sample:
+        library = hybrid.seen_items(int(sample_user))
+        shares = explainer.user_topic_share[explainer.nearest_users(int(sample_user), library)].mean(axis=0)
+        rank_of_topic = dict(zip(explainer.topic_ids[np.argsort(-shares, kind="stable")].tolist(), range(1, len(shares) + 1)))
+        items = reranker.recommend(int(sample_user), k=10, mode="interest", candidate_mask=warm_mask)
+        recommended += [rank_of_topic.get(item.topic_id, 10**6) for item in items]
+        unread = np.setdiff1d(warm_papers, library)
+        random_papers += [rank_of_topic.get(t, 10**6) for t in topics.topic_of(rng.choice(unread, 10, replace=False)).tolist()]
+    for cutoff in (3, 5, 10):
+        print(f"  top {cutoff:<2} topics: recommended {np.mean(np.array(recommended) <= cutoff):6.1%}   "
+              f"random {np.mean(np.array(random_papers) <= cutoff):6.1%}")
 
 
 if __name__ == "__main__":

@@ -110,8 +110,10 @@ async function paperTour(email) {
   await shoot(page, '07_library')
   await page.locator('main article').first().getByRole('button', { name: /^Remove/ }).click()
   await page.getByText('Removed from your library').waitFor()
-  await page.waitForTimeout(600)
-  check('a removed paper leaves the list', await page.locator('main article').count() === 21)
+  // The row leaves with an animation of 0.5 to 1 s: wait for the result, not for a fixed time.
+  const left = await page.waitForFunction(() => document.querySelectorAll('main article').length === 21, null, { timeout: 5000 })
+    .then(() => true, () => false)
+  check('a removed paper leaves the list', left)
 }
 
 async function searchTour() {

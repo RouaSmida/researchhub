@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 from scipy import sparse
 
-from engine.data import N_PAPERS, user_item_matrix
+from engine.data import user_item_matrix
 
 
 class Recommender:

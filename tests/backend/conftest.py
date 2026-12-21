@@ -34,6 +34,9 @@ def database_reachable() -> bool:
 
 
 def pytest_collection_modifyitems(config, items):
+    for item in items:
+        if "tests/backend" in str(item.fspath):
+            item.add_marker(pytest.mark.needs_artifacts)   # these tests load the real engine and data
     if TEST_DATABASE_URL and database_reachable():
         return
     skip = pytest.mark.skip(reason="test database not reachable: start it with `docker compose up -d db`")

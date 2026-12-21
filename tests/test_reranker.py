@@ -169,7 +169,9 @@ def test_cold_start_from_topics_only_ranks_that_topic_first():
 
 
 def test_cold_start_from_text_uses_tfidf_and_the_encoder():
-    encode = lambda text: unit([[0, 1]])[0]           # a fake SPECTER2 pointing at paper 2
+    def encode(text):
+        return unit([[0, 1]])[0]           # a fake SPECTER2 pointing at paper 2
+
     items = make_reranker(text_scorer=make_text_scorer(encode)).recommend(ColdStartProfile(text="gene networks"), k=1)
     assert items[0].paper_id == 2
     assert items[0].components["tfidf"] > 0 and items[0].components["specter2"] > 0

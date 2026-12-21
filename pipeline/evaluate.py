@@ -114,8 +114,8 @@ def evaluate(
 
     result = pd.DataFrame(rows).mean().to_dict()
     result["coverage@10"] = metrics.catalog_coverage(top10_lists, n_candidates)
-    result["diversity@10"] = float(np.mean([metrics.intra_list_diversity(l, ctx.embeddings) for l in top10_lists]))
-    result["novelty@10"] = float(np.mean([ctx.novelty_per_paper[l].mean() for l in top10_lists if len(l)]))
+    result["diversity@10"] = float(np.mean([metrics.intra_list_diversity(top10, ctx.embeddings) for top10 in top10_lists]))
+    result["novelty@10"] = float(np.mean([ctx.novelty_per_paper[top10].mean() for top10 in top10_lists if len(top10)]))
     if serendipity:
         result["serendipity@10"] = float(np.mean(serendipity))
     if outside_share:

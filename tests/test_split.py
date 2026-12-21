@@ -34,6 +34,7 @@ def pair_set(frame: pd.DataFrame) -> set[tuple[int, int]]:
     return set(zip(frame["user_id"], frame["paper_id"]))
 
 
+@pytest.mark.needs_artifacts
 def test_no_pair_in_two_splits(built, interactions):
     splits, _ = built
     pairs = {name: pair_set(frame) for name, frame in splits.items()}
@@ -45,6 +46,7 @@ def test_no_pair_in_two_splits(built, interactions):
     assert set().union(*pairs.values()) == pair_set(interactions)
 
 
+@pytest.mark.needs_artifacts
 def test_cold_papers_only_in_cold_test(built):
     splits, cold_papers = built
     cold = set(cold_papers["paper_id"])
@@ -54,6 +56,7 @@ def test_cold_papers_only_in_cold_test(built):
     assert splits["cold_test"]["paper_id"].isin(cold).all()
 
 
+@pytest.mark.needs_artifacts
 def test_every_user_has_train_val_test(built, interactions):
     splits, _ = built
     all_users = set(interactions["user_id"])
@@ -63,6 +66,7 @@ def test_every_user_has_train_val_test(built, interactions):
         assert counts.min() >= 1
 
 
+@pytest.mark.needs_artifacts
 def test_rerun_gives_identical_files(interactions, tmp_path):
     """Two independent runs must produce byte-identical parquet files."""
     for run in ["a", "b"]:
@@ -74,6 +78,7 @@ def test_rerun_gives_identical_files(interactions, tmp_path):
         assert digest_a == digest_b, f"{file_name} differs between runs"
 
 
+@pytest.mark.needs_artifacts
 def test_frozen_files_match_a_fresh_run(built):
     """The files on disk in data/splits/ are exactly what the code produces now."""
     if not (split.SPLITS_DIR / "train.parquet").exists():

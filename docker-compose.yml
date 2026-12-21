@@ -1,5 +1,8 @@
-# ResearchHub services. Only the database for now: during development the API runs locally
-# with uvicorn (see backend/README.md); the api and web services are added in a later stage.
+# ResearchHub: db (PostgreSQL) + api (FastAPI and the engine) + web (nginx and the React app).
+#   docker compose up --build                               then open http://localhost:8080
+#   docker compose exec api python pipeline/seed_db.py      once, to load the dataset
+# For development, start only the database: docker compose up -d db
+# Settings come from .env (see .env.example). Every port is open to this computer only.
 services:
   db:
     image: postgres:16
@@ -10,15 +13,53 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
       POSTGRES_DB: ${POSTGRES_DB:-researchhub}
     ports:
-      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"   # host port; set POSTGRES_PORT in .env if 5432 is taken
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./backend/db-init:/docker-entrypoint-initdb.d:ro   # creates the separate test database
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      # -h 127.0.0.1: during its first start PostgreSQL runs a temporary server that only listens on
+      # a local socket. Asking over TCP means "healthy" is true only when the api can really connect.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
       timeout: 3s
-      retries: 10
+      retries: 20
+
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    restart: on-failure:3
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:   # only what the API reads: the OpenAlex key, for example, stays out
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-researchhub}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-researchhub}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
+      ACCESS_TOKEN_MINUTES: ${ACCESS_TOKEN_MINUTES:-15}
+      REFRESH_TOKEN_DAYS: ${REFRESH_TOKEN_DAYS:-7}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+      RESEARCHHUB_TOPIC_SOURCE: ${RESEARCHHUB_TOPIC_SOURCE:-kmeans}
+      # Accounts created by pipeline/seed_db.py
+      DEMO_PASSWORD: ${DEMO_PASSWORD:?set DEMO_PASSWORD in .env}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@researchhub.local}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:${API_PORT:-8001}:8000"
+    volumes:   # built by pipeline/, read-only here
+      - ./artifacts:/app/artifacts:ro
+      - ./data:/app/data:ro
+      - ./reports:/app/reports:ro
+
+  web:
+    build: ./frontend
+    restart: on-failure:3
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8080}:80"
 
 volumes:
   pgdata:

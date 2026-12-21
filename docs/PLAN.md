@@ -523,7 +523,8 @@ The whole project lives in one GitHub repository and starts with one command: `d
 ```
 researchhub/
 ├── README.md               # pitch, screenshots, quick start, architecture image
-├── docker-compose.yml      # db now (API runs with uvicorn in development); api and web later
+├── docker-compose.yml      # db + api + web; in development only db (uvicorn and Vite run locally)
+├── .github/workflows/ci.yml # lint, engine tests, frontend checks and build on every push
 ├── Makefile                # pipeline, retrain, test, loadtest
 ├── .env.example
 ├── data/

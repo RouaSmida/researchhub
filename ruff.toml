@@ -1,0 +1,7 @@
+# Python linter. Run from the repository root: ruff check .
+target-version = "py311"
+extend-exclude = ["notebooks"]   # short plotting cells follow other habits
+
+[lint]
+# Real mistakes only: syntax errors, unused or undefined names, risky comparisons.
+select = ["E4", "E7", "E9", "F"]

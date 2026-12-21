@@ -17,9 +17,9 @@ N_USERS, N_SHARDS = 200, 4      # shards can run in parallel: pytest -k shard0, 
 SEED = 42
 ARTIFACTS = ("als_model.npz", "hybrid_weights.json", "itemknn_topk.npz", "tfidf_matrix.npz", "specter2.faiss",
              "topics_kmeans.json")
-pytestmark = pytest.mark.skipif(
+pytestmark = [pytest.mark.needs_artifacts, pytest.mark.skipif(
     not (SPLITS_DIR / "train.parquet").exists() or not all((ARTIFACTS_DIR / name).exists() for name in ARTIFACTS),
-    reason="engine artifacts missing: run the pipeline first")
+    reason="engine artifacts missing: run the pipeline first")]
 
 
 @pytest.fixture(scope="module")

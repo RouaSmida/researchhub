@@ -1,0 +1,60 @@
+# Checks every push and pull request: Python (lint, engine tests) and frontend (lint, types, tests, build).
+# No secrets and no dataset needed. Tests that need the files built by pipeline/ carry the marker
+# "needs_artifacts" (pytest.ini) and run on the developer's machine: see backend/README.md, "Test".
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+# A newer push to the same branch replaces the run in progress.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    name: Python (ruff, pytest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install uv, with a cache of the downloaded packages
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: requirements/*.txt
+      - name: Install the locked packages
+        run: |
+          uv venv --python 3.11 .venv
+          uv pip install -r requirements/backend.lock.txt -r requirements/dev.txt
+      - name: Lint
+        run: .venv/bin/ruff check .
+      - name: Engine tests
+        env:
+          OPENBLAS_NUM_THREADS: 1
+        run: .venv/bin/python -m pytest -m "not needs_artifacts"
+
+  frontend:
+    name: Frontend (lint, types, vitest, build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - name: Type check
+        run: npx tsc -b
+      - run: npm test
+      - run: npm run build

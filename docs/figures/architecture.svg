@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 860" role="img" aria-labelledby="t d" font-family="Georgia, 'Times New Roman', serif">
+<title id="t">ResearchHub architecture</title><desc id="d">The browser talks to nginx, which serves the React app and forwards /api to FastAPI. FastAPI uses the recommendation engine in memory and PostgreSQL. An offline pipeline builds the engine's files from CiteULike-a.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#444444"/></marker></defs>
+<rect width="1200" height="860" fill="#FFFFFF"/>
+<rect x="30" y="30" width="740" height="800" rx="6" fill="#FAFAF8" stroke="#1F3A5F" stroke-width="1.5"/>
+<text x="50" y="58" font-size="16" fill="#1F3A5F" text-anchor="start" letter-spacing="0.5">Online: docker compose (web, api, db)</text>
+<rect x="830" y="30" width="340" height="800" rx="6" fill="#FAFAF8" stroke="#8A3B2E" stroke-width="1.5"/>
+<text x="850" y="58" font-size="16" fill="#8A3B2E" text-anchor="start" letter-spacing="0.5">Offline: pipeline/, run once</text>
+<rect x="60" y="75" width="680" height="80" rx="4" fill="#FFFFFF" stroke="#DCDAD4" stroke-width="1.5"/>
+<text x="78" y="105" font-size="19" fill="#111111" text-anchor="start" >Browser</text>
+<text x="78" y="129" font-size="15" fill="#444444" text-anchor="start" >Feed, paper page, search, library, profile, XAI Lab</text>
+<rect x="60" y="205" width="680" height="80" rx="4" fill="#FFFFFF" stroke="#DCDAD4" stroke-width="1.5"/>
+<text x="78" y="235" font-size="19" fill="#111111" text-anchor="start" >web: nginx</text>
+<text x="78" y="259" font-size="15" fill="#444444" text-anchor="start" >Serves the built React app; forwards /api, so there is one address</text>
+<rect x="60" y="335" width="680" height="102" rx="4" fill="#FFFFFF" stroke="#DCDAD4" stroke-width="1.5"/>
+<text x="78" y="365" font-size="19" fill="#111111" text-anchor="start" >api: FastAPI</text>
+<text x="78" y="389" font-size="15" fill="#444444" text-anchor="start" >REST under /api/v1: accounts (JWT, roles), rate limits, papers, recommendations,</text>
+<text x="78" y="410" font-size="15" fill="#444444" text-anchor="start" >explanations, feedback</text>
+<rect x="60" y="487" width="440" height="186" rx="4" fill="#FFFFFF" stroke="#1F3A5F" stroke-width="1.5"/>
+<text x="78" y="517" font-size="19" fill="#111111" text-anchor="start" >engine/: loaded once, in memory</text>
+<text x="78" y="541" font-size="15" fill="#444444" text-anchor="start" >1. Candidates: TF-IDF, SPECTER2, item-KNN, ALS</text>
+<text x="78" y="562" font-size="15" fill="#444444" text-anchor="start" >2. Hybrid: weighted sum of the four scores</text>
+<text x="78" y="583" font-size="15" fill="#444444" text-anchor="start" >3. Re-rank for the chosen mode (5 modes)</text>
+<text x="78" y="604" font-size="15" fill="#444444" text-anchor="start" >4. Explain: rules backed by evidence</text>
+<rect x="530" y="487" width="210" height="186" rx="4" fill="#FFFFFF" stroke="#DCDAD4" stroke-width="1.5"/>
+<text x="548" y="517" font-size="19" fill="#111111" text-anchor="start" >db: PostgreSQL 16</text>
+<text x="548" y="541" font-size="15" fill="#444444" text-anchor="start" >Papers, tags, topics</text>
+<text x="548" y="562" font-size="15" fill="#444444" text-anchor="start" >Accounts, libraries</text>
+<text x="548" y="583" font-size="15" fill="#444444" text-anchor="start" >Votes, ratings,</text>
+<text x="548" y="604" font-size="15" fill="#444444" text-anchor="start" >added tags</text>
+<rect x="60" y="730" width="440" height="76" rx="4" fill="#FFFFFF" stroke="#DCDAD4" stroke-width="1.5"/>
+<text x="78" y="760" font-size="19" fill="#111111" text-anchor="start" >artifacts/, data/, reports/</text>
+<text x="78" y="784" font-size="15" fill="#444444" text-anchor="start" >Models, vectors and splits, mounted read-only</text>
+<path d="M400 155L400 203" stroke="#444444" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+<text x="412" y="184" font-size="14" fill="#444444" text-anchor="start" font-style="italic">HTTP, port 8080</text>
+<path d="M400 285L400 333" stroke="#444444" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+<text x="412" y="314" font-size="14" fill="#444444" text-anchor="start" font-style="italic">/api</text>
+<path d="M280 437L280 485" stroke="#444444" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+<text x="292" y="466" font-size="14" fill="#444444" text-anchor="start" font-style="italic">scores saved vectors only: no training online</text>
+<path d="M635 437L635 485" stroke="#444444" stroke-width="1.5" fill="none" marker-end="url(#a)" marker-start="url(#a)"/>
+<path d="M280 728L280 675" stroke="#444444" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+<text x="292" y="706" font-size="14" fill="#444444" text-anchor="start" font-style="italic">read at start</text>
+<rect x="860" y="75" width="280" height="70" rx="4" fill="#FFFFFF" stroke="#DCDAD4" stroke-width="1.5"/>
+<text x="878" y="105" font-size="19" fill="#111111" text-anchor="start" >CiteULike-a</text>
+<text x="878" y="129" font-size="15" fill="#444444" text-anchor="start" >5,551 readers, 16,980 papers</text>
+<path d="M1000 145L1000 177" stroke="#444444" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+<rect x="860" y="179" width="280" height="70" rx="4" fill="#FFFFFF" stroke="#DCDAD4" stroke-width="1.5"/>
+<text x="878" y="209" font-size="19" fill="#111111" text-anchor="start" >load_raw.py, split.py</text>
+<text x="878" y="233" font-size="15" fill="#444444" text-anchor="start" >clean tables, frozen split</text>
+<path d="M1000 249L1000 281" stroke="#444444" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+<rect x="860" y="283" width="280" height="70" rx="4" fill="#FFFFFF" stroke="#DCDAD4" stroke-width="1.5"/>
+<text x="878" y="313" font-size="19" fill="#111111" text-anchor="start" >enrich_openalex.py</text>
+<text x="878" y="337" font-size="15" fill="#444444" text-anchor="start" >year, authors, venue (OpenAlex)</text>
+<path d="M1000 353L1000 385" stroke="#444444" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+<rect x="860" y="387" width="280" height="70" rx="4" fill="#FFFFFF" stroke="#DCDAD4" stroke-width="1.5"/>
+<text x="878" y="417" font-size="19" fill="#111111" text-anchor="start" >build_embeddings.py</text>
+<text x="878" y="441" font-size="15" fill="#444444" text-anchor="start" >SPECTER2 vectors, FAISS index</text>
+<path d="M1000 457L1000 489" stroke="#444444" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+<rect x="860" y="491" width="280" height="70" rx="4" fill="#FFFFFF" stroke="#DCDAD4" stroke-width="1.5"/>
+<text x="878" y="521" font-size="19" fill="#111111" text-anchor="start" >build_topics.py</text>
+<text x="878" y="545" font-size="15" fill="#444444" text-anchor="start" >60 topics in 12 groups</text>
+<path d="M1000 561L1000 593" stroke="#444444" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+<rect x="860" y="595" width="280" height="70" rx="4" fill="#FFFFFF" stroke="#DCDAD4" stroke-width="1.5"/>
+<text x="878" y="625" font-size="19" fill="#111111" text-anchor="start" >evaluate.py</text>
+<text x="878" y="649" font-size="15" fill="#444444" text-anchor="start" >fits, tunes and compares models</text>
+<path d="M1000 665V768H502" stroke="#444444" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+<text x="800" y="758" font-size="14" fill="#444444" text-anchor="middle" font-style="italic">writes</text>
+<text x="1150" y="808" font-size="14" fill="#444444" text-anchor="end" font-style="italic">Uses the same engine/ code as the API</text>
+</svg>

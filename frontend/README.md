@@ -5,7 +5,7 @@ All commands run in `frontend/`, inside WSL.
 
 ## 1. Install
 
-Node.js 20 or newer must be installed **in WSL** (`which node` must not point to `/mnt/c/...`).
+Node.js 22.22 or newer must be installed **in WSL** (`which node` must not point to `/mnt/c/...`).
 If it is missing, install [nvm](https://github.com/nvm-sh/nvm), open a new terminal and run `nvm install --lts`.
 
 ```bash
@@ -37,6 +37,9 @@ cd frontend && npm run dev      # http://localhost:5173
 ```
 
 The port is fixed at 5173, because the API only accepts that origin (`CORS_ORIGINS` in the root `.env`).
+
+To run everything in Docker instead, see the [main README](../README.md#quick-start-with-docker). There, nginx serves the build and
+forwards `/api` ([nginx.conf](nginx.conf)), so the page and the API share one address.
 
 ## 4. Commands
 
@@ -72,6 +75,7 @@ src/
     search/      search filters
     profile/     Bubble Meter gauge and interest editor
     xai/         XAI Lab: user picker, five columns, overlap matrix, paper drawer, metrics, mode playground
+  App.tsx        routes; each page is a separate file, downloaded when it is first opened
   pages/         landing, login, register, onboarding, feed, paper, search, library, profile, XAI Lab, placeholders
 ```
 

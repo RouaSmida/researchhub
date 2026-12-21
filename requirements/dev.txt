@@ -1,0 +1,3 @@
+# Developer tools (also used by the CI). Install with: uv pip install -r requirements/dev.txt
+# Linter; its rules are in ruff.toml
+ruff==0.17.8

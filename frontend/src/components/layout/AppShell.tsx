@@ -9,6 +9,7 @@ import { Logo } from '@/components/layout/Logo'
 import { PAGES } from '@/components/layout/navigation'
 import { PaperPanel } from '@/components/layout/PaperPanel'
 import { ThemeToggle } from '@/components/layout/ThemeToggle'
+import { PageBoundary } from '@/components/PageBoundary'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
@@ -113,7 +114,7 @@ export function AppShell() {
           <div className="ml-auto flex items-center gap-1"><ThemeToggle /><UserMenu /></div>
         </header>
         <main id="content" tabIndex={-1} className={cn('mx-auto px-4 py-8 outline-none sm:px-8', pathname === '/xai' ? 'max-w-7xl' : 'max-w-5xl')}>
-          <Outlet context={{ openPaper: showPaper }} />
+          <PageBoundary><Outlet context={{ openPaper: showPaper }} /></PageBoundary>
         </main>
       </div>
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />

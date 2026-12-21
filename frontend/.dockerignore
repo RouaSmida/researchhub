@@ -1,0 +1,6 @@
+node_modules
+dist
+e2e
+# Local settings, including the demo password: never in an image
+.env*
+*.local

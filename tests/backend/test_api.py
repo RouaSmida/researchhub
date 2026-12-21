@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from tests.backend.conftest import ENV, auth
+from tests.backend.conftest import auth
 
 API = "/api/v1"
 GAME_PAPERS = [6648, 5742, 10428]   # papers recommended to demo user 503 (games / interaction design)

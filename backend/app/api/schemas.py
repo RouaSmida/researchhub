@@ -116,6 +116,11 @@ class PaperBrief(BaseModel):
     top_tags: list[str] = []       # up to 3: tags added in the portal first, then the most used dataset tags
 
 
+class TagCount(BaseModel):
+    tag: str
+    count: int
+
+
 class PaperDetail(PaperBrief):
     abstract: str | None
     cited_by: int | None
@@ -123,7 +128,8 @@ class PaperDetail(PaperBrief):
     n_savers_train: int
     in_library: bool
     dataset_tags: list[str]     # CiteULike-a tags, most used first
-    tags: list[dict]            # tags added in the portal, with counts
+    tags: list[TagCount]        # tags added in the portal, with counts
+    my_vote: Literal[-1, 1] | None = None
 
 
 class SearchOut(BaseModel):
@@ -132,14 +138,28 @@ class SearchOut(BaseModel):
     results: list[PaperBrief]
 
 
+class SimilarPaper(BaseModel):
+    paper: PaperBrief
+    similarity: float
+
+
 class SimilarOut(BaseModel):
     paper_id: int
-    similar: list[dict]
+    similar: list[SimilarPaper]
+
+
+class CitationsOut(BaseModel):
+    """Citation links of CiteULike-a. The dataset does not say which paper cites which."""
+
+    paper_id: int
+    total: int
+    papers: list[PaperBrief]       # the most saved first
 
 
 class LibraryEntry(BaseModel):
     paper: PaperBrief
     source: Literal["dataset", "portal"]
+    saved_at: datetime | None = None     # only known for papers saved in the portal
 
 
 class LibraryOut(BaseModel):
@@ -172,6 +192,7 @@ class TaxonomyOut(BaseModel):
 class MetadataStatus(BaseModel):
     """Which optional data the feed controls can really use (all False before the OpenAlex enrichment)."""
 
+    authors: bool
     years: bool
     year_min: int | None
     year_max: int | None
@@ -181,10 +202,19 @@ class MetadataStatus(BaseModel):
 
 
 # ------------------------------------------------------------ recommendations
+class EvidencePaper(BaseModel):
+    id: int
+    title: str
+
+
 class RuleOut(BaseModel):
     rule_id: str
     sentence: str
     evidence: dict | None = None
+
+
+class ExplainedRuleOut(RuleOut):
+    evidence_papers: list[EvidencePaper]     # the library papers the rule points to
 
 
 class RecommendationOut(BaseModel):
@@ -214,7 +244,9 @@ class ExplanationOut(BaseModel):
     components: dict[str, float]
     contribution_share: dict[str, float]
     in_candidates: bool
-    rules: list[RuleOut]
+    in_library: bool
+    rules: list[ExplainedRuleOut]
+    my_rating: bool | None = None     # the user's latest answer to "was this explanation helpful?"
     llm_sentence: str | None = None   # a later stage adds an LLM rewording of the rule sentences
 
 
@@ -242,6 +274,15 @@ class TagIn(BaseModel):
         if not value:
             raise ValueError("tag is empty")
         return value
+
+
+class ContributionsOut(BaseModel):
+    """What one user added to the living dataset; each paper counts once per kind of action."""
+
+    saves: int
+    votes: int
+    tags: int
+    ratings: int
 
 
 class CreatedOut(BaseModel):

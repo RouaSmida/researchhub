@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MotionConfig } from 'framer-motion'
-import { ChartNoAxesCombined, FlaskConical, Search } from 'lucide-react'
+import { ChartNoAxesCombined, FlaskConical } from 'lucide-react'
 import { BrowserRouter, Route, Routes } from 'react-router'
 import { Toaster } from 'sonner'
 import { shouldRetry } from '@/api/queries'
@@ -17,8 +17,10 @@ import { LibraryPage } from '@/pages/LibraryPage'
 import { LoginPage } from '@/pages/LoginPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { OnboardingPage } from '@/pages/OnboardingPage'
+import { PaperPage } from '@/pages/PaperPage'
 import { ProfilePage } from '@/pages/ProfilePage'
 import { RegisterPage } from '@/pages/RegisterPage'
+import { SearchPage } from '@/pages/SearchPage'
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: shouldRetry, staleTime: 60_000, refetchOnWindowFocus: false } },
@@ -48,11 +50,8 @@ export default function App() {
                   <Route path="/feed" element={<OnboardingGate><FeedPage /></OnboardingGate>} />
                   <Route path="/library" element={<LibraryPage />} />
                   <Route path="/profile" element={<ProfilePage />} />
-                  <Route path="/search" element={
-                    <ComingNext icon={Search} title="Search">
-                      A full search page with filters and tags. Until then, press Ctrl+K anywhere to find a paper.
-                    </ComingNext>
-                  } />
+                  <Route path="/papers/:id" element={<PaperPage />} />
+                  <Route path="/search" element={<SearchPage />} />
                   <Route path="/xai-lab" element={
                     <ComingNext icon={FlaskConical} title="XAI Lab">
                       The four methods side by side, to see where they agree, where they differ and why. Until then,

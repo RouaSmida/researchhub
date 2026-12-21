@@ -3,7 +3,8 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClie
 import { toast } from 'sonner'
 import { toApiQuery, type FeedParams } from '@/lib/feed-params'
 import { api, ApiError, unwrap } from './client'
-import type { InterestProfile, Library, Paper, Recommendations } from './types'
+import { toSearchQuery, type SearchParams } from '@/lib/search-params'
+import type { Explanation, InterestProfile, Library, Mode, Paper, PaperDetail, Recommendations, Strategy } from './types'
 
 const keys = {
   me: ['me'] as const,
@@ -11,6 +12,8 @@ const keys = {
   interests: ['interests'] as const,
   profile: ['interest-profile'] as const,
   recommendations: ['recommendations'] as const,
+  explanations: ['explanation'] as const,
+  contributions: ['contributions'] as const,
 }
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : 'Something went wrong.')
@@ -22,6 +25,7 @@ export const shouldRetry = (failures: number, error: unknown) =>
 /** The model's input changed: every cached list is out of date, but the one on screen stays put. */
 function markRecommendationsStale(client: QueryClient) {
   void client.invalidateQueries({ queryKey: keys.recommendations, refetchType: 'none' })
+  void client.invalidateQueries({ queryKey: keys.explanations })
   void client.invalidateQueries({ queryKey: keys.profile })
 }
 
@@ -79,6 +83,39 @@ export const usePaper = (paperId: number | null) =>
     enabled: paperId !== null,
   })
 
+/** The full search page: every filter of the URL, one page of results. */
+export const useSearch = (params: SearchParams) =>
+  useQuery({
+    queryKey: ['search', params],
+    queryFn: () => unwrap(api.GET('/api/v1/papers/search', { params: { query: toSearchQuery(params) } })),
+    placeholderData: keepPreviousData,
+  })
+
+export const useExplanation = (paperId: number, strategy: Strategy, mode: Mode) =>
+  useQuery({
+    queryKey: [...keys.explanations, paperId, strategy, mode],
+    queryFn: () => unwrap(api.GET('/api/v1/explanations/{paper_id}', {
+      params: { path: { paper_id: paperId }, query: { strategy, mode } },
+    })),
+  })
+
+export const useSimilarPapers = (paperId: number) =>
+  useQuery({
+    queryKey: ['similar', paperId],
+    queryFn: () => unwrap(api.GET('/api/v1/papers/{paper_id}/similar', { params: { path: { paper_id: paperId }, query: { k: 5 } } })),
+    staleTime: Infinity,
+  })
+
+export const useCitationLinks = (paperId: number) =>
+  useQuery({
+    queryKey: ['citations', paperId],
+    queryFn: () => unwrap(api.GET('/api/v1/papers/{paper_id}/citations', { params: { path: { paper_id: paperId }, query: { k: 5 } } })),
+    staleTime: Infinity,
+  })
+
+export const useContributions = () =>
+  useQuery({ queryKey: keys.contributions, queryFn: () => unwrap(api.GET('/api/v1/me/contributions')) })
+
 // ------------------------------------------------------------------------ library
 /** Save or remove a paper. The library cache is updated at once and rolled back if the API refuses. */
 export function useSavePaper() {
@@ -96,7 +133,7 @@ export function useSavePaper() {
       client.setQueryData<Library>(keys.library, (library) => {
         if (!library) return library
         const others = library.papers.filter((entry) => entry.paper.id !== paper.id)
-        const papers = save ? [...others, { paper, source: 'portal' as const }] : others
+        const papers = save ? [...others, { paper, source: 'portal' as const, saved_at: new Date().toISOString() }] : others
         return { size: papers.length, papers }
       })
       return { before }
@@ -105,6 +142,7 @@ export function useSavePaper() {
       if (save) toast.success('Saved to your library')
       else toast('Removed from your library', { description: 'It will not be recommended to you again.' })
       markRecommendationsStale(client)
+      void client.invalidateQueries({ queryKey: keys.contributions })
     },
     onError: (error, _, context) => {
       if (context?.before) client.setQueryData(keys.library, context.before)
@@ -133,6 +171,8 @@ export function useVote() {
     onMutate: async ({ paperId, vote }) => {
       await client.cancelQueries({ queryKey: keys.recommendations })
       const before = client.getQueriesData<Recommendations>({ queryKey: keys.recommendations })
+      const paperBefore = client.getQueryData<PaperDetail>(['paper', paperId])
+      client.setQueryData<PaperDetail>(['paper', paperId], (paper) => paper && { ...paper, my_vote: vote })
       client.setQueriesData<Recommendations>({ queryKey: keys.recommendations }, (list) => {
         if (!list) return list
         const items = vote === -1
@@ -140,9 +180,11 @@ export function useVote() {
           : list.items.map((item) => (item.paper.id === paperId ? { ...item, my_vote: vote } : item))
         return { ...list, items }
       })
-      return { before }
+      return { before, paperBefore }
     },
     onSuccess: (_, input) => {
+      void client.invalidateQueries({ queryKey: keys.contributions })
+      void client.invalidateQueries({ queryKey: keys.explanations }) // a downvoted paper has no score any more
       if (input.vote === -1) {
         toast('Hidden from your recommendations', {
           description: 'A new paper takes its place.',
@@ -153,7 +195,8 @@ export function useVote() {
       }
       if (input.vote !== 1) void client.invalidateQueries({ queryKey: keys.recommendations })
     },
-    onError: (error, _, context) => {
+    onError: (error, { paperId }, context) => {
+      client.setQueryData(['paper', paperId], context?.paperBefore)
       context?.before.forEach(([key, list]) => client.setQueryData(key, list))
       toast.error('Your vote was not recorded', { description: errorText(error) })
     },
@@ -169,6 +212,7 @@ export function useAddTag(paperId: number) {
     onSuccess: (_, tag) => {
       toast.success(`Tagged “${tag.trim().toLowerCase()}”`)
       void client.invalidateQueries({ queryKey: ['paper', paperId] })
+      void client.invalidateQueries({ queryKey: keys.contributions })
       const name = tag.trim().toLowerCase()
       client.setQueriesData<Recommendations>({ queryKey: keys.recommendations }, (list) => list && {
         ...list,
@@ -179,6 +223,22 @@ export function useAddTag(paperId: number) {
       })
     },
     onError: (error) => toast.error('The tag was not added', { description: errorText(error) }),
+  })
+}
+
+/** "Was this explanation helpful?": the living dataset uses it to measure the quality of explanations. */
+export function useRateExplanation(paperId: number) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (helpful: boolean) =>
+      unwrap(api.POST('/api/v1/explanations/{paper_id}/rating', { params: { path: { paper_id: paperId } }, body: { helpful } })),
+    onSuccess: (_, helpful) => {
+      client.setQueriesData<Explanation>({ queryKey: [...keys.explanations, paperId] }, (explanation) =>
+        explanation && { ...explanation, my_rating: helpful })
+      void client.invalidateQueries({ queryKey: keys.contributions })
+      toast.success('Thank you, your answer is recorded')
+    },
+    onError: (error) => toast.error('Your answer was not recorded', { description: errorText(error) }),
   })
 }
 
@@ -206,9 +266,12 @@ export function useSetInterest() {
         ? unwrap(api.DELETE('/api/v1/profile/interests/{node_id}', { params }))
         : unwrap(api.PUT('/api/v1/profile/interests/{node_id}', { params, body: { weight } }))
     },
-    onSuccess: (interests) => {
+    onSuccess: (interests, { nodeId }) => {
       client.setQueryData(keys.interests, interests)
-      toast.success('Topics updated')
+      const interest = interests.find((other) => other.node_id === nodeId)
+      toast.success(!interest ? 'Topic back to normal' : interest.weight > 0 ? `Boosted: ${interest.name}` : `Muted: ${interest.name}`, {
+        description: interest && interest.weight < 0 ? 'Its papers are gone from your feed.' : 'Your feed is updated.',
+      })
       markRecommendationsStale(client)
     },
     onError: (error) => toast.error('Your topics were not changed', { description: errorText(error) }),

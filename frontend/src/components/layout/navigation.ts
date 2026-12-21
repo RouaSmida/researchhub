@@ -2,7 +2,7 @@ import { ChartNoAxesCombined, FlaskConical, Library, Newspaper, Search, UserRoun
 
 export const PAGES: { to: string; label: string; icon: LucideIcon; soon?: boolean }[] = [
   { to: '/feed', label: 'Feed', icon: Newspaper },
-  { to: '/search', label: 'Search', icon: Search, soon: true },
+  { to: '/search', label: 'Search', icon: Search },
   { to: '/library', label: 'Library', icon: Library },
   { to: '/profile', label: 'Profile', icon: UserRound },
   { to: '/xai-lab', label: 'XAI Lab', icon: FlaskConical, soon: true },

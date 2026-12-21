@@ -146,6 +146,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/contributions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Contributions
+         * @description How much this user added to the living dataset (never mixed with the frozen CiteULike-a data).
+         */
+        get: operations["read_contributions_api_v1_me_contributions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/profile/interests": {
         parameters: {
             query?: never;
@@ -294,6 +314,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/papers/{paper_id}/citations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Citation Links
+         * @description Papers linked to this one by a citation in CiteULike-a, the most saved first.
+         */
+        get: operations["citation_links_api_v1_papers__paper_id__citations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/papers/import": {
         parameters: {
             query?: never;
@@ -345,7 +385,7 @@ export interface paths {
         };
         /**
          * Explanation
-         * @description Full evidence for one paper: every rule with its data, and the contribution bar.
+         * @description Full evidence for one paper: every rule with its data and library papers, and the contribution bar.
          */
         get: operations["explanation_api_v1_explanations__paper_id__get"];
         put?: never;
@@ -570,6 +610,32 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * CitationsOut
+         * @description Citation links of CiteULike-a. The dataset does not say which paper cites which.
+         */
+        CitationsOut: {
+            /** Paper Id */
+            paper_id: number;
+            /** Total */
+            total: number;
+            /** Papers */
+            papers: components["schemas"]["PaperBrief"][];
+        };
+        /**
+         * ContributionsOut
+         * @description What one user added to the living dataset; each paper counts once per kind of action.
+         */
+        ContributionsOut: {
+            /** Saves */
+            saves: number;
+            /** Votes */
+            votes: number;
+            /** Tags */
+            tags: number;
+            /** Ratings */
+            ratings: number;
+        };
         /** CreatedOut */
         CreatedOut: {
             /** Id */
@@ -579,6 +645,26 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** EvidencePaper */
+        EvidencePaper: {
+            /** Id */
+            id: number;
+            /** Title */
+            title: string;
+        };
+        /** ExplainedRuleOut */
+        ExplainedRuleOut: {
+            /** Rule Id */
+            rule_id: string;
+            /** Sentence */
+            sentence: string;
+            /** Evidence */
+            evidence?: {
+                [key: string]: unknown;
+            } | null;
+            /** Evidence Papers */
+            evidence_papers: components["schemas"]["EvidencePaper"][];
         };
         /** ExplanationOut */
         ExplanationOut: {
@@ -605,8 +691,12 @@ export interface components {
             };
             /** In Candidates */
             in_candidates: boolean;
+            /** In Library */
+            in_library: boolean;
             /** Rules */
-            rules: components["schemas"]["RuleOut"][];
+            rules: components["schemas"]["ExplainedRuleOut"][];
+            /** My Rating */
+            my_rating?: boolean | null;
             /** Llm Sentence */
             llm_sentence?: string | null;
         };
@@ -671,6 +761,8 @@ export interface components {
              * @enum {string}
              */
             source: "dataset" | "portal";
+            /** Saved At */
+            saved_at?: string | null;
         };
         /** LibraryOut */
         LibraryOut: {
@@ -691,6 +783,8 @@ export interface components {
          * @description Which optional data the feed controls can really use (all False before the OpenAlex enrichment).
          */
         MetadataStatus: {
+            /** Authors */
+            authors: boolean;
             /** Years */
             years: boolean;
             /** Year Min */
@@ -768,9 +862,9 @@ export interface components {
             /** Dataset Tags */
             dataset_tags: string[];
             /** Tags */
-            tags: {
-                [key: string]: unknown;
-            }[];
+            tags: components["schemas"]["TagCount"][];
+            /** My Vote */
+            my_vote?: (-1 | 1) | null;
         };
         /** RatingIn */
         RatingIn: {
@@ -860,9 +954,20 @@ export interface components {
             /** Paper Id */
             paper_id: number;
             /** Similar */
-            similar: {
-                [key: string]: unknown;
-            }[];
+            similar: components["schemas"]["SimilarPaper"][];
+        };
+        /** SimilarPaper */
+        SimilarPaper: {
+            paper: components["schemas"]["PaperBrief"];
+            /** Similarity */
+            similarity: number;
+        };
+        /** TagCount */
+        TagCount: {
+            /** Tag */
+            tag: string;
+            /** Count */
+            count: number;
         };
         /** TagIn */
         TagIn: {
@@ -1208,6 +1313,26 @@ export interface operations {
             };
         };
     };
+    read_contributions_api_v1_me_contributions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContributionsOut"];
+                };
+            };
+        };
+    };
     read_interests_api_v1_profile_interests_get: {
         parameters: {
             query?: never;
@@ -1422,8 +1547,13 @@ export interface operations {
                 field?: number | null;
                 /** @description tag name; repeat the parameter to require several */
                 tag?: string[] | null;
-                /** @description a tag, or a phrase of the title/abstract */
-                keyword?: string | null;
+                /** @description a tag, or a phrase of the title/abstract; repeat to require several */
+                keyword?: string[] | null;
+                /** @description every word must be part of the title */
+                title?: string | null;
+                /** @description part of an author name (OpenAlex) */
+                author?: string | null;
+                exclude_retracted?: boolean;
                 limit?: number;
                 offset?: number;
             };
@@ -1504,6 +1634,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SimilarOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    citation_links_api_v1_papers__paper_id__citations_get: {
+        parameters: {
+            query?: {
+                k?: number;
+            };
+            header?: never;
+            path: {
+                paper_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CitationsOut"];
                 };
             };
             /** @description Validation Error */

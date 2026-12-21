@@ -127,6 +127,7 @@ class Explainer:
         if library is None:
             library = self.train_matrix[user_id].indices
         library = np.asarray(library, dtype=np.int64)
+        library = library[library != item.paper_id]   # a saved paper is no evidence for itself
         explanation = Explanation(item.paper_id, item.mode, item.final_score, dict(item.components))
         rules = [
             self.rule_keywords(item.paper_id, library),
@@ -202,6 +203,10 @@ class Explainer:
         if len(linked) > 1:
             sentence += f" and {len(linked) - 1} more of your papers"
         return RuleHit("citation", sentence, {"library_paper_ids": linked})
+
+    def cited_with(self, paper_id: int) -> list[int]:
+        """Papers linked to this one by a citation, in either direction (the dataset has no direction)."""
+        return sorted(self.citation_neighbors.get(paper_id, set()))
 
     def rule_discovery(self, item: RecItem, library: np.ndarray) -> RuleHit | None:
         """Fires for discovery picks: a sibling topic of one of the user's top topics."""

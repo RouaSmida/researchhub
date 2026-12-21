@@ -27,6 +27,7 @@
   --border: #e4ddd0;
   --input: #cfc6b5;
   --ring: #0f5e5a;
+  --highlight: #f6dd9b; /* the marker pen: explanation keywords found in a text */
 
   /* Contribution bar: one fixed colour per strategy, checked for colour-blind separation. */
   --score-tfidf: #1b7f79;
@@ -54,6 +55,7 @@
   --border: #35322c;
   --input: #4a463e;
   --ring: #6cc2b8;
+  --highlight: #5c4a1c;
 
   --score-tfidf: #2f9e95;
   --score-specter2: #d09a35;
@@ -89,6 +91,7 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-highlight: var(--highlight);
 }
 
 @layer base {

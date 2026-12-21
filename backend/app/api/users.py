@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException, status
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 
 from backend.app.api.deps import DbSession, Engine, get_paper_or_404, paper_briefs
-from backend.app.api.schemas import InterestOut, InterestsIn, LibraryEntry, LibraryOut, UserOut, UserPatch, WeightIn
+from backend.app.api.schemas import (
+    ContributionsOut, InterestOut, InterestsIn, LibraryEntry, LibraryOut, UserOut, UserPatch, WeightIn,
+)
 from backend.app.core.security import CurrentUser
-from backend.app.db.models import InteractionPortal, TaxonomyNode, UserInterest
+from backend.app.db.models import ExplanationRating, Feedback, InteractionPortal, TaxonomyNode, UserInterest, UserTag
 from backend.app.services.library import library_ids, user_context
 
 router = APIRouter(tags=["profile"])
@@ -44,6 +46,20 @@ def interest_profile(user: CurrentUser, db: DbSession, engine: Engine):
         cluster["representative_papers"] = [{"id": p, "title": briefs[p].title}
                                             for p in cluster.pop("representative_paper_ids")]
     return {"user_id": user.id} | profile | {"interests": read_interests(user, db)}
+
+
+@router.get("/me/contributions", response_model=ContributionsOut)
+def read_contributions(user: CurrentUser, db: DbSession):
+    """How much this user added to the living dataset (never mixed with the frozen CiteULike-a data)."""
+    def distinct_papers(model, *conditions) -> int:
+        return db.scalar(select(func.count(func.distinct(model.paper_id))).where(model.user_id == user.id, *conditions)) or 0
+
+    return ContributionsOut(
+        saves=distinct_papers(InteractionPortal, InteractionPortal.action == "save"),
+        votes=distinct_papers(Feedback),
+        tags=db.scalar(select(func.count()).select_from(UserTag).where(UserTag.user_id == user.id)) or 0,
+        ratings=distinct_papers(ExplanationRating),
+    )
 
 
 @router.get("/profile/interests", response_model=list[InterestOut])
@@ -96,7 +112,12 @@ def read_library(user: CurrentUser, db: DbSession, engine: Engine):
     """Train papers (dataset users) + portal saves - portal removals."""
     library, train = library_ids(db, user)
     briefs = paper_briefs(db, engine, library)
-    entries = [LibraryEntry(paper=briefs[p], source="dataset" if p in train else "portal") for p in library]
+    saved_at = dict(db.execute(
+        select(InteractionPortal.paper_id, func.max(InteractionPortal.created_at))
+        .where(InteractionPortal.user_id == user.id, InteractionPortal.action == "save")
+        .group_by(InteractionPortal.paper_id)).all())
+    entries = [LibraryEntry(paper=briefs[p], source="dataset" if p in train else "portal", saved_at=saved_at.get(p))
+               for p in library]
     return LibraryOut(size=len(entries), papers=entries)
 
 

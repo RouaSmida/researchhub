@@ -11,7 +11,7 @@ from sqlalchemy import func, select
 from backend.app.api.deps import DbSession, Engine
 from backend.app.api.schemas import MetadataStatus, TaxonomyOut
 from backend.app.core.security import CurrentUser
-from backend.app.db.models import Paper, TaxonomyNode
+from backend.app.db.models import Paper, PaperAuthor, TaxonomyNode
 from engine.reranker import ZeroTrendProvider
 
 router = APIRouter(tags=["taxonomy"])
@@ -50,6 +50,7 @@ def metadata_status(user: CurrentUser, db: DbSession, engine: Engine):
     doc_types = db.scalars(select(Paper.doc_type).where(Paper.doc_type.is_not(None))
                            .group_by(Paper.doc_type).order_by(func.count().desc())).all()
     return MetadataStatus(
+        authors=db.scalar(select(PaperAuthor.paper_id).limit(1)) is not None,
         years=year_min is not None and "publication_year" in columns, year_min=year_min, year_max=year_max,
         doc_types=list(doc_types) if "doc_type" in columns else [],
         retractions="is_retracted" in columns,

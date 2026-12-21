@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { LogOut, Search, UserRound } from 'lucide-react'
 import { cn } from 'cn'
-import { Link, NavLink, Outlet, useNavigate, useSearchParams } from 'react-router'
+import { Link, NavLink, Outlet, useLocation, useNavigate, useNavigationType, useSearchParams } from 'react-router'
 import { useMe } from '@/api/queries'
 import { endSession } from '@/api/session'
 import { CommandPalette } from '@/components/layout/CommandPalette'
@@ -75,6 +75,13 @@ export function AppShell() {
     return next
   }, { preventScrollReset: true })
 
+  // A new page starts at the top; "back" keeps the place the browser restores.
+  const { pathname } = useLocation()
+  const navigationType = useNavigationType()
+  useEffect(() => {
+    if (navigationType !== 'POP') window.scrollTo(0, 0)
+  }, [pathname, navigationType])
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
@@ -105,7 +112,7 @@ export function AppShell() {
           <Outlet context={{ openPaper: showPaper }} />
         </main>
       </div>
-      <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} onOpenPaper={showPaper} />
+      <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
       <PaperPanel paperId={paperId} onClose={() => showPaper(null)} />
     </div>
   )

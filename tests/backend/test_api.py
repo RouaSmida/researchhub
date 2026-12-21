@@ -157,7 +157,7 @@ def test_paper_cards_carry_tags_and_authors(client, new_user):
 def test_metadata_status_is_off_before_enrichment(client, new_user):
     headers, _, _ = new_user
     status = client.get(f"{API}/metadata/status", headers=headers).json()
-    assert status == {"years": False, "year_min": None, "year_max": None, "doc_types": [],
+    assert status == {"authors": False, "years": False, "year_min": None, "year_max": None, "doc_types": [],
                       "retractions": False, "trends": False}
 
 
@@ -258,3 +258,79 @@ def test_default_rate_limit_60_per_minute(client, new_user):
 
 def test_response_time_header(client):
     assert client.get(f"{API}/health").headers["X-Response-Time"].endswith("ms")
+
+
+# ------------------------------------------------- stage 9: paper page, search, contributions
+def test_search_filters_combine(client, new_user):
+    headers, _, _ = new_user
+    def search(**params):
+        response = client.get(f"{API}/papers/search", headers=headers, params=params | {"limit": 100})
+        assert response.status_code == 200, response.text
+        return response.json()
+
+    by_title = search(title="Filtering collaborative")          # any order, any case
+    assert by_title["total"] > 0
+    assert all("collaborative" in p["title"].lower() and "filtering" in p["title"].lower() for p in by_title["results"])
+    assert search(title="100%_")["total"] == 0                  # % and _ are plain characters
+    one, both = search(keyword="recommender"), search(keyword=["recommender", "trust"])
+    assert 0 < both["total"] < one["total"]
+    node = client.get(f"{API}/taxonomy", headers=headers).json()["fields"][0]["children"][0]
+    in_topic = search(field=node["node_id"])
+    assert in_topic["total"] == node["n_papers"] and {p["topic"]["id"] for p in in_topic["results"]} == {node["topic_id"]}
+    everything = search()["total"]
+    assert search(exclude_retracted=True)["total"] == everything   # unknown retraction status is kept
+    assert search(author="anyone")["total"] == 0                   # no authors before the enrichment
+    assert client.get(f"{API}/papers/search?keyword=%20", headers=headers).status_code == 422
+
+
+def test_explanation_evidence_names_library_papers(client, demo_headers):
+    headers = demo_headers(503)
+    library = {e["paper"]["id"]: e["paper"]["title"] for e in client.get(f"{API}/library", headers=headers).json()["papers"]}
+    rules = {r["rule_id"]: r for r in client.get(f"{API}/explanations/6648", headers=headers).json()["rules"]}
+    close = rules["similar_paper"]["evidence_papers"]
+    assert len(close) == 1 and library[close[0]["id"]] == close[0]["title"]
+    # A paper of the library is explained by the OTHER papers, never by itself.
+    saved = next(iter(library))
+    body = client.get(f"{API}/explanations/{saved}", headers=headers).json()
+    assert body["in_library"] and not body["in_candidates"]
+    assert all(p["id"] != saved for rule in body["rules"] for p in rule["evidence_papers"])
+
+
+def test_explanation_agrees_with_the_list_it_came_from(client, demo_headers, new_user):
+    """Feed card and paper page show the same reasons and the same bar, in every mode."""
+    headers = demo_headers(503)
+    new_headers, _, _ = new_user
+    client.patch(f"{API}/me", headers=new_headers, json={"research_statement": "protein folding simulations"})
+    cases = [(headers, "hybrid", "interest"), (headers, "als", "diversity"), (headers, "hybrid", "discovery"),
+             (new_headers, "hybrid", "cold_start")]
+    for case_headers, strategy, mode in cases:
+        query = f"strategy={strategy}&mode={mode}"
+        for item in client.get(f"{API}/recommendations?{query}&k=3", headers=case_headers).json()["items"]:
+            page = client.get(f"{API}/explanations/{item['paper']['id']}?{query}", headers=case_headers).json()
+            assert page["mode"] == mode and page["in_candidates"]
+            assert [r["sentence"] for r in page["rules"]] == [r["sentence"] for r in item["explanations"]]
+            assert page["components"] == item["components"]
+
+
+def test_citation_links_are_symmetric(client, new_user):
+    headers, _, _ = new_user
+    links = client.get(f"{API}/papers/0/citations?k=50", headers=headers).json()
+    assert links["total"] >= len(links["papers"]) > 0
+    other = links["papers"][0]["id"]
+    back = client.get(f"{API}/papers/{other}/citations?k=50", headers=headers).json()
+    assert back["total"] > 50 or 0 in {p["id"] for p in back["papers"]}
+
+
+def test_contributions_count_each_paper_once(client, new_user):
+    headers, _, _ = new_user
+    assert client.get(f"{API}/me/contributions", headers=headers).json() == {"saves": 0, "votes": 0, "tags": 0, "ratings": 0}
+    client.post(f"{API}/library/42", headers=headers)
+    for vote in (1, -1):
+        client.post(f"{API}/feedback", headers=headers, json={"paper_id": 42, "vote": vote})
+    client.post(f"{API}/tags", headers=headers, json={"paper_id": 42, "tag": "one"})
+    for helpful in (True, False):
+        client.post(f"{API}/explanations/42/rating", headers=headers, json={"helpful": helpful})
+    assert client.get(f"{API}/me/contributions", headers=headers).json() == {"saves": 1, "votes": 1, "tags": 1, "ratings": 1}
+    assert client.get(f"{API}/papers/42", headers=headers).json()["my_vote"] == -1
+    assert client.get(f"{API}/explanations/42", headers=headers).json()["my_rating"] is False
+    assert client.get(f"{API}/library", headers=headers).json()["papers"][0]["saved_at"]

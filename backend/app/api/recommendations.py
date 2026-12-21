@@ -4,14 +4,16 @@ from __future__ import annotations
 
 from typing import Annotated
 
+import numpy as np
 from fastapi import APIRouter, HTTPException, Query, status
+from sqlalchemy import select
 
 from backend.app.api.deps import DbSession, Engine, get_paper_or_404, paper_briefs
 from backend.app.api.schemas import (
-    ExplanationOut, Mode, RecommendationOut, RecommendationsOut, RuleOut, Strategy,
+    EvidencePaper, ExplainedRuleOut, ExplanationOut, Mode, RecommendationOut, RecommendationsOut, RuleOut, Strategy,
 )
 from backend.app.core.security import CurrentUser
-from backend.app.db.models import User
+from backend.app.db.models import ExplanationRating, Paper, User
 from backend.app.services.library import user_context
 from engine.reranker import Filters
 
@@ -56,10 +58,16 @@ def recommendations(
                               excluded_downvoted=len(context.excluded), items=results)
 
 
+def evidence_paper_ids(evidence: dict) -> list[int]:
+    """The library papers named in a rule's evidence (similar_paper has one, citation can have several)."""
+    single = evidence.get("library_paper_id")
+    return list(evidence.get("library_paper_ids", [])) if single is None else [single]
+
+
 @router.get("/explanations/{paper_id}", response_model=ExplanationOut)
 def explanation(paper_id: int, user: CurrentUser, db: DbSession, engine: Engine,
                 strategy: Strategy = "hybrid", mode: Mode = "interest"):
-    """Full evidence for one paper: every rule with its data, and the contribution bar."""
+    """Full evidence for one paper: every rule with its data and library papers, and the contribution bar."""
     get_paper_or_404(db, paper_id)
     if paper_id >= engine.n_papers:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="no engine vectors for this paper yet")
@@ -67,11 +75,19 @@ def explanation(paper_id: int, user: CurrentUser, db: DbSession, engine: Engine,
     result, in_candidates = engine.explain_paper(context, paper_id, strategy, mode)
     total = sum(result.components.values())
     shares = {key: round(value / total, 4) if total > 0 else 0.0 for key, value in result.components.items()}
+    evidence_ids = [evidence_paper_ids(rule.evidence) for rule in result.rules]
+    titles = dict(db.execute(select(Paper.id, Paper.title).where(Paper.id.in_({p for ids in evidence_ids for p in ids}))).all())
+    my_rating = db.scalar(select(ExplanationRating.helpful)
+                          .where(ExplanationRating.user_id == user.id, ExplanationRating.paper_id == paper_id)
+                          .order_by(ExplanationRating.created_at.desc(), ExplanationRating.id.desc()).limit(1))
     return ExplanationOut(
         paper=paper_briefs(db, engine, [paper_id])[paper_id], strategy=strategy, mode=result.mode,
         final_score=round(result.final_score, 4), components={k: round(v, 4) for k, v in result.components.items()},
         contribution_share=shares, in_candidates=in_candidates,
-        rules=[RuleOut(rule_id=r.rule_id, sentence=r.sentence, evidence=r.evidence) for r in result.rules],
+        in_library=bool(np.isin(paper_id, context.library)), my_rating=my_rating,
+        rules=[ExplainedRuleOut(rule_id=rule.rule_id, sentence=rule.sentence, evidence=rule.evidence,
+                                evidence_papers=[EvidencePaper(id=p, title=titles[p]) for p in ids])
+               for rule, ids in zip(result.rules, evidence_ids)],
     )
 
 

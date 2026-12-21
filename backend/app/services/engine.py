@@ -39,11 +39,13 @@ from engine.hybrid import COMPONENT_KEYS, CandidateTable, HybridRecommender
 from engine.profile import bubble_meter, bubble_scores, interest_clusters, top_keywords, topic_distribution
 from engine.reranker import (
     BOOST_KEY, MODES, ColdStartProfile, Filters, RecItem, Reranker, TextScorer, TopicPreferences,
+    user_topic_profile,
 )
 from engine.topics import NO_TOPIC, load_topic_assignment
 
 logger = logging.getLogger("researchhub.engine")
 
+COLD_START_EXPLAIN_DEPTH = 200   # a new user's paper is "a candidate" when it is in their first 200
 STRATEGIES = ("hybrid", "tfidf", "specter2", "itemknn", "als")
 STRATEGY_LABELS = {"tfidf": "TF-IDF", "specter2": "SPECTER2", "itemknn": "ItemKNN", "als": "ALS", "hybrid": "Hybrid"}
 
@@ -159,6 +161,11 @@ class EngineService:
         row = self.text_scorer.vectorizer.transform([statement]).tocsr()
         return [int(i) for i in row.indices[np.argsort(-row.data, kind="stable")]]
 
+    def cold_start_profile(self, user: UserContext) -> ColdStartProfile:
+        """Chosen topics + research sentence. A sentence without any known word would score every paper 0: ignore it."""
+        usable_text = user.research_statement if self.statement_terms(user.research_statement) else ""
+        return ColdStartProfile(topic_ids=user.interest_topic_ids, text=usable_text)
+
     def topic_info(self, topic_id: int) -> dict | None:
         if topic_id == NO_TOPIC:
             return None
@@ -178,10 +185,7 @@ class EngineService:
         reranker = self.rerankers[strategy]
         mask = self.candidate_mask(user)
         if len(user.library) == 0 or mode == "cold_start":
-            # A sentence without any known word would score every paper 0: ignore it then.
-            usable_text = user.research_statement if self.statement_terms(user.research_statement) else ""
-            profile = ColdStartProfile(topic_ids=user.interest_topic_ids, text=usable_text)
-            return reranker.recommend(profile, k, "cold_start", filters=filters, candidate_mask=mask,
+            return reranker.recommend(self.cold_start_profile(user), k, "cold_start", filters=filters, candidate_mask=mask,
                                       preferences=user.preferences), "cold_start"
         target = user.engine_user
         items = reranker.recommend(target, k, mode, explore_lambda=explore_lambda, trend_beta=trend_beta,
@@ -203,19 +207,31 @@ class EngineService:
         a paper outside it has all components 0 (none of the generators ranked it in its top-200).
         """
         reranker = self.rerankers[strategy]
+        topic_id = int(self.topics.paper_topic[paper_id])
+        mask = self.candidate_mask(user)
+        if len(user.library) == 0:
+            ranked = reranker.recommend(self.cold_start_profile(user), COLD_START_EXPLAIN_DEPTH, "cold_start",
+                                        candidate_mask=mask, preferences=user.preferences)
+            found = next((item for item in ranked if item.paper_id == paper_id), None)
+            no_score = RecItem(paper_id, 0.0, {key: 0.0 for key in COMPONENT_KEYS}, topic_id, "cold_start")
+            return self.explain(user, found or no_score), found is not None
+
         in_candidates = False
         components = {key: 0.0 for key in COMPONENT_KEYS}
-        if len(user.library):
-            mask = self.candidate_mask(user) & user.preferences.keep_mask(self.topics.paper_topic)
-            table = reranker.candidates(user.engine_user, mask, self._library_argument(user), user.preferences)
-            row = np.flatnonzero(table.paper_ids == paper_id)
-            if len(row):
-                in_candidates = True
-                components = {key: float(v) for key, v in zip(COMPONENT_KEYS, table.components(reranker.hybrid.weights)[row[0]])}
-                if user.preferences.boosts:
-                    components[BOOST_KEY] = float(user.preferences.bonus(self.topics.paper_topic[[paper_id]])[0])
-        item = RecItem(paper_id, sum(components.values()), components, int(self.topics.paper_topic[paper_id]),
-                       "cold_start" if len(user.library) == 0 else mode)
+        mask &= user.preferences.keep_mask(self.topics.paper_topic)
+        table = reranker.candidates(user.engine_user, mask, self._library_argument(user), user.preferences)
+        row = np.flatnonzero(table.paper_ids == paper_id)
+        if len(row):
+            in_candidates = True
+            components = {key: float(v) for key, v in zip(COMPONENT_KEYS, table.components(reranker.hybrid.weights)[row[0]])}
+            if user.preferences.boosts:
+                components[BOOST_KEY] = float(user.preferences.bonus(self.topics.paper_topic[[paper_id]])[0])
+        reason = ""
+        if mode == "discovery" and in_candidates:   # same test as the re-ranker, so the feed and this page agree
+            top_topics, _ = user_topic_profile(user.library, self.topics)
+            reason = "fill" if topic_id in top_topics else "discovery"
+        item = RecItem(paper_id, sum(components.values()), components, topic_id,
+                       "interest" if mode == "cold_start" else mode, reason)
         return self.explain(user, item), in_candidates
 
     def compare(self, user: UserContext, k: int = 10) -> dict:
@@ -247,6 +263,10 @@ class EngineService:
         """Nearest papers by SPECTER2 cosine (FAISS inner-product index on unit vectors)."""
         scores, ids = self.faiss_index.search(self.embeddings[paper_id: paper_id + 1], k + 1)
         return [(int(i), float(s)) for i, s in zip(ids[0], scores[0]) if i != paper_id][:k]
+
+    def cited_with(self, paper_id: int) -> list[int]:
+        """Citation-linked papers, the most saved first."""
+        return sorted(self.explainer.cited_with(paper_id), key=lambda p: (-self.popularity[p], p))
 
     def offline_metrics(self) -> dict:
         return json.loads((REPORTS_DIR / "metrics_val.json").read_text())

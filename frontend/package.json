@@ -11,7 +11,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "gen:api": "openapi-typescript http://localhost:8001/openapi.json -o src/api/schema.d.ts",
-    "screenshots": "node e2e/screenshots.mjs"
+    "screenshots": "node e2e/screenshots.mjs",
+    "screenshots:stage9": "node e2e/stage9.mjs"
   },
   "dependencies": {
     "@fontsource/fraunces": "^5.3.2",

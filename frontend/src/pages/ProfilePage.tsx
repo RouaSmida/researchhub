@@ -1,19 +1,73 @@
 import type { FormEvent } from 'react'
-import { ArrowUp, VolumeX } from 'lucide-react'
-import { cn } from 'cn'
+import { ArrowRight, LogOut, UserRound } from 'lucide-react'
 import { Link } from 'react-router'
-import { useInterestProfile, useInterests, useMe, useSetInterest, useTaxonomy, useUpdateMe } from '@/api/queries'
-import type { User } from '@/api/types'
+import { useInterestProfile, useMe, useUpdateMe } from '@/api/queries'
+import { endSession } from '@/api/session'
+import type { InterestProfile, User } from '@/api/types'
 import { PageHeader } from '@/components/PageHeader'
+import { BubbleGauge } from '@/components/profile/BubbleGauge'
+import { InterestEditor } from '@/components/profile/InterestEditor'
 import { RowsSkeleton, TilesSkeleton } from '@/components/Skeletons'
 import { EmptyState, ErrorState } from '@/components/States'
-import { StatTile } from '@/components/StatTile'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
-const BOOST = 2
-const MUTE = -1
+/** The stronger the keyword in the library, the larger and darker its chip. */
+function Keywords({ keywords }: { keywords: InterestProfile['keywords'] }) {
+  const strongest = Math.max(...keywords.map((keyword) => keyword.weight), 0)
+  return (
+    <ul className="flex flex-wrap items-center gap-2">
+      {keywords.map(({ keyword, weight, n_papers }) => {
+        const strength = strongest ? weight / strongest : 0
+        return (
+          <li key={keyword}>
+            <Link to={`/search?${new URLSearchParams({ keyword })}`} title={`In ${n_papers} of your papers. Search it.`}
+              className="inline-block rounded-md border px-2.5 py-1 hover:border-primary"
+              style={{ fontSize: `${0.8 + 0.45 * strength}rem`, background: `color-mix(in srgb, var(--accent) ${Math.round(100 * strength)}%, var(--card))` }}>
+              {keyword}
+            </Link>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+function TopicBars({ topics }: { topics: InterestProfile['topics'] }) {
+  const largest = Math.max(...topics.map((topic) => topic.share), 0)
+  return (
+    <ul className="space-y-3">
+      {topics.map((topic) => (
+        <li key={topic.topic_id} title={topic.parent_name}>
+          <div className="mb-1 flex justify-between gap-4 text-sm">
+            <span className="truncate">{topic.name}</span>
+            <span className="shrink-0 text-muted-foreground tabular-nums">{topic.n_papers} · {Math.round(topic.share * 100)}%</span>
+          </div>
+          <div className="h-2 rounded-r-sm bg-muted"><div className="h-full rounded-r-sm bg-primary" style={{ width: `${(topic.share / largest) * 100}%` }} /></div>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function Clusters({ clusters }: { clusters: InterestProfile['clusters'] }) {
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      {clusters.map((cluster, index) => (
+        <article key={index} className="rounded-lg border bg-card p-4 sm:p-6">
+          <h3 className="text-lg">{cluster.keywords.join(', ')}</h3>
+          <p className="text-sm text-muted-foreground">{cluster.size} {cluster.size === 1 ? 'paper' : 'papers'}, {Math.round(cluster.share * 100)}% of your library</p>
+          <ul className="mt-3 space-y-2 text-sm">
+            {cluster.representative_papers.map((paper) => (
+              <li key={paper.id}><Link to={`/papers/${paper.id}`} className="text-primary underline-offset-4 hover:underline">{paper.title}</Link></li>
+            ))}
+          </ul>
+        </article>
+      ))}
+    </div>
+  )
+}
 
 function AccountForm({ me }: { me: User }) {
   const update = useUpdateMe()
@@ -24,7 +78,10 @@ function AccountForm({ me }: { me: User }) {
     update.mutate({ name: text('name'), institution: text('institution'), research_statement: text('research_statement') })
   }
   return (
-    <form onSubmit={submit} className="grid gap-4 rounded-lg border bg-card p-4 sm:grid-cols-2 sm:p-6">
+    <form onSubmit={submit} className="grid gap-5 rounded-lg border bg-card p-4 sm:grid-cols-2 sm:p-6">
+      <p className="text-sm text-muted-foreground sm:col-span-2">
+        Signed in as <span className="font-medium text-foreground">{me.email}</span>, since {new Date(me.created_at).toLocaleDateString('en-GB', { dateStyle: 'long' })}
+      </p>
       <div className="space-y-2"><Label htmlFor="name">Name</Label><Input id="name" name="name" defaultValue={me.name ?? ''} maxLength={200} autoComplete="name" /></div>
       <div className="space-y-2"><Label htmlFor="institution">Institution</Label><Input id="institution" name="institution" defaultValue={me.institution ?? ''} maxLength={200} autoComplete="organization" /></div>
       <div className="space-y-2 sm:col-span-2">
@@ -32,88 +89,60 @@ function AccountForm({ me }: { me: User }) {
         <Input id="research_statement" name="research_statement" defaultValue={me.research_statement ?? ''} maxLength={500} aria-describedby="statement-hint" />
         <p id="statement-hint" className="text-xs text-muted-foreground">Used while your library is empty.</p>
       </div>
-      <div><Button type="submit" disabled={update.isPending}>{update.isPending ? 'Saving…' : 'Save profile'}</Button></div>
+      <div className="flex gap-2 sm:col-span-2">
+        <Button type="submit" disabled={update.isPending}>{update.isPending ? 'Saving…' : 'Save account'}</Button>
+        <Button type="button" variant="outline" onClick={endSession}><LogOut aria-hidden /> Log out</Button>
+      </div>
     </form>
   )
 }
 
-/** Topics found in the library plus the ones the user boosted or muted, with both switches. */
-function TopicPreferences({ topics }: { topics: { topic_id: number; name: string; share: number }[] }) {
-  const { data: taxonomy } = useTaxonomy()
-  const { data: interests } = useInterests()
-  const setInterest = useSetInterest()
-  if (!taxonomy || !interests) return <RowsSkeleton count={4} />
-
-  const nodeOfTopic = new Map(taxonomy.fields.flatMap((field) => field.children.map((topic) => [topic.topic_id, topic.node_id])))
-  const rows = topics.map((topic) => ({ nodeId: nodeOfTopic.get(topic.topic_id), name: topic.name, share: topic.share }))
-  const listed = new Set(rows.map((row) => row.nodeId))
-  rows.push(...interests.filter((i) => !listed.has(i.node_id)).map((i) => ({ nodeId: i.node_id, name: i.name, share: 0 })))
-  const weightOf = (nodeId: number) => interests.find((i) => i.node_id === nodeId)?.weight ?? 0
-
-  if (rows.length === 0) return <p className="text-sm text-muted-foreground">No topics yet.</p>
-  return (
-    <ul className="divide-y rounded-lg border bg-card">
-      {rows.map(({ nodeId, name, share }) => {
-        if (nodeId === undefined) return null
-        const weight = weightOf(nodeId)
-        return (
-          <li key={nodeId} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-6">
-            <span className={cn('min-w-48 flex-1 text-sm', weight < 0 && 'text-muted-foreground line-through')}>{name}</span>
-            <span className="flex w-40 items-center gap-2" title="Share of your library">
-              <span className="h-1.5 flex-1 rounded-full bg-muted"><span className="block h-full rounded-full bg-primary" style={{ width: `${share * 100}%` }} /></span>
-              <span className="w-9 text-right text-xs text-muted-foreground tabular-nums">{Math.round(share * 100)}%</span>
-            </span>
-            <span className="flex gap-1">
-              <Button size="sm" variant={weight > 0 ? 'default' : 'ghost'} aria-pressed={weight > 0} disabled={setInterest.isPending}
-                onClick={() => setInterest.mutate({ nodeId, weight: weight > 0 ? null : BOOST })}><ArrowUp aria-hidden /> Boost</Button>
-              <Button size="sm" variant={weight < 0 ? 'default' : 'ghost'} aria-pressed={weight < 0} disabled={setInterest.isPending}
-                onClick={() => setInterest.mutate({ nodeId, weight: weight < 0 ? null : MUTE })}><VolumeX aria-hidden /> Mute</Button>
-            </span>
-          </li>
-        )
-      })}
-    </ul>
-  )
-}
-
-/** What the system believes about the user, and the switches to correct it. */
+/** What the system believes about the user, the evidence for it, and the switches to correct it. */
 export function ProfilePage() {
   const me = useMe()
-  const profile = useInterestProfile()
-  const bubble = profile.data?.bubble
+  const { data: profile, isError, error, refetch } = useInterestProfile()
   return (
     <>
       <PageHeader title="Your profile">What ResearchHub believes you work on. Correct it here, and your feed follows.</PageHeader>
-      <div className="space-y-12">
-        {profile.isError ? <ErrorState title="Your interest profile could not be loaded" error={profile.error} onRetry={() => void profile.refetch()} />
-          : !profile.data || !bubble ? <TilesSkeleton />
-            : profile.data.library_size === 0 ? (
-              <EmptyState icon={ArrowUp} title="Your profile is still empty" action={<Button asChild><Link to="/onboarding">Tell us what you work on</Link></Button>}>
-                Topics, keywords and your Bubble Meter appear once you have saved papers.
+      <div className="space-y-14">
+        {isError ? <ErrorState title="Your interest profile could not be loaded" error={error} onRetry={() => void refetch()} />
+          : !profile ? <TilesSkeleton />
+            : profile.library_size === 0 ? (
+              <EmptyState icon={UserRound} title="Your profile is still empty" action={<Button asChild><Link to="/onboarding">Tell us what you work on</Link></Button>}>
+                Keywords, interests and your Bubble Meter appear once you have saved papers.
               </EmptyState>
             ) : (
-              <>
-                <section aria-label="Summary" className="grid gap-4 sm:grid-cols-3">
-                  <StatTile label="Papers in your library" value={profile.data.library_size.toLocaleString('en')} />
-                  <StatTile label="Research areas you read" value={`${bubble.groups_covered} of ${bubble.groups_total}`} />
-                  <StatTile label="Bubble Meter" value={bubble.bubble_score === null ? '–' : `${Math.round(bubble.bubble_score * 100)}%`}
-                    detail="0% = spread evenly over all areas, 100% = one area only" />
-                </section>
-                <section>
-                  <h2 className="mb-4 text-2xl">Words that describe your library</h2>
-                  <p className="flex flex-wrap gap-x-4 gap-y-2">
-                    {profile.data.keywords.map(({ keyword, n_papers }) => (
-                      <span key={keyword}>{keyword} <span className="text-xs text-muted-foreground tabular-nums">{n_papers}</span></span>
-                    ))}
-                  </p>
-                </section>
-              </>
+              <div className="grid items-start gap-6 lg:grid-cols-[1fr_22rem]">
+                <div className="space-y-6">
+                  <section className="rounded-lg border bg-card p-4 sm:p-6">
+                    <h2 className="mb-4 text-2xl">Keywords of your {profile.library_size.toLocaleString('en')} papers</h2>
+                    <Keywords keywords={profile.keywords} />
+                  </section>
+                  <section className="rounded-lg border bg-card p-4 sm:p-6">
+                    <h2 className="mb-4 text-2xl">Topics you read</h2>
+                    <TopicBars topics={profile.topics} />
+                  </section>
+                </div>
+                <BubbleGauge bubble={profile.bubble} />
+              </div>
             )}
-        {profile.data && (
+        {profile && (
           <section>
-            <h2 className="mb-1 text-2xl">Your topics</h2>
-            <p className="mb-4 text-muted-foreground">Boost a topic to see more of it. Mute it to hide it from every list.</p>
-            <TopicPreferences topics={profile.data.topics} />
+            <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <h2 className="text-2xl">Tune your interests</h2>
+                <p className="mt-1 text-muted-foreground">Boost a topic to see more of it. Mute it to hide it from every list.</p>
+              </div>
+              <Button asChild variant="link" className="px-0"><Link to="/feed">See the effect on your feed <ArrowRight aria-hidden /></Link></Button>
+            </div>
+            <InterestEditor libraryTopics={profile.topics} />
+          </section>
+        )}
+        {profile && profile.clusters.length > 0 && (
+          <section>
+            <h2 className="text-2xl">Your interest groups</h2>
+            <p className="mt-1 mb-4 text-muted-foreground">SPECTER2 groups your papers by meaning, and searches around each group.</p>
+            <Clusters clusters={profile.clusters} />
           </section>
         )}
         <section>

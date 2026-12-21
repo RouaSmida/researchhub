@@ -63,6 +63,24 @@ export function ContributionBar({ components }: ContributionBarProps) {
   )
 }
 
+/** Legend and numbers in one: each method, what it measures, and its share of the score. */
+export function ContributionBreakdown({ components }: ContributionBarProps) {
+  const parts = visibleParts(components)
+  const total = parts.reduce((sum, part) => sum + part.value, 0)
+  return (
+    <ul className="space-y-1.5 text-sm" aria-label="Parts of the match score">
+      {parts.map((part) => (
+        <li key={part.key} className="flex items-center gap-2">
+          <span className={cn('size-2.5 shrink-0 rounded-[2px]', part.className)} style={{ background: part.color }} />
+          <span>{part.label}</span>
+          <span className="text-muted-foreground">{part.meaning}</span>
+          <span className="ml-auto font-medium tabular-nums">{Math.round((part.value / total) * 100)}%</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 /** The colour key, shown once above the list. Only the parts that occur in the list. */
 export function ContributionLegend({ items }: { items: Record<string, number>[] }) {
   const present = SCORE_PARTS.filter((part) => items.some((components) => (components[part.key] ?? 0) > 0))

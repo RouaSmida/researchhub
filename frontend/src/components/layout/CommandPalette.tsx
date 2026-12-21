@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { FileText } from 'lucide-react'
+import { FileText, Search } from 'lucide-react'
 import { useNavigate } from 'react-router'
 import { usePaperSearch } from '@/api/queries'
 import { PAGES } from '@/components/layout/navigation'
@@ -11,11 +11,10 @@ import { paperMetaText } from '@/lib/paper-meta'
 interface CommandPaletteProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  onOpenPaper: (paperId: number) => void
 }
 
 /** Ctrl+K: search the 16,980 papers (PostgreSQL full text) or jump to a page. */
-export function CommandPalette({ open, onOpenChange, onOpenPaper }: CommandPaletteProps) {
+export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
   const [text, setText] = useState('')
   const query = useDebouncedValue(text)
   const search = usePaperSearch(query)
@@ -48,10 +47,17 @@ export function CommandPalette({ open, onOpenChange, onOpenPaper }: CommandPalet
                 ))}
               </CommandGroup>
             )}
+            {wantsPapers && (
+              <CommandGroup heading="Search">
+                <CommandItem value="search-all" onSelect={() => close(() => void navigate(`/search?${new URLSearchParams({ q: text.trim() })}`))} className="py-2.5">
+                  <Search aria-hidden /> See all results for “{text.trim()}”
+                </CommandItem>
+              </CommandGroup>
+            )}
             {papers.length > 0 && (
               <CommandGroup heading={`Papers (${search.data?.total.toLocaleString('en')} found)`}>
                 {papers.map((paper) => (
-                  <CommandItem key={paper.id} value={`paper-${paper.id}`} onSelect={() => close(() => onOpenPaper(paper.id))} className="items-start py-2.5">
+                  <CommandItem key={paper.id} value={`paper-${paper.id}`} onSelect={() => close(() => void navigate(`/papers/${paper.id}`))} className="items-start py-2.5">
                     <FileText aria-hidden className="mt-0.5" />
                     <span className="min-w-0">
                       <span className="block">{paper.title}</span>

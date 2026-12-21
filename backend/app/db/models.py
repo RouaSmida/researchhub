@@ -50,6 +50,8 @@ class User(Base):
     role: Mapped[str] = mapped_column(String(20), nullable=False, server_default="researcher")
     name: Mapped[str | None] = mapped_column(String(200))
     institution: Mapped[str | None] = mapped_column(String(200))
+    # One sentence about the user's research (onboarding): the text part of the cold-start profile.
+    research_statement: Mapped[str | None] = mapped_column(String(500))
     # The CiteULike-a user index for the 5,551 demo accounts (NULL for portal sign-ups).
     dataset_user_id: Mapped[int | None] = mapped_column(Integer, unique=True)
     created_at: Mapped[datetime] = created_at_column()

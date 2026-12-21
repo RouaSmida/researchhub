@@ -115,12 +115,14 @@ class Explainer:
 
     # ------------------------------------------------------------------ public
     def explain(self, user_id: int, item: RecItem, library: np.ndarray | None = None,
-                interest_topic_ids: list[int] | None = None) -> Explanation:
+                interest_topic_ids: list[int] | None = None,
+                statement_terms: list[int] | None = None) -> Explanation:
         """Fire every rule for one recommended item.
 
         library: explicit library for portal users (default: the user's train papers). user_id is
         only used to leave the user out of the co-saver count; -1 for users outside the dataset.
         interest_topic_ids: the topics a user chose at onboarding (used by the cold-start rule).
+        statement_terms: TF-IDF columns of the user's research sentence (used by the cold-start rule).
         """
         if library is None:
             library = self.train_matrix[user_id].indices
@@ -133,6 +135,7 @@ class Explainer:
             self.rule_citation(item.paper_id, library),
             self.rule_discovery(item, library),
             self.rule_interest(item, interest_topic_ids or []),
+            self.rule_statement(item, statement_terms or []),
             self.rule_similar_researchers_topic(user_id, item, library),
             self.rule_same_author(item.paper_id, library),
             self.rule_trending(item),
@@ -227,6 +230,26 @@ class Explainer:
         else:
             sentence = f"Matches {topic}, a topic you chose"
         return RuleHit("interest", sentence, {"topic_id": item.topic_id, "reason": item.reason})
+
+    def rule_statement(self, item: RecItem, statement_terms: list[int]) -> RuleHit | None:
+        """Cold start: words of the user's own research sentence that the paper really contains.
+
+        Same rule id as rule_interest: both say "because of what you told us you work on".
+        """
+        if item.mode != "cold_start" or not statement_terms:
+            return None
+        weights = self.tfidf[item.paper_id, statement_terms].toarray().ravel()
+        shared: list[str] = []
+        for i in np.argsort(-weights, kind="stable"):
+            term = str(self.terms[statement_terms[i]])
+            already_said = set(" ".join(shared).split())
+            if weights[i] > 0 and not set(term.split()) <= already_said:   # "gene networks" covers "gene"
+                shared.append(term)
+        shared = shared[:MAX_KEYWORDS_SHOWN]
+        if not shared:
+            return None
+        return RuleHit("interest", f"Mentions {', '.join(shared)} from your research description",
+                       {"reason": "description", "keywords": shared})
 
     def nearest_users(self, user_id: int, library: np.ndarray) -> np.ndarray:
         """The N_NEAREST_USERS train users most similar to this library.

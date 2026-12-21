@@ -2,14 +2,15 @@
 
 from __future__ import annotations
 
+from collections import defaultdict
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, Request, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from backend.app.api.schemas import PaperBrief
-from backend.app.db.models import Paper
+from backend.app.db.models import Author, Paper, PaperAuthor, PaperTag, Tag, UserTag
 from backend.app.db.session import get_db
 from backend.app.services.engine import EngineService
 
@@ -26,19 +27,61 @@ def get_engine(request: Request) -> EngineService:
 Engine = Annotated[EngineService, Depends(get_engine)]
 
 
+N_TOP_TAGS = 3
+_dataset_tag_usage: dict[int, int] = {}   # {tag_id: number of papers}; the CiteULike-a tags are frozen
+
+
+def dataset_tag_usage(db: Session) -> dict[int, int]:
+    """How many papers carry each CiteULike-a tag, counted once per process."""
+    if not _dataset_tag_usage:
+        rows = db.execute(select(PaperTag.tag_id, func.count()).group_by(PaperTag.tag_id)).all()
+        _dataset_tag_usage.update({tag_id: count for tag_id, count in rows})
+    return _dataset_tag_usage
+
+
+def authors_of(db: Session, paper_ids: list[int]) -> dict[int, list[str]]:
+    """{paper_id: author names in author order}; empty until OpenAlex fills paper_authors."""
+    authors: dict[int, list[str]] = defaultdict(list)
+    rows = db.execute(select(PaperAuthor.paper_id, Author.name).join(Author, Author.id == PaperAuthor.author_id)
+                      .where(PaperAuthor.paper_id.in_(paper_ids))
+                      .order_by(PaperAuthor.paper_id, PaperAuthor.position, Author.id))
+    for paper_id, name in rows:
+        authors[paper_id].append(name)
+    return authors
+
+
+def top_tags_of(db: Session, paper_ids: list[int]) -> dict[int, list[str]]:
+    """{paper_id: up to 3 tags}: tags added in the portal first, then the most used dataset tags."""
+    tags: dict[int, list[str]] = defaultdict(list)
+    portal = db.execute(select(UserTag.paper_id, UserTag.tag).where(UserTag.paper_id.in_(paper_ids))
+                        .group_by(UserTag.paper_id, UserTag.tag).order_by(func.count().desc(), UserTag.tag))
+    for paper_id, name in portal:
+        tags[paper_id].append(name)
+    usage = dataset_tag_usage(db)
+    dataset = db.execute(select(PaperTag.paper_id, PaperTag.tag_id, Tag.name).join(Tag, Tag.id == PaperTag.tag_id)
+                         .where(PaperTag.paper_id.in_(paper_ids))).all()
+    for paper_id, _, name in sorted(dataset, key=lambda row: (-usage.get(row.tag_id, 0), row.name)):
+        if name not in tags[paper_id]:
+            tags[paper_id].append(name)
+    return {paper_id: names[:N_TOP_TAGS] for paper_id, names in tags.items()}
+
+
 def paper_briefs(db: Session, engine: EngineService | None, paper_ids: list[int]) -> dict[int, PaperBrief]:
-    """{paper_id: PaperBrief} for many papers in one query (metadata from the DB, topic from the engine)."""
+    """{paper_id: PaperBrief} for many papers in a fixed number of queries (topic from the engine)."""
     if not paper_ids:
         return {}
     rows = db.execute(select(Paper.id, Paper.title, Paper.year, Paper.venue, Paper.doc_type, Paper.is_retracted)
                       .where(Paper.id.in_(paper_ids))).all()
+    authors = authors_of(db, paper_ids)
+    tags = top_tags_of(db, paper_ids)
     briefs = {}
     for row in rows:
         topic = None
         if engine is not None and row.id < engine.n_papers:
             topic = engine.topic_info(int(engine.topics.paper_topic[row.id]))
         briefs[row.id] = PaperBrief(id=row.id, title=row.title, year=row.year, venue=row.venue,
-                                    doc_type=row.doc_type, is_retracted=row.is_retracted, topic=topic)
+                                    doc_type=row.doc_type, is_retracted=row.is_retracted, topic=topic,
+                                    authors=authors.get(row.id, []), top_tags=tags.get(row.id, []))
     return briefs
 
 

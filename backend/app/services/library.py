@@ -27,12 +27,10 @@ LATEST_PORTAL_ACTIONS = text("""
     ORDER BY paper_id, created_at DESC, id DESC
 """)
 
-DOWNVOTED = text("""
-    SELECT paper_id FROM (
-        SELECT DISTINCT ON (paper_id) paper_id, vote
-        FROM feedback WHERE user_id = :user_id
-        ORDER BY paper_id, created_at DESC, id DESC
-    ) latest WHERE vote = -1
+LATEST_VOTES = text("""
+    SELECT DISTINCT ON (paper_id) paper_id, vote
+    FROM feedback WHERE user_id = :user_id
+    ORDER BY paper_id, created_at DESC, id DESC
 """)
 
 
@@ -47,6 +45,11 @@ def train_papers(db: Session, user: User) -> set[int]:
 def portal_actions(db: Session, user: User) -> dict[int, str]:
     """{paper_id: latest of 'save' / 'remove'} for this user."""
     return {row.paper_id: row.action for row in db.execute(LATEST_PORTAL_ACTIONS, {"user_id": user.id})}
+
+
+def latest_votes(db: Session, user: User) -> dict[int, int]:
+    """{paper_id: latest vote, +1 or -1} for this user."""
+    return {row.paper_id: row.vote for row in db.execute(LATEST_VOTES, {"user_id": user.id})}
 
 
 def library_ids(db: Session, user: User, actions: dict[int, str] | None = None) -> tuple[list[int], set[int]]:
@@ -80,12 +83,14 @@ def topic_preferences(db: Session, user: User, engine: EngineService) -> TopicPr
 def user_context(db: Session, user: User, engine: EngineService) -> UserContext:
     actions = portal_actions(db, user)
     library, train = library_ids(db, user, actions)
-    excluded = [row.paper_id for row in db.execute(DOWNVOTED, {"user_id": user.id})]
+    votes = latest_votes(db, user)
     return UserContext(
         dataset_user_id=user.dataset_user_id,
         library=np.array(library, dtype=np.int64),
         library_is_train=user.dataset_user_id is not None and set(library) == train,
-        excluded=np.array(excluded, dtype=np.int64),
+        excluded=np.array(sorted(p for p, vote in votes.items() if vote == -1), dtype=np.int64),
+        votes=votes,
         removed=np.array(sorted(p for p, action in actions.items() if action == "remove"), dtype=np.int64),
         preferences=topic_preferences(db, user, engine),
+        research_statement=user.research_statement or "",
     )

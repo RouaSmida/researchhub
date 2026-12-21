@@ -1,4 +1,4 @@
-"""The living dataset: POST /feedback, POST /explanations/{paper_id}/rating, POST/GET /tags.
+"""The living dataset: POST/DELETE /feedback, POST /explanations/{paper_id}/rating, POST/GET /tags.
 
 Every row is timestamped and kept apart from the frozen CiteULike-a data. A thumbs down
 removes the paper from the user's next recommendations at once (services/library.py).
@@ -7,7 +7,7 @@ removes the paper from the user's next recommendations at once (services/library
 from __future__ import annotations
 
 from fastapi import APIRouter, status
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 
 from backend.app.api.deps import DbSession, get_paper_or_404
@@ -26,6 +26,14 @@ def give_feedback(body: FeedbackIn, user: CurrentUser, db: DbSession):
     db.add(row)
     db.commit()
     return CreatedOut(id=row.id, created_at=row.created_at)
+
+
+@router.delete("/feedback/{paper_id}")
+def withdraw_feedback(paper_id: int, user: CurrentUser, db: DbSession):
+    """Undo: forget the caller's own votes on this paper, as if they had never voted."""
+    deleted = db.execute(delete(Feedback).where(Feedback.user_id == user.id, Feedback.paper_id == paper_id)).rowcount
+    db.commit()
+    return {"paper_id": paper_id, "withdrawn": deleted}
 
 
 @router.post("/explanations/{paper_id}/rating", response_model=CreatedOut, status_code=status.HTTP_201_CREATED)

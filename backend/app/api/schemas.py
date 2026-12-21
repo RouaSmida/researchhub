@@ -51,6 +51,7 @@ class UserOut(BaseModel):
     role: str
     name: str | None
     institution: str | None
+    research_statement: str | None
     dataset_user_id: int | None
     created_at: datetime
 
@@ -58,6 +59,13 @@ class UserOut(BaseModel):
 class UserPatch(BaseModel):
     name: str | None = Field(default=None, max_length=200)
     institution: str | None = Field(default=None, max_length=200)
+    research_statement: str | None = Field(default=None, max_length=500,
+                                           description="one sentence about your research, used for cold start")
+
+    @field_validator("research_statement")
+    @classmethod
+    def blank_is_none(cls, value: str | None) -> str | None:
+        return (" ".join(value.split()) or None) if value else None
 
 
 class InterestIn(BaseModel):
@@ -104,6 +112,8 @@ class PaperBrief(BaseModel):
     doc_type: str | None = None
     is_retracted: bool | None = None
     topic: TopicOut | None = None
+    authors: list[str] = []        # in author order; empty until the OpenAlex enrichment
+    top_tags: list[str] = []       # up to 3: tags added in the portal first, then the most used dataset tags
 
 
 class PaperDetail(PaperBrief):
@@ -137,6 +147,39 @@ class LibraryOut(BaseModel):
     papers: list[LibraryEntry]
 
 
+# ------------------------------------------------------------------- taxonomy
+class TaxonomySubfield(BaseModel):
+    node_id: int
+    topic_id: int
+    name: str
+    level: str
+    n_papers: int
+
+
+class TaxonomyField(BaseModel):
+    node_id: int
+    name: str
+    level: str
+    n_papers: int
+    children: list[TaxonomySubfield]
+
+
+class TaxonomyOut(BaseModel):
+    source: str
+    fields: list[TaxonomyField]
+
+
+class MetadataStatus(BaseModel):
+    """Which optional data the feed controls can really use (all False before the OpenAlex enrichment)."""
+
+    years: bool
+    year_min: int | None
+    year_max: int | None
+    doc_types: list[str]
+    retractions: bool
+    trends: bool
+
+
 # ------------------------------------------------------------ recommendations
 class RuleOut(BaseModel):
     rule_id: str
@@ -151,6 +194,7 @@ class RecommendationOut(BaseModel):
     components: dict[str, float]
     reason: str
     explanations: list[RuleOut]
+    my_vote: Literal[-1, 1] | None = None     # the user's latest vote on this paper
 
 
 class RecommendationsOut(BaseModel):

@@ -122,6 +122,45 @@ def test_cold_start_without_anything_falls_back_to_popular(client, new_user):
     assert {item["reason"] for item in check_items(body)} == {"popular_in_topics"}
 
 
+def test_cold_start_from_a_research_sentence(client, new_user):
+    """The onboarding sentence alone gives relevant, honestly explained papers."""
+    headers, _, _ = new_user
+    sentence = "I study  protein folding with molecular dynamics simulations"
+    me = client.patch(f"{API}/me", headers=headers, json={"research_statement": sentence}).json()
+    assert me["research_statement"] == " ".join(sentence.split())
+
+    body = client.get(f"{API}/recommendations", headers=headers).json()
+    assert body["mode"] == "cold_start"
+    items = check_items(body)
+    assert {item["reason"] for item in items} == {"profile"}
+    for item in items:
+        sentences = [rule["sentence"] for rule in item["explanations"] if rule["rule_id"] == "interest"]
+        assert any("your research description" in text for text in sentences)
+
+    # No known word: the sentence is ignored instead of ranking every paper with a score of 0.
+    client.patch(f"{API}/me", headers=headers, json={"research_statement": "zzzz qqqq"})
+    body = client.get(f"{API}/recommendations", headers=headers).json()
+    assert {item["reason"] for item in check_items(body)} == {"popular_in_topics"}
+    assert client.patch(f"{API}/me", headers=headers, json={"research_statement": "  "}).json()["research_statement"] is None
+
+
+def test_paper_cards_carry_tags_and_authors(client, new_user):
+    headers, _, _ = new_user
+    client.post(f"{API}/tags", headers=headers, json={"paper_id": 6648, "tag": "zz card test"})
+    items = client.get(f"{API}/papers/search?q=games&limit=20", headers=headers).json()["results"]
+    assert all(len(paper["top_tags"]) <= 3 and paper["authors"] == [] for paper in items)
+    assert any(paper["top_tags"] for paper in items)
+    detail = client.get(f"{API}/papers/6648", headers=headers).json()
+    assert detail["top_tags"][0] == "zz card test"      # a portal tag is shown before the dataset tags
+
+
+def test_metadata_status_is_off_before_enrichment(client, new_user):
+    headers, _, _ = new_user
+    status = client.get(f"{API}/metadata/status", headers=headers).json()
+    assert status == {"years": False, "year_min": None, "year_max": None, "doc_types": [],
+                      "retractions": False, "trends": False}
+
+
 def test_downvoted_paper_is_excluded_immediately(client, demo_headers):
     headers = demo_headers(1000)
     first = client.get(f"{API}/recommendations", headers=headers).json()["items"][0]["paper"]["id"]
@@ -133,7 +172,19 @@ def test_downvoted_paper_is_excluded_immediately(client, demo_headers):
     assert after["excluded_downvoted"] == 1
     # A later thumbs up wins (latest vote counts): the paper can come back.
     client.post(f"{API}/feedback", headers=headers, json={"paper_id": first, "vote": 1})
-    assert client.get(f"{API}/recommendations", headers=headers).json()["excluded_downvoted"] == 0
+    body = client.get(f"{API}/recommendations", headers=headers).json()
+    assert body["excluded_downvoted"] == 0
+    assert {item["paper"]["id"]: item["my_vote"] for item in body["items"]}[first] == 1
+
+
+def test_withdrawing_a_vote_brings_the_paper_back(client, demo_headers):
+    headers = demo_headers(1001)
+    first = client.get(f"{API}/recommendations", headers=headers).json()["items"][0]["paper"]["id"]
+    client.post(f"{API}/feedback", headers=headers, json={"paper_id": first, "vote": -1})
+    assert client.get(f"{API}/recommendations", headers=headers).json()["items"][0]["paper"]["id"] != first
+    assert client.delete(f"{API}/feedback/{first}", headers=headers).json()["withdrawn"] == 1
+    back = client.get(f"{API}/recommendations", headers=headers).json()["items"][0]
+    assert back["paper"]["id"] == first and back["my_vote"] is None
 
 
 def test_modes_and_strategies(client, demo_headers):

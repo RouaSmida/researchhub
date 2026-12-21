@@ -37,7 +37,9 @@ from engine.data import ARTIFACTS_DIR, PROCESSED_DIR, REPORTS_DIR, load_papers, 
 from engine.explainer import Explainer, Explanation
 from engine.hybrid import COMPONENT_KEYS, CandidateTable, HybridRecommender
 from engine.profile import bubble_meter, bubble_scores, interest_clusters, top_keywords, topic_distribution
-from engine.reranker import BOOST_KEY, MODES, ColdStartProfile, Filters, RecItem, Reranker, TopicPreferences
+from engine.reranker import (
+    BOOST_KEY, MODES, ColdStartProfile, Filters, RecItem, Reranker, TextScorer, TopicPreferences,
+)
 from engine.topics import NO_TOPIC, load_topic_assignment
 
 logger = logging.getLogger("researchhub.engine")
@@ -76,7 +78,9 @@ class UserContext:
     library_is_train: bool               # True -> use the evaluated per-user path
     excluded: np.ndarray = field(default_factory=lambda: np.array([], dtype=np.int64))  # downvoted
     removed: np.ndarray = field(default_factory=lambda: np.array([], dtype=np.int64))   # taken out of the library
+    votes: dict[int, int] = field(default_factory=dict)                                 # latest vote per paper
     preferences: TopicPreferences = field(default_factory=TopicPreferences)             # boosted / muted topics
+    research_statement: str = ""         # the onboarding sentence, used only for cold start
 
     @property
     def interest_topic_ids(self) -> list[int]:
@@ -112,6 +116,8 @@ class EngineService:
         self.hybrid = HybridRecommender(self.generators, weights_file["weights"]).fit(train)
         self.popularity = MostPopularRecommender().fit(train).popularity
 
+        # Cold start from a sentence: TF-IDF only, so the API needs neither torch nor the SPECTER2 model.
+        self.text_scorer = TextScorer(self.generators["tfidf"].vectorizer, self.generators["tfidf"].paper_vectors)
         self.rerankers = {"hybrid": self._reranker(self.hybrid)}
         for index, key in enumerate(COMPONENT_KEYS):
             one_hot = np.zeros(len(COMPONENT_KEYS))
@@ -132,7 +138,7 @@ class EngineService:
 
     def _reranker(self, hybrid_like) -> Reranker:
         return Reranker(hybrid_like, self.topics, self.embeddings, self.popularity,
-                        similarity_vectors=self.similarity_vectors)
+                        similarity_vectors=self.similarity_vectors, text_scorer=self.text_scorer)
 
     # ------------------------------------------------------------------ helpers
     def candidate_mask(self, user: UserContext) -> np.ndarray:
@@ -145,6 +151,13 @@ class EngineService:
     def _library_argument(self, user: UserContext) -> np.ndarray | None:
         """None -> the evaluated per-user path; an array -> the library path."""
         return None if user.library_is_train else user.library
+
+    def statement_terms(self, statement: str) -> list[int]:
+        """Vocabulary columns of the user's research sentence, strongest TF-IDF weight first."""
+        if not statement:
+            return []
+        row = self.text_scorer.vectorizer.transform([statement]).tocsr()
+        return [int(i) for i in row.indices[np.argsort(-row.data, kind="stable")]]
 
     def topic_info(self, topic_id: int) -> dict | None:
         if topic_id == NO_TOPIC:
@@ -165,7 +178,9 @@ class EngineService:
         reranker = self.rerankers[strategy]
         mask = self.candidate_mask(user)
         if len(user.library) == 0 or mode == "cold_start":
-            profile = ColdStartProfile(topic_ids=user.interest_topic_ids)
+            # A sentence without any known word would score every paper 0: ignore it then.
+            usable_text = user.research_statement if self.statement_terms(user.research_statement) else ""
+            profile = ColdStartProfile(topic_ids=user.interest_topic_ids, text=usable_text)
             return reranker.recommend(profile, k, "cold_start", filters=filters, candidate_mask=mask,
                                       preferences=user.preferences), "cold_start"
         target = user.engine_user
@@ -177,7 +192,8 @@ class EngineService:
     def explain(self, user: UserContext, item: RecItem) -> Explanation:
         library = None if user.library_is_train and user.dataset_user_id is not None else user.library
         return self.explainer.explain(user.engine_user, item, library=library,
-                                      interest_topic_ids=user.interest_topic_ids)
+                                      interest_topic_ids=user.interest_topic_ids,
+                                      statement_terms=self.statement_terms(user.research_statement))
 
     def explain_paper(self, user: UserContext, paper_id: int, strategy: str = "hybrid",
                       mode: str = "interest") -> tuple[Explanation, bool]:

@@ -50,6 +50,7 @@ def recommendations(
             rank=rank, paper=briefs[item.paper_id], final_score=round(item.final_score, 4),
             components={key: round(value, 4) for key, value in item.components.items()}, reason=item.reason,
             explanations=[RuleOut(rule_id=rule.rule_id, sentence=rule.sentence) for rule in explanation.rules],
+            my_vote=context.votes.get(item.paper_id),
         ))
     return RecommendationsOut(user_id=user.id, strategy=strategy, mode=used_mode, library_size=len(context.library),
                               excluded_downvoted=len(context.excluded), items=results)

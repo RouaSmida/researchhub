@@ -1,4 +1,4 @@
-"""GET /taxonomy and GET /trends, from the current topic provider (k-means now, OpenAlex later)."""
+"""GET /taxonomy, GET /metadata/status and GET /trends, from the current topic provider (k-means now, OpenAlex later)."""
 
 from __future__ import annotations
 
@@ -6,16 +6,18 @@ from typing import Annotated, Literal
 
 import numpy as np
 from fastapi import APIRouter, Query
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from backend.app.api.deps import DbSession, Engine
+from backend.app.api.schemas import MetadataStatus, TaxonomyOut
 from backend.app.core.security import CurrentUser
-from backend.app.db.models import TaxonomyNode
+from backend.app.db.models import Paper, TaxonomyNode
+from engine.reranker import ZeroTrendProvider
 
 router = APIRouter(tags=["taxonomy"])
 
 
-@router.get("/taxonomy")
+@router.get("/taxonomy", response_model=TaxonomyOut)
 def taxonomy(user: CurrentUser, db: DbSession, engine: Engine):
     """The topic tree (fields -> subfields) with paper counts; node ids are used by /profile/interests."""
     nodes = db.scalars(select(TaxonomyNode).where(TaxonomyNode.source == engine.topics.source)
@@ -33,6 +35,26 @@ def taxonomy(user: CurrentUser, db: DbSession, engine: Engine):
             fields.append({"node_id": node.id, "name": node.name, "level": node.level,
                            "n_papers": sum(child["n_papers"] for child in subfields), "children": subfields})
     return {"source": engine.topics.source, "fields": sorted(fields, key=lambda f: -f["n_papers"])}
+
+
+@router.get("/metadata/status", response_model=MetadataStatus)
+def metadata_status(user: CurrentUser, db: DbSession, engine: Engine):
+    """Tells the UI which filters and sliders work, so it can switch them on by itself after enrichment.
+
+    A filter counts as available only if the re-ranker received that column: rows in the
+    database alone would show an enabled filter that changes nothing.
+    """
+    reranker = engine.rerankers["hybrid"]
+    columns = set() if reranker.metadata is None else set(reranker.metadata.columns)
+    year_min, year_max = db.execute(select(func.min(Paper.year), func.max(Paper.year))).one()
+    doc_types = db.scalars(select(Paper.doc_type).where(Paper.doc_type.is_not(None))
+                           .group_by(Paper.doc_type).order_by(func.count().desc())).all()
+    return MetadataStatus(
+        years=year_min is not None and "publication_year" in columns, year_min=year_min, year_max=year_max,
+        doc_types=list(doc_types) if "doc_type" in columns else [],
+        retractions="is_retracted" in columns,
+        trends=not isinstance(reranker.trend_provider, ZeroTrendProvider),
+    )
 
 
 @router.get("/trends")

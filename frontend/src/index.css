@@ -1,0 +1,135 @@
+/* ResearchHub design tokens: "a modern research journal".
+   Warm paper, ink text, ONE accent (deep teal), thin borders, almost no shadows. 8px spacing grid.
+   Every colour is a CSS variable, so dark mode only swaps values. Names follow shadcn/ui. */
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --radius: 0.5rem;
+
+  --background: #faf7f1; /* paper */
+  --foreground: #1f1d1a; /* ink */
+  --card: #fffdf9;
+  --card-foreground: #1f1d1a;
+  --popover: #fffdf9;
+  --popover-foreground: #1f1d1a;
+  --primary: #0f5e5a; /* the accent */
+  --primary-foreground: #ffffff;
+  --secondary: #f1ebdf;
+  --secondary-foreground: #1f1d1a;
+  --muted: #efe9dd;
+  --muted-foreground: #655f55;
+  --accent: #e1ece8; /* the accent as a tint: selected and hovered things */
+  --accent-foreground: #0f5e5a;
+  --destructive: #a63a2b;
+  --border: #e4ddd0;
+  --input: #cfc6b5;
+  --ring: #0f5e5a;
+
+  /* Contribution bar: one fixed colour per strategy, checked for colour-blind separation. */
+  --score-tfidf: #1b7f79;
+  --score-specter2: #bd7f14;
+  --score-itemknn: #5566b8;
+  --score-als: #b0507e;
+}
+
+.dark {
+  --background: #171614;
+  --foreground: #ece7dd;
+  --card: #201e1b;
+  --card-foreground: #ece7dd;
+  --popover: #262420;
+  --popover-foreground: #ece7dd;
+  --primary: #6cc2b8;
+  --primary-foreground: #0e1f1d;
+  --secondary: #2a2723;
+  --secondary-foreground: #ece7dd;
+  --muted: #2a2723;
+  --muted-foreground: #a8a194;
+  --accent: #1d302d;
+  --accent-foreground: #6cc2b8;
+  --destructive: #e08573;
+  --border: #35322c;
+  --input: #4a463e;
+  --ring: #6cc2b8;
+
+  --score-tfidf: #2f9e95;
+  --score-specter2: #d09a35;
+  --score-itemknn: #7f8ee6;
+  --score-als: #d06f9c;
+}
+
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-serif: 'Fraunces', ui-serif, Georgia, serif;
+}
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-serif font-medium;
+    text-wrap: balance;
+  }
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']) {
+    cursor: pointer;
+  }
+  /* One visible keyboard focus style for everything that does not define its own. */
+  :where(a, button, [tabindex]):focus-visible {
+    @apply rounded-sm outline-2 outline-offset-2 outline-ring;
+  }
+}
+
+/* sonner sets a system font on its container. */
+[data-sonner-toaster] {
+  font-family: var(--font-sans);
+}
+
+/* The topic-boost segment: stripes, not a fifth hue, so it stays distinct for colour-blind readers. */
+.score-boost {
+  background: repeating-linear-gradient(
+    45deg,
+    var(--foreground) 0 2px,
+    color-mix(in srgb, var(--foreground) 25%, transparent) 2px 5px
+  );
+}

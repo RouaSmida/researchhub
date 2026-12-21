@@ -50,16 +50,16 @@ ResearchHub is a research paper recommender that tells researchers what to read,
 | 2 | Files, attributes, counts, distribution of papers across users | Notebook 01, sections a-g | done |
 | 2 | Frequent topics and keywords | Notebook 01, sections d and l | done |
 | 2 | Missing values, duplicates, quality issues; justified preprocessing | Notebook 01, sections h-k; `load_raw.py` | partial: OpenAlex coverage (stage 6b) |
-| 3.1 | Register, log in, profile, stored papers | `/auth`, `/me`, `/library` | done (API) |
-| 3.2 | Profile from selected papers: keywords, topics, semantic representation | `engine/profile.py`, `GET /me/interest-profile` | done (API) |
-| 3.2 | Inspect and update interests | `/profile/interests`: add, boost, mute | done (API) |
-| 3.3 | Search and browse, filters, publication information | `/papers/search` (text, tag, keyword, topic), `/papers/{id}` | partial: author and year need OpenAlex (6b) |
+| 3.1 | Register, log in, profile, stored papers | `/auth`, `/me`, `/library`; login, register, Library and Profile pages | done |
+| 3.2 | Profile from selected papers: keywords, topics, semantic representation | `engine/profile.py`, `GET /me/interest-profile`; Profile page | done |
+| 3.2 | Inspect and update interests | `/profile/interests`: add, boost, mute; Profile page | done |
+| 3.3 | Search and browse, filters, publication information | `/papers/search` (text, tag, keyword, topic), `/papers/{id}` | partial: search page not built; author and year need OpenAlex (6b) |
 | 3.4 | Top-10 with content-based, collaborative and hybrid approaches, compared | `engine/`, notebook 02, `/recommendations` | done |
 | 3.4 | Previously selected papers never appear | `tests/test_never_recommend_library.py` and its API version | done |
 | 3.5, 5 | Human-readable, rule-based explanation in 4 steps | `engine/explainer.py`: keywords, similar paper, community, similar researchers' topic, citation | partial: shared authors need OpenAlex (6b) |
-| 4.1, 4.3, 4.4, 4.5 | Interest, discovery, cold-start, diversity (at least two required) | Modes of `engine/reranker.py` | done |
+| 4.1, 4.3, 4.4, 4.5 | Interest, discovery, cold-start, diversity (at least two required) | Modes of `engine/reranker.py`; onboarding and feed controls | done |
 | 4.2 | Trend-based; explain the missing temporal information | `trend` mode; publication years from OpenAlex as the alternative | partial: real trend scores (6b) |
-| 6 | Frontend, backend API, data layer | `frontend/`, `backend/`, PostgreSQL | partial: frontend planned |
+| 6 | Frontend, backend API, data layer | `frontend/`, `backend/`, PostgreSQL | partial: shell, auth, onboarding, feed, library and profile done; paper page, search, XAI Lab, insights planned |
 | 7.1 | Precision, Recall, NDCG, MAP@K, MRR at the same K; per-user holdout (no timestamps) | `engine/metrics.py`, `pipeline/evaluate.py` | partial: validation done, single final run on test planned |
 | 7.2 | Coverage, intra-list diversity, novelty, response time | `reports/metrics_val.*`, latency header and `/metrics/live` | done |
 | 7.2 | Throughput, memory, scalability | Load test, subsampling experiment | partial: model sizes reported, the rest planned |

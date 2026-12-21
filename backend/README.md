@@ -26,7 +26,7 @@ docker compose ps                # wait for "(healthy)"
 ## 3. Migrate and seed
 
 ```bash
-.venv/bin/alembic -c backend/alembic.ini upgrade head     # 13 tables
+.venv/bin/alembic -c backend/alembic.ini upgrade head     # 13 tables; rerun after pulling new migrations
 .venv/bin/python pipeline/seed_db.py                      # ~15 s, safe to rerun
 ```
 

@@ -81,5 +81,5 @@ backend/app/
   db/                SQLAlchemy models, session, Alembic migrations
   services/          EngineService (artifacts loaded once), the user's library and preferences
   api/               auth, users (me, interests, library), papers, recommendations (+ explanations,
-                     xai/compare), living (feedback, ratings, tags), taxonomy (+ trends), metrics, system
+                     xai/compare, xai/papers), living (feedback, ratings, tags), taxonomy (+ trends), metrics, system
 ```

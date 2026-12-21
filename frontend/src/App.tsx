@@ -1,8 +1,8 @@
 import { useEffect } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MotionConfig } from 'framer-motion'
-import { ChartNoAxesCombined, FlaskConical } from 'lucide-react'
-import { BrowserRouter, Route, Routes } from 'react-router'
+import { ChartNoAxesCombined } from 'lucide-react'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { Toaster } from 'sonner'
 import { shouldRetry } from '@/api/queries'
 import { useSessionStatus } from '@/api/session'
@@ -21,6 +21,7 @@ import { PaperPage } from '@/pages/PaperPage'
 import { ProfilePage } from '@/pages/ProfilePage'
 import { RegisterPage } from '@/pages/RegisterPage'
 import { SearchPage } from '@/pages/SearchPage'
+import { XaiLabPage } from '@/pages/XaiLabPage'
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: shouldRetry, staleTime: 60_000, refetchOnWindowFocus: false } },
@@ -52,12 +53,8 @@ export default function App() {
                   <Route path="/profile" element={<ProfilePage />} />
                   <Route path="/papers/:id" element={<PaperPage />} />
                   <Route path="/search" element={<SearchPage />} />
-                  <Route path="/xai-lab" element={
-                    <ComingNext icon={FlaskConical} title="XAI Lab">
-                      The four methods side by side, to see where they agree, where they differ and why. Until then,
-                      switch the method on your feed and watch the list re-order.
-                    </ComingNext>
-                  } />
+                  <Route path="/xai" element={<XaiLabPage />} />
+                  <Route path="/xai-lab" element={<Navigate to="/xai" replace />} />
                   <Route path="/insights" element={
                     <ComingNext icon={ChartNoAxesCombined} title="Insights">
                       The dataset, the topics, the research map and the offline results of each method.

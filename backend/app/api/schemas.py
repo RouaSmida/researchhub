@@ -250,6 +250,40 @@ class ExplanationOut(BaseModel):
     llm_sentence: str | None = None   # a later stage adds an LLM rewording of the rule sentences
 
 
+# -------------------------------------------------------------------- XAI Lab
+class OverlapOut(BaseModel):
+    a: str
+    b: str
+    jaccard: float
+    shared: list[int]      # paper ids in both lists
+
+
+class CompareOut(BaseModel):
+    """The top-k of every strategy for one user. Topic boosts are left out, so only the strategies differ."""
+
+    user_id: int
+    library_size: int
+    k: int
+    lists: dict[str, list[PaperBrief]]     # keys: TF-IDF, SPECTER2, ItemKNN, ALS, Hybrid
+    overlap: list[OverlapOut]
+    paper_in_n_lists: dict[str, int]
+    note: str | None = None
+
+
+class StrategyViewOut(BaseModel):
+    strategy: Strategy
+    rank: int | None                       # None: not among the papers this strategy proposes
+    rules: list[ExplainedRuleOut]          # single strategies: the rule on their kind of evidence; hybrid: all
+
+
+class PaperComparisonOut(BaseModel):
+    paper: PaperBrief
+    user_id: int
+    in_library: bool
+    strategies: list[StrategyViewOut]
+    components: dict[str, float]           # the hybrid's contribution bar
+
+
 # ---------------------------------------------------------- living dataset
 class FeedbackIn(BaseModel):
     paper_id: int

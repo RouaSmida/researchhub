@@ -49,10 +49,11 @@ The port is fixed at 5173, because the API only accepts that origin (`CORS_ORIGI
 | `npm run build` | Type check and production build in `dist/` |
 | `npm run screenshots` | Real-browser tour of the running app, saved in `docs/screenshots/` |
 | `npm run screenshots:stage9` | The same for the paper page, search, profile and library; it also checks their behaviour |
+| `npm run screenshots:stage10` | The same for the XAI Lab. Read-only; signs in with the admin and demo accounts of the root `.env` |
 
-Both tours need the API, the dev server and a browser, installed once: `npx playwright install chromium`, then
+The tours need the API, the dev server and a browser, installed once: `npx playwright install chromium`, then
 `sudo npx playwright install-deps chromium` for its system libraries. Each run registers
-`screenshot-...@example.org` accounts in the development database (one, or two for `screenshots:stage9`).
+`screenshot-...@example.org` accounts in the development database (one, or two for `screenshots:stage9`; none for `screenshots:stage10`).
 
 ## Layout
 
@@ -68,7 +69,8 @@ src/
     paper/       the "Why this paper?" panel, rule evidence, votes, similar papers
     search/      search filters
     profile/     Bubble Meter gauge and interest editor
-  pages/         landing, login, register, onboarding, feed, paper, search, library, profile, placeholders
+    xai/         XAI Lab: user picker, five columns, overlap matrix, paper drawer, metrics, mode playground
+  pages/         landing, login, register, onboarding, feed, paper, search, library, profile, XAI Lab, placeholders
 ```
 
 ## Good to know

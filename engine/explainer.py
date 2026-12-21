@@ -42,6 +42,11 @@ MAX_KEYWORDS_SHOWN = 3
 SIMILAR_PAPER_THRESHOLD = 0.60  # on mean-centred SPECTER2 vectors
 N_NEAREST_USERS = 50        # similar_researchers_topic: neighbourhood size
 N_NEIGHBOUR_TOPICS = 5      # ... and how many of the neighbours' topics count as "frequently explored"
+# The rule that looks at the same kind of evidence as each single strategy (used by the XAI Lab).
+# ALS works with hidden factors, which no sentence can name: the topics read by the nearest
+# researchers are the closest readable evidence, not a trace of the ALS computation.
+STRATEGY_RULES = {"tfidf": "keywords", "specter2": "similar_paper", "itemknn": "community",
+                  "als": "similar_researchers_topic"}
 TRENDING_THRESHOLD = 0.0    # a topic counts as trending when its trend score is above this
 
 

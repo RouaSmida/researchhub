@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Bookmark, BookmarkCheck, ThumbsDown, ThumbsUp } from 'lucide-react'
 import type { Recommendation } from '@/api/types'
 import { ContributionBar } from '@/components/ContributionBar'
@@ -15,13 +15,15 @@ interface PaperCardProps {
   item: Recommendation
   saved?: boolean
   onOpen?: (paperId: number) => void
+  /** Shown at the end of the title block, e.g. how far the paper moved. */
+  note?: ReactNode
   /** Without the actions the card is a read-only example (landing page). */
   onSave?: (save: boolean) => void
   onVote?: (vote: 1 | -1 | null) => void
 }
 
 /** One recommended paper: what it is, why it is here, how its score is built, and what to do with it. */
-export function PaperCard({ item, saved = false, onOpen, onSave, onVote }: PaperCardProps) {
+export function PaperCard({ item, saved = false, onOpen, note, onSave, onVote }: PaperCardProps) {
   const [showAll, setShowAll] = useState(false)
   const { paper } = item
   const explanations = [
@@ -47,6 +49,7 @@ export function PaperCard({ item, saved = false, onOpen, onSave, onVote }: Paper
             ) : paper.title}
           </h3>
           <PaperMeta paper={paper} />
+          {note}
         </header>
 
         {(paper.topic || paper.top_tags.length > 0) && (

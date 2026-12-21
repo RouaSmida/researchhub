@@ -34,6 +34,11 @@ def compare_strategies(
         else:
             ranked = model.recommend_for_library(library, k, candidate_mask=candidate_mask)
         lists[name] = [int(p) for p in ranked]
+    return {"user_id": user_id, "k": k, **compare_lists(lists)}
+
+
+def compare_lists(lists: dict[str, list[int]]) -> dict:
+    """The lists, the Jaccard overlap of every pair, and in how many lists each paper appears."""
     overlap = [
         {"a": a, "b": b, "jaccard": round(jaccard(lists[a], lists[b]), 3), "shared": sorted(set(lists[a]) & set(lists[b]))}
         for a, b in combinations(lists, 2)
@@ -42,4 +47,4 @@ def compare_strategies(
     for papers in lists.values():
         for paper in papers:
             in_how_many[paper] = in_how_many.get(paper, 0) + 1
-    return {"user_id": user_id, "k": k, "lists": lists, "overlap": overlap, "paper_in_n_lists": in_how_many}
+    return {"lists": lists, "overlap": overlap, "paper_in_n_lists": in_how_many}

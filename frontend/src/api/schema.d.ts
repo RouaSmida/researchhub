@@ -416,6 +416,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/xai/papers/{paper_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Xai Paper
+         * @description XAI Lab: how every strategy ranks one paper, with the rule on its kind of evidence and the hybrid's bar.
+         */
+        get: operations["xai_paper_api_v1_xai_papers__paper_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/feedback": {
         parameters: {
             query?: never;
@@ -623,6 +643,30 @@ export interface components {
             papers: components["schemas"]["PaperBrief"][];
         };
         /**
+         * CompareOut
+         * @description The top-k of every strategy for one user. Topic boosts are left out, so only the strategies differ.
+         */
+        CompareOut: {
+            /** User Id */
+            user_id: number;
+            /** Library Size */
+            library_size: number;
+            /** K */
+            k: number;
+            /** Lists */
+            lists: {
+                [key: string]: components["schemas"]["PaperBrief"][];
+            };
+            /** Overlap */
+            overlap: components["schemas"]["OverlapOut"][];
+            /** Paper In N Lists */
+            paper_in_n_lists: {
+                [key: string]: number;
+            };
+            /** Note */
+            note?: string | null;
+        };
+        /**
          * ContributionsOut
          * @description What one user added to the living dataset; each paper counts once per kind of action.
          */
@@ -798,6 +842,17 @@ export interface components {
             /** Trends */
             trends: boolean;
         };
+        /** OverlapOut */
+        OverlapOut: {
+            /** A */
+            a: string;
+            /** B */
+            b: string;
+            /** Jaccard */
+            jaccard: number;
+            /** Shared */
+            shared: number[];
+        };
         /** PaperBrief */
         PaperBrief: {
             /** Id */
@@ -823,6 +878,20 @@ export interface components {
              * @default []
              */
             top_tags: string[];
+        };
+        /** PaperComparisonOut */
+        PaperComparisonOut: {
+            paper: components["schemas"]["PaperBrief"];
+            /** User Id */
+            user_id: number;
+            /** In Library */
+            in_library: boolean;
+            /** Strategies */
+            strategies: components["schemas"]["StrategyViewOut"][];
+            /** Components */
+            components: {
+                [key: string]: number;
+            };
         };
         /** PaperDetail */
         PaperDetail: {
@@ -961,6 +1030,18 @@ export interface components {
             paper: components["schemas"]["PaperBrief"];
             /** Similarity */
             similarity: number;
+        };
+        /** StrategyViewOut */
+        StrategyViewOut: {
+            /**
+             * Strategy
+             * @enum {string}
+             */
+            strategy: "hybrid" | "tfidf" | "specter2" | "itemknn" | "als";
+            /** Rank */
+            rank: number | null;
+            /** Rules */
+            rules: components["schemas"]["ExplainedRuleOut"][];
         };
         /** TagCount */
         TagCount: {
@@ -1714,6 +1795,8 @@ export interface operations {
                 type?: string | null;
                 exclude_retracted?: boolean;
                 k?: number;
+                /** @description defaults to yourself; others need admin */
+                user_id?: number | null;
             };
             header?: never;
             path?: never;
@@ -1778,9 +1861,9 @@ export interface operations {
     xai_compare_api_v1_xai_compare_get: {
         parameters: {
             query?: {
+                k?: number;
                 /** @description defaults to yourself; others need admin */
                 user_id?: number | null;
-                k?: number;
             };
             header?: never;
             path?: never;
@@ -1794,7 +1877,41 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["CompareOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    xai_paper_api_v1_xai_papers__paper_id__get: {
+        parameters: {
+            query?: {
+                /** @description defaults to yourself; others need admin */
+                user_id?: number | null;
+            };
+            header?: never;
+            path: {
+                paper_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperComparisonOut"];
                 };
             };
             /** @description Validation Error */

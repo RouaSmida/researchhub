@@ -209,6 +209,57 @@ def test_explanation_and_compare_for_self(client, demo_headers):
     assert len(compare["overlap"]) == 10
 
 
+def test_xai_lists_equal_each_strategy_recommending_alone(client):
+    """The columns come from the hybrid's candidate table: same lists as running every model separately."""
+    from backend.app.main import app
+    from backend.app.services.engine import STRATEGY_LABELS, UserContext
+    from engine.compare import compare_strategies
+    engine = app.state.engine
+    models = {STRATEGY_LABELS[key]: model for key, model in engine.generators.items()} | {"Hybrid": engine.hybrid}
+    for user_id in (503, 2315, 4783, 42, 886):
+        context = UserContext(user_id, engine.hybrid.seen_items(user_id), library_is_train=True)
+        assert engine.compare(context)["lists"] == compare_strategies(user_id, models)["lists"], user_id
+
+
+def test_xai_paper_agrees_with_the_columns(client, demo_headers):
+    headers = demo_headers(503)
+    compare = client.get(f"{API}/xai/compare", headers=headers).json()
+    labels = {"tfidf": "TF-IDF", "specter2": "SPECTER2", "itemknn": "ItemKNN", "als": "ALS", "hybrid": "Hybrid"}
+    for paper_id in list(compare["paper_in_n_lists"])[:8]:
+        view = client.get(f"{API}/xai/papers/{paper_id}", headers=headers).json()
+        for strategy in view["strategies"]:
+            column = [paper["id"] for paper in compare["lists"][labels[strategy["strategy"]]]]
+            if int(paper_id) in column:
+                assert strategy["rank"] == column.index(int(paper_id)) + 1
+            else:
+                assert strategy["rank"] is None or strategy["rank"] > 10
+        assert sum(view["components"].values()) > 0
+    keywords = next(s for s in client.get(f"{API}/xai/papers/6648", headers=headers).json()["strategies"] if s["strategy"] == "tfidf")
+    assert [rule["rule_id"] for rule in keywords["rules"]] == ["keywords"]
+
+
+def test_xai_edge_cases(client, new_user):
+    """An empty library has nothing to compare; a saved paper is not ranked; an unknown paper is a 404."""
+    headers, _, _ = new_user
+    empty = client.get(f"{API}/xai/compare", headers=headers).json()
+    assert empty["lists"] == {} and empty["library_size"] == 0 and empty["note"]
+    assert all(s["rank"] is None for s in client.get(f"{API}/xai/papers/42", headers=headers).json()["strategies"])
+    client.post(f"{API}/library/42", headers=headers)
+    saved = client.get(f"{API}/xai/papers/42", headers=headers).json()
+    assert saved["in_library"] and all(s["rank"] is None for s in saved["strategies"])
+    assert client.get(f"{API}/xai/papers/999999", headers=headers).status_code == 404
+
+
+def test_only_admins_see_another_user(client, new_user, admin_headers, demo_headers):
+    headers, _, _ = new_user
+    for path in ("/recommendations?user_id=503", "/xai/compare?user_id=503", "/xai/papers/6648?user_id=503"):
+        assert client.get(f"{API}{path}", headers=headers).status_code == 403, path
+        as_admin = client.get(f"{API}{path}", headers=admin_headers).json()
+        as_themselves = client.get(f"{API}{path.split('?')[0]}", headers=demo_headers(503)).json()
+        assert as_admin == as_themselves and as_admin["user_id"] == 503, path
+    assert client.get(f"{API}/xai/compare?user_id=77777", headers=admin_headers).status_code == 404
+
+
 # ------------------------------------------------------------ papers + living
 def test_search_detail_similar(client, new_user):
     headers, _, _ = new_user

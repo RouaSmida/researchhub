@@ -30,7 +30,8 @@ import pandas as pd
 from engine.baselines import MostPopularRecommender
 from engine.cf_als import AlsRecommender
 from engine.cf_itemknn import ItemKnnRecommender
-from engine.compare import compare_strategies
+from engine.base import top_k
+from engine.compare import compare_lists
 from engine.content_semantic import EMBEDDINGS_PATH, Specter2Recommender, center_embeddings
 from engine.content_tfidf import TfidfRecommender
 from engine.data import ARTIFACTS_DIR, PROCESSED_DIR, REPORTS_DIR, load_papers, load_split
@@ -236,14 +237,50 @@ class EngineService:
 
     def compare(self, user: UserContext, k: int = 10) -> dict:
         """The 4 single strategies and the hybrid side by side, with pairwise Jaccard overlap."""
-        strategies = {STRATEGY_LABELS[key]: model for key, model in self.generators.items()}
-        strategies["Hybrid"] = self.hybrid
-        mask = self.candidate_mask(user) & user.preferences.keep_mask(self.topics.paper_topic)
         if len(user.library) == 0:
             return {"user_id": None, "k": k, "lists": {}, "overlap": [], "paper_in_n_lists": {},
                     "note": "empty library: strategies need at least one saved paper"}
+        rankings = self._strategy_rankings(self._plain_candidates(user))
+        lists = {STRATEGY_LABELS[key]: [int(p) for p in ranked[:k]] for key, ranked in rankings.items()}
+        return {"k": k, **compare_lists(lists)}
+
+    def _plain_candidates(self, user: UserContext) -> CandidateTable:
+        """The hybrid's candidates without topic boosts, so that only the strategies differ. Muted topics stay hidden."""
+        mask = self.candidate_mask(user) & user.preferences.keep_mask(self.topics.paper_topic)
         library = self._library_argument(user)
-        return compare_strategies(user.engine_user, strategies, k=k, candidate_mask=mask, library=library)
+        if library is None:
+            return self.hybrid.candidate_table(user.engine_user, mask)
+        return self.hybrid.candidate_table_for_library(library, mask)
+
+    def _strategy_rankings(self, table: CandidateTable) -> dict[str, np.ndarray]:
+        """{strategy: its own top papers, best first}, at most as many as each strategy proposes to the hybrid.
+
+        A paper with score 0 is left out: the strategy found nothing that links it to the library.
+        """
+        scores = {key: table.normalized[:, column] for column, key in enumerate(COMPONENT_KEYS)}
+        scores["hybrid"] = table.hybrid_scores(self.hybrid.weights)
+        rankings = {}
+        for key, values in scores.items():
+            order = top_k(values, self.hybrid.n_candidates)
+            rankings[key] = table.paper_ids[order[values[order] > 0]]
+        return rankings
+
+    def strategy_ranks(self, user: UserContext, paper_id: int) -> tuple[dict[str, int | None], Explanation]:
+        """One paper seen by every strategy: its rank in each (None = not ranked) and the hybrid's explanation."""
+        ranks: dict[str, int | None] = {key: None for key in (*COMPONENT_KEYS, "hybrid")}
+        components = {key: 0.0 for key in COMPONENT_KEYS}
+        if len(user.library):
+            table = self._plain_candidates(user)
+            for key, ranked in self._strategy_rankings(table).items():
+                position = np.flatnonzero(ranked == paper_id)
+                ranks[key] = int(position[0]) + 1 if len(position) else None
+            row = np.flatnonzero(table.paper_ids == paper_id)
+            if len(row):
+                parts = table.components(self.hybrid.weights)[row[0]]
+                components = {key: float(value) for key, value in zip(COMPONENT_KEYS, parts)}
+        topic_id = int(self.topics.paper_topic[paper_id])
+        item = RecItem(paper_id, sum(components.values()), components, topic_id, "interest")
+        return ranks, self.explain(user, item)
 
     # ----------------------------------------------------------- interest profile
     def interest_profile(self, user: UserContext) -> dict:

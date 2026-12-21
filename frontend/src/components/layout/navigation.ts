@@ -5,6 +5,6 @@ export const PAGES: { to: string; label: string; icon: LucideIcon; soon?: boolea
   { to: '/search', label: 'Search', icon: Search },
   { to: '/library', label: 'Library', icon: Library },
   { to: '/profile', label: 'Profile', icon: UserRound },
-  { to: '/xai-lab', label: 'XAI Lab', icon: FlaskConical, soon: true },
+  { to: '/xai', label: 'XAI Lab', icon: FlaskConical },
   { to: '/insights', label: 'Insights', icon: ChartNoAxesCombined, soon: true },
 ]

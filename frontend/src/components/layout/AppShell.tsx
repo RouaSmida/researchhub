@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { LogOut, Search, UserRound } from 'lucide-react'
 import { cn } from 'cn'
 import { Link, NavLink, Outlet, useLocation, useNavigate, useNavigationType, useSearchParams } from 'react-router'
@@ -75,10 +75,14 @@ export function AppShell() {
     return next
   }, { preventScrollReset: true })
 
-  // A new page starts at the top; "back" keeps the place the browser restores.
+  // A new page starts at the top; "back" keeps the place the browser restores. A new query string
+  // (mode, filter, open paper) is the same page, so the view must not jump.
   const { pathname } = useLocation()
   const navigationType = useNavigationType()
+  const shownPath = useRef(pathname)
   useEffect(() => {
+    if (shownPath.current === pathname) return
+    shownPath.current = pathname
     if (navigationType !== 'POP') window.scrollTo(0, 0)
   }, [pathname, navigationType])
 
@@ -108,7 +112,7 @@ export function AppShell() {
           </button>
           <div className="ml-auto flex items-center gap-1"><ThemeToggle /><UserMenu /></div>
         </header>
-        <main id="content" tabIndex={-1} className="mx-auto max-w-5xl px-4 py-8 outline-none sm:px-8">
+        <main id="content" tabIndex={-1} className={cn('mx-auto px-4 py-8 outline-none sm:px-8', pathname === '/xai' ? 'max-w-7xl' : 'max-w-5xl')}>
           <Outlet context={{ openPaper: showPaper }} />
         </main>
       </div>

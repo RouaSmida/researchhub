@@ -1,4 +1,4 @@
-/** Short names for the generated API types, plus the one answer the backend does not type. */
+/** Short names for the generated API types, plus the two answers the backend does not type. */
 import type { components } from './schema'
 
 type Schemas = components['schemas']
@@ -15,6 +15,8 @@ export type User = Schemas['UserOut']
 export type Interest = Schemas['InterestOut']
 export type Taxonomy = Schemas['TaxonomyOut']
 export type MetadataStatus = Schemas['MetadataStatus']
+export type Comparison = Schemas['CompareOut']
+export type PaperComparison = Schemas['PaperComparisonOut']
 export type Strategy = Recommendations['strategy']
 export type Mode = Recommendations['mode']
 
@@ -31,4 +33,13 @@ export interface InterestProfile {
     percentile: number | null
     message: string
   }
+}
+
+/** GET /metrics/offline (reports/metrics_val.json): {method name: {metric name: value}} for each experiment. */
+export interface OfflineMetrics {
+  created_at: string
+  /** Known researchers and papers, on the validation split. */
+  warm_val: Record<string, Record<string, number>>
+  /** Papers without any save in the training data. Methods that cannot score them are absent. */
+  cold_start: Record<string, Record<string, number>>
 }

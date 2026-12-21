@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 import { toApiQuery, type FeedParams } from '@/lib/feed-params'
 import { api, ApiError, unwrap } from './client'
 import { toSearchQuery, type SearchParams } from '@/lib/search-params'
-import type { Explanation, InterestProfile, Library, Mode, Paper, PaperDetail, Recommendations, Strategy } from './types'
+import type { Explanation, InterestProfile, Library, Mode, OfflineMetrics, Paper, PaperDetail, Recommendations, Strategy } from './types'
 
 const keys = {
   me: ['me'] as const,
@@ -14,6 +14,7 @@ const keys = {
   recommendations: ['recommendations'] as const,
   explanations: ['explanation'] as const,
   contributions: ['contributions'] as const,
+  xai: ['xai'] as const,
 }
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : 'Something went wrong.')
@@ -27,6 +28,7 @@ function markRecommendationsStale(client: QueryClient) {
   void client.invalidateQueries({ queryKey: keys.recommendations, refetchType: 'none' })
   void client.invalidateQueries({ queryKey: keys.explanations })
   void client.invalidateQueries({ queryKey: keys.profile })
+  void client.invalidateQueries({ queryKey: keys.xai })
 }
 
 export function useRefreshRecommendations() {
@@ -116,6 +118,39 @@ export const useCitationLinks = (paperId: number) =>
 export const useContributions = () =>
   useQuery({ queryKey: keys.contributions, queryFn: () => unwrap(api.GET('/api/v1/me/contributions')) })
 
+// ------------------------------------------------------------------------ XAI Lab
+// userId undefined = the signed-in user. Another user needs an admin account (the API checks it).
+export const useComparison = (userId: number | undefined) =>
+  useQuery({
+    queryKey: [...keys.xai, 'compare', userId],
+    queryFn: () => unwrap(api.GET('/api/v1/xai/compare', { params: { query: { user_id: userId, k: 10 } } })),
+  })
+
+export const usePaperComparison = (paperId: number | null, userId: number | undefined) =>
+  useQuery({
+    queryKey: [...keys.xai, 'paper', userId, paperId],
+    queryFn: () => unwrap(api.GET('/api/v1/xai/papers/{paper_id}', {
+      params: { path: { paper_id: paperId! }, query: { user_id: userId } },
+    })),
+    enabled: paperId !== null,
+  })
+
+/** The hybrid list of one user in one mode, for the mode playground. */
+export const useModeList = (userId: number | undefined, mode: Mode) =>
+  useQuery({
+    queryKey: [...keys.xai, 'mode', userId, mode],
+    queryFn: () => unwrap(api.GET('/api/v1/recommendations', { params: { query: { user_id: userId, strategy: 'hybrid', mode, k: 10 } } })),
+    // Keep the old cards while the mode changes, so they can slide; never keep another user's cards.
+    placeholderData: (previous, query) => (query?.queryKey[2] === userId ? previous : undefined),
+  })
+
+export const useOfflineMetrics = () =>
+  useQuery({
+    queryKey: ['offline-metrics'],
+    queryFn: async () => (await unwrap(api.GET('/api/v1/metrics/offline'))) as unknown as OfflineMetrics,
+    staleTime: Infinity,
+  })
+
 // ------------------------------------------------------------------------ library
 /** Save or remove a paper. The library cache is updated at once and rolled back if the API refuses. */
 export function useSavePaper() {
@@ -185,6 +220,7 @@ export function useVote() {
     onSuccess: (_, input) => {
       void client.invalidateQueries({ queryKey: keys.contributions })
       void client.invalidateQueries({ queryKey: keys.explanations }) // a downvoted paper has no score any more
+      void client.invalidateQueries({ queryKey: keys.xai })
       if (input.vote === -1) {
         toast('Hidden from your recommendations', {
           description: 'A new paper takes its place.',

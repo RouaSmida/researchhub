@@ -5,12 +5,13 @@ from __future__ import annotations
 from collections import defaultdict
 from typing import Annotated
 
-from fastapi import Depends, HTTPException, Request, status
+from fastapi import Depends, HTTPException, Query, Request, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from backend.app.api.schemas import PaperBrief
-from backend.app.db.models import Author, Paper, PaperAuthor, PaperTag, Tag, UserTag
+from backend.app.core.security import CurrentUser
+from backend.app.db.models import Author, Paper, PaperAuthor, PaperTag, Tag, User, UserTag
 from backend.app.db.session import get_db
 from backend.app.services.engine import EngineService
 
@@ -25,6 +26,25 @@ def get_engine(request: Request) -> EngineService:
 
 
 Engine = Annotated[EngineService, Depends(get_engine)]
+
+
+def get_target_user(
+    user: CurrentUser,
+    db: DbSession,
+    user_id: Annotated[int | None, Query(description="defaults to yourself; others need admin")] = None,
+) -> User:
+    """Whose recommendations to compute: the signed-in user, or (admin only) any other user. Read-only routes."""
+    if user_id is None or user_id == user.id:
+        return user
+    if user.role != "admin":
+        raise HTTPException(status.HTTP_403_FORBIDDEN, detail="only admins can look at other users")
+    target = db.get(User, user_id)
+    if target is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail=f"user {user_id} not found")
+    return target
+
+
+TargetUser = Annotated[User, Depends(get_target_user)]
 
 
 N_TOP_TAGS = 3

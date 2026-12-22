@@ -15,7 +15,9 @@
     "screenshots:stage9": "node e2e/stage9.mjs",
     "screenshots:stage10": "node e2e/stage10.mjs",
     "screenshots:stage6b": "node e2e/stage6b.mjs",
-    "screenshots:theme": "node e2e/theme.mjs"
+    "screenshots:theme": "node e2e/theme.mjs",
+    "demo:tour": "node e2e/demo_tour.mjs",
+    "report:screenshots": "node e2e/report_screenshots.mjs"
   },
   "dependencies": {
     "@fontsource/eb-garamond": "^5.3.1",

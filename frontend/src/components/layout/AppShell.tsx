@@ -21,7 +21,7 @@ function Sidebar() {
     <aside className="sticky top-0 flex h-dvh w-16 shrink-0 flex-col border-r bg-card px-2 py-4 lg:w-60 lg:px-4">
       <Link to="/feed" className="mb-6 flex justify-center px-2 lg:justify-start"><Logo compact /></Link>
       <nav aria-label="Main" className="space-y-1">
-        {PAGES.map(({ to, label, icon: Icon, soon }) => (
+        {PAGES.map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to} to={to} title={label}
             className={({ isActive }) => cn(
@@ -31,7 +31,6 @@ function Sidebar() {
           >
             <Icon aria-hidden className="size-[18px] shrink-0" strokeWidth={1.75} />
             <span className="sr-only lg:not-sr-only">{label}</span>
-            {soon && <span className="ml-auto hidden text-xs font-normal text-muted-foreground lg:inline">soon</span>}
           </NavLink>
         ))}
       </nav>

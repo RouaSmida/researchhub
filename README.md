@@ -8,21 +8,33 @@ ResearchHub recommends research papers and shows the evidence behind each one. Y
 papers close to your interests and papers outside them. It is built on CiteULike-a, a public dataset of 5,551
 researchers and 16,980 papers, for the IT430 Machine Learning course at Tunis Business School.
 
-![The feed: each recommended paper has numbered footnotes that explain it, and a bar that shows how much each method added to its score](docs/screenshots/theme_feed.png)
+**Documents:** [technical report (PDF)](docs/report/ResearchHub_Report.pdf) · [10-minute demo script](docs/demo/DEMO_SCRIPT.md) · [submission checklist](SUBMISSION_CHECKLIST.md)
+
+![The feed: each recommended paper has numbered footnotes that explain it, and a bar that shows how much each method added to its score](docs/slides_assets/03_feed_footnotes.png)
+
+| | |
+| --- | --- |
+| ![Paper page with highlighted keywords and margin-note explanations](docs/slides_assets/04_paper_margin_notes.png) | ![XAI Lab: the five methods side by side for one researcher](docs/slides_assets/05_xai_lab.png) |
+| *Paper page: highlighted keywords, explanations as margin notes* | *XAI Lab: five methods side by side* |
+| ![Profile with keywords, topics and the Bubble Meter](docs/slides_assets/02_profile.png) | ![Insights: the Research Map of all papers](docs/slides_assets/06_insights_research_map.png) |
+| *Profile: keywords, topics, Bubble Meter* | *Insights: Research Map (SPECTER2 + UMAP)* |
+| ![Discovery mode](docs/slides_assets/08_discovery.png) | ![Onboarding: pick 3 papers](docs/slides_assets/07_onboarding.png) |
+| *Discovery mode: papers outside your usual topics* | *Onboarding: pick 3 papers* |
 
 ## Features
 
 - **Five recommendation methods:** TF-IDF, SPECTER2 (a transformer trained on scientific papers), item-KNN, ALS matrix factorization, and a hybrid of the four.
 - **Reasons for every paper:** shared keywords, similar papers in your library, researchers who saved the same papers. A bar shows how much each method added to the score.
-- **Control over the feed:** Interest, Diversity and Discovery modes, an Explore slider, and topics you can boost or mute.
+- **Control over the feed:** Interest, Diversity, Discovery and Trend modes, an Explore slider, and topics you can boost or mute.
 - **Bubble Meter:** how narrow or varied your reading is, compared with the researchers of the dataset.
 - **XAI Lab:** the methods side by side for one researcher, with their overlap and their measured quality.
 - **A start without history:** new users choose topics or describe their work, and get recommendations at once.
-- **Portal:** accounts, paper search with filters, a personal library, votes and tags.
+- **Portal:** accounts, paper search with filters, a personal library, votes and tags, all stored with timestamps (a living dataset).
+- **Insights:** the dataset, OpenAlex topics and field trends with a backtest, the Research Map of all papers, and the final test results.
 
-Still to come: publication years, authors and trends (from OpenAlex), an Insights page and a research assistant.
+Future work (not implemented): a research assistant that answers questions from the recommender's own evidence (see the report, §11).
 
-### Offline results
+### Final test results
 
 Final test set, NDCG@10 with its 95% confidence interval (higher is better), measured once after every choice was
 frozen on the validation split. *Known papers* have been saved by other researchers; *new papers* have not, so
@@ -48,6 +60,25 @@ handles about 90 requests per second at 100 simultaneous users (p95 440 ms).
 
 More detail: [backend/README.md](backend/README.md) and [frontend/README.md](frontend/README.md).
 
+## Run the app
+
+```bash
+cp .env.example .env      # then fill in the values
+docker compose up -d      # db, api (4 workers) and web → http://localhost:8080
+make demo-reset           # the three demo personas (see docs/demo/DEMO_SCRIPT.md)
+```
+
+The database must hold the dataset and the API needs the fitted models: either run the pipeline below, or download them
+(see *Data and models*). `make report` builds the report PDF, and `npm run demo:tour` (in `frontend/`) rehearses the demo
+in a browser and saves the slide screenshots to `docs/slides_assets/`.
+
+## Data and models
+
+The processed data, splits, OpenAlex enrichment and fitted models (`data/processed`, `data/splits`, `data/enriched`,
+`artifacts`) are too large for git. Download them here: **[[Drive link]]**, and unzip the archive at the repository root.
+`scripts/package_submission.sh` builds the same archive from a working copy. The raw dataset is not included because it can
+be downloaded again: `git clone https://github.com/js05212/citeulike-a data/raw/citeulike-a`.
+
 ## Reproduce the ML pipeline
 
 Install the pipeline packages (CPU version of PyTorch). The `-c` option keeps the versions shared with the API identical, because
@@ -67,7 +98,7 @@ Then run the steps in this order, from the repository root:
 | 3. Enrich (optional) | `.venv/bin/python pipeline/enrich_openalex.py`, then again with `--finalize` | Years, authors and venues in `data/enriched/` |
 | 4. Embeddings | `.venv/bin/python pipeline/build_embeddings.py` | SPECTER2 vectors and the FAISS index |
 | 5. Duplicates | `.venv/bin/python pipeline/flag_duplicates.py` | Duplicate papers; the confirmed ones are never recommended twice |
-| 6. Topics | `.venv/bin/python pipeline/build_topics.py` | 60 topics in 12 groups |
+| 6. Topics | `.venv/bin/python pipeline/build_topics.py`, then `pipeline/build_openalex.py` | k-means topics (60 in 12 groups), then the OpenAlex topics (the default), directed citations and trends |
 | 7. Evaluate | `.venv/bin/python pipeline/evaluate.py` | Models tuned on the validation split in `artifacts/`, metrics in `reports/` |
 | 8. Final test | `.venv/bin/python pipeline/evaluate.py --test` | One run on the test split: `reports/metrics_test.*` (locked by `reports/TEST_LOCK`) |
 | 9. Performance | `.venv/bin/python pipeline/benchmark.py engine http loadtest memory scalability` | `reports/performance.json` (needs the database, and `requirements/loadtest.txt` for the load test) |
@@ -93,7 +124,8 @@ loadtest/        Locust load test of the API
 notebooks/       data exploration and model comparison
 reports/         measured results
 requirements/    Python packages for each part, and the locked versions
-docs/            project plan, figures, screenshots
+docs/            plan, report (LaTeX + PDF), demo script, figures, screenshots, slide assets
+scripts/         submission packaging
 data/, artifacts/   dataset and fitted models (not in git)
 docker-compose.yml  db, api and web
 ```

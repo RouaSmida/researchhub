@@ -1,6 +1,6 @@
 import { ChartNoAxesCombined, FlaskConical, Library, Newspaper, Search, UserRound, type LucideIcon } from 'lucide-react'
 
-export const PAGES: { to: string; label: string; icon: LucideIcon; soon?: boolean }[] = [
+export const PAGES: { to: string; label: string; icon: LucideIcon }[] = [
   { to: '/feed', label: 'Feed', icon: Newspaper },
   { to: '/search', label: 'Search', icon: Search },
   { to: '/library', label: 'Library', icon: Library },

@@ -1,0 +1,120 @@
+% ResearchHub technical report (IT430). Build: make report (xelatex; latexmk when installed).
+% Body = Section 1 to the end of Section 12, two columns; cover, abstract and contents in one column.
+\documentclass[11pt,a4paper,twocolumn]{article}
+
+% ---- Page and fonts ---------------------------------------------------------------------------
+\usepackage[a4paper,margin=2cm,columnsep=0.6cm,headsep=0.4cm,headheight=14pt,footskip=0.9cm]{geometry}
+\usepackage{fontspec}
+\usepackage{unicode-math}
+\setmainfont{texgyrepagella}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold,
+  ItalicFont=*-italic, BoldItalicFont=*-bolditalic, Ligatures=TeX, Numbers=Lining]
+\setmathfont{texgyrepagella-math.otf}
+\setmonofont{DejaVu Sans Mono}[Scale=0.8]
+\usepackage{microtype}
+
+% ---- Colours of the app's "Annotated preprint" theme ------------------------------------------
+\usepackage{xcolor}
+\definecolor{journal}{HTML}{1F3A5F}   % journal blue: links
+\definecolor{annotation}{HTML}{8A3B2E} % ink red: what the system writes in the margin
+\definecolor{rulegrey}{HTML}{B9B5AB}
+\definecolor{inksoft}{HTML}{444444}
+
+% ---- Structure ---------------------------------------------------------------------------------
+\usepackage{titlesec}
+\titleformat{\section}{\normalfont\large\scshape\color{journal}}{\thesection.}{0.5em}{}[{\color{rulegrey}\titlerule[0.4pt]}]
+\titleformat{\subsection}{\normalfont\itshape}{\thesubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{1.6ex plus .5ex minus .2ex}{0.8ex}
+\titlespacing*{\subsection}{0pt}{1.2ex plus .4ex minus .2ex}{0.3ex}
+\usepackage{enumitem}
+\setlist{nosep,leftmargin=1.3em}
+\usepackage{graphicx}
+\usepackage{booktabs,tabularx,makecell,array}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{R}{r}
+\renewcommand\theadfont{\scshape}
+\renewcommand\theadalign{bl}
+\newcommand\tablefont{\small\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.08}}
+\usepackage[font=small,labelfont={sc,color=annotation},labelsep=period,skip=4pt]{caption}
+\usepackage{placeins}
+\usepackage{fancyvrb}
+\DefineVerbatimEnvironment{codeblock}{Verbatim}{fontsize=\small,frame=leftline,framerule=0.4pt,rulecolor=\color{rulegrey},xleftmargin=1em}
+\newcommand\code[1]{\texttt{#1}}
+\newcommand\fillme[1]{\colorbox{yellow!40}{\textbf{#1}}}
+
+% Floats: let pages hold more text and fewer float-only pages.
+\renewcommand{\topfraction}{0.85}\renewcommand{\bottomfraction}{0.6}\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.8}\renewcommand{\dbltopfraction}{0.85}\renewcommand{\dblfloatpagefraction}{0.8}
+\setcounter{topnumber}{3}\setcounter{dbltopnumber}{2}\setcounter{totalnumber}{4}
+\clubpenalty=10000 \widowpenalty=10000 \displaywidowpenalty=10000
+
+% ---- Header, footer ----------------------------------------------------------------------------
+\usepackage{fancyhdr}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\scshape\color{inksoft}ResearchHub}
+\fancyhead[R]{\small\scshape\color{inksoft}IT430 Machine Learning · Technical report}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrule}{{\color{rulegrey}\hrule height 0.4pt}}
+
+% ---- Links -------------------------------------------------------------------------------------
+\usepackage{zref-user,zref-abspage}
+\usepackage[colorlinks=true,linkcolor=journal,citecolor=journal,urlcolor=journal,pdfauthor={Roua Smida},
+  pdftitle={ResearchHub: An Explainable Hybrid Recommender for Research Papers}]{hyperref}
+\urlstyle{same}
+\newcommand\repo{\url{https://github.com/RouaSmida/researchhub}}
+
+\begin{document}
+% ================================ Cover (one column) ============================================
+\onecolumn
+\pagenumbering{roman}
+\begin{titlepage}
+\centering
+\vspace*{3cm}
+{\scshape\large\color{inksoft} Technical report\par}
+\vspace{0.8cm}
+{\fontsize{26}{32}\selectfont ResearchHub\par}
+\vspace{0.3cm}
+{\Large\itshape An Explainable Hybrid Recommender for Research Papers\par}
+\vspace{0.6cm}
+{\color{rulegrey}\rule{0.5\textwidth}{0.4pt}\par}
+\vspace{0.8cm}
+{\large IT430 Machine Learning\par}
+{\large Tunis Business School\par}
+\vspace{1.6cm}
+{\large Roua Smida\par}
+\vspace{0.3cm}
+{\scshape Supervisor}\par
+{\large Pr.\ Montassar Ben Messaoud\par}
+\vfill
+{\large January 2027\par}
+\vspace{0.4cm}
+{\small Source code: \repo\par}
+\vspace{1cm}
+\end{titlepage}
+
+% ================================ Abstract and contents (one column) ============================
+\section*{Abstract}
+\input{abstract}
+
+\vspace{0.5em}
+\noindent\textbf{Keywords:} recommender systems · explainability · hybrid filtering · transformer embeddings · research discovery
+
+\vspace{1.5em}
+{\setlength{\parskip}{0pt}\tableofcontents}
+
+% ================================ Body (two columns) ============================================
+\twocolumn
+\pagenumbering{arabic}
+\phantomsection\label{bodystart}\zlabel{bodystart}
+\input{body}
+\FloatBarrier
+\label{bodyend}\zlabel{bodyend}
+
+% ================================ References and appendices =====================================
+\phantomsection\addcontentsline{toc}{section}{References}
+\input{references}
+\onecolumn
+\appendix
+\renewcommand{\thesection}{\Alph{section}}
+\phantomsection\label{appendixstart}\zlabel{appendixstart}
+\input{appendix}
+\end{document}

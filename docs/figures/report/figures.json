@@ -1,0 +1,56 @@
+{
+  "eda_library_size": {
+    "file": "eda_library_size.pdf",
+    "width_cm": 8.2,
+    "height_cm": 4.6,
+    "min_font_pt": 8.0
+  },
+  "eda_popularity": {
+    "file": "eda_popularity.pdf",
+    "width_cm": 8.2,
+    "height_cm": 4.6,
+    "min_font_pt": 8.0
+  },
+  "eda_keywords_vs_tags": {
+    "file": "eda_keywords_vs_tags.pdf",
+    "width_cm": 8.2,
+    "height_cm": 10.2,
+    "min_font_pt": 7.5
+  },
+  "test_main": {
+    "file": "test_main.pdf",
+    "width_cm": 17.0,
+    "height_cm": 5.0,
+    "min_font_pt": 8.0
+  },
+  "segments": {
+    "file": "segments.pdf",
+    "width_cm": 17.0,
+    "height_cm": 5.4,
+    "min_font_pt": 8.0
+  },
+  "mmr_tradeoff": {
+    "file": "mmr_tradeoff.pdf",
+    "width_cm": 17.0,
+    "height_cm": 5.0,
+    "min_font_pt": 8.0
+  },
+  "scalability": {
+    "file": "scalability.pdf",
+    "width_cm": 17.0,
+    "height_cm": 8.2,
+    "min_font_pt": 8.0
+  },
+  "research_map": {
+    "file": "research_map.pdf",
+    "width_cm": 17.0,
+    "height_cm": 8.0,
+    "min_font_pt": 7.5
+  },
+  "architecture": {
+    "file": "architecture.pdf",
+    "width_cm": 17.0,
+    "height_cm": 8.4,
+    "min_font_pt": 7.5
+  }
+}

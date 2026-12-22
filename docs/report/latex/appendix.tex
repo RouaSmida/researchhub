@@ -1,0 +1,145 @@
+\section*{Appendix A — Reproducibility}\addcontentsline{toc}{section}{Appendix A — Reproducibility}
+All commands run from the repository root inside WSL2 Ubuntu.
+
+\begin{codeblock}
+uv venv --python 3.11 .venv
+uv pip install --torch-backend cpu -r requirements/pipeline.txt -c requirements/backend.lock.txt
+uv pip install -r requirements/backend.lock.txt -r requirements/dev.txt
+git clone https://github.com/js05212/citeulike-a data/raw/citeulike-a
+.venv/bin/python pipeline/load_raw.py
+.venv/bin/python pipeline/split.py
+.venv/bin/python pipeline/enrich_openalex.py          # OpenAlex (key in .env); then --retry-unmatched, --finalize
+.venv/bin/python pipeline/build_embeddings.py
+.venv/bin/python pipeline/flag_duplicates.py
+.venv/bin/python pipeline/build_topics.py
+.venv/bin/python pipeline/build_openalex.py         # OpenAlex topics, directed citations, trends
+.venv/bin/python pipeline/evaluate.py                 # validation: tuning and artifacts
+.venv/bin/python pipeline/eval_profiles_coldstart.py  # validation: profile ablation, new-user cold start
+.venv/bin/python pipeline/evaluate_openalex.py       # validation: topic providers, scenario A rerun, trend mode
+.venv/bin/python pipeline/explain_example.py         # rule firing rates (300 users)
+.venv/bin/python pipeline/evaluate.py --test          # the single, locked test run
+.venv/bin/python pipeline/benchmark.py engine http loadtest memory scalability
+.venv/bin/python pipeline/build_insights.py         # Insights page data (UMAP map)
+docker compose up -d                                  # db, api (4 workers) and web
+\end{codeblock}
+
+\code{.env} must hold the keys listed in \code{.env.example}. Data and artifacts download: \fillme{[[FILL: Drive link]]}
+
+\section*{Appendix B — Use of AI assistance}\addcontentsline{toc}{section}{Appendix B — Use of AI assistance}
+This project was developed with the help of an AI assistant (Claude) for planning, code generation and documentation, as encouraged in the course. Every component was reviewed, run and tested by me: 191 automated tests, a single locked test-set run, and every reported number comes from the scripts in the repository. Design decisions (data handling, evaluation protocol, thresholds) are justified in this report from measured evidence.
+
+\section*{Appendix C — Detailed results tables}\addcontentsline{toc}{section}{Appendix C — Detailed results tables}
+\setcounter{table}{0}\renewcommand{\thetable}{C.\arabic{table}}
+Secondary tables referenced from the body: validation and full test results, the full significance table, response time, throughput and memory.
+
+\begin{table}[!htb]
+\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\caption{Validation results, warm users, K = 10 (models fitted on train; 5,551 users)}\label{tab:18}
+\begin{tabularx}{\linewidth}{@{}LRRRRRRRRRR@{}}
+\toprule
+\thead{Strategy} & \thead{P@10} & \thead{R@10} & \thead{NDCG@10} & \thead{MAP@10} & \thead{MRR@10} & \thead{HR@10} & \thead{Coverage} & \thead{ILD} & \thead{Novelty} & \thead{Serendipity} \\
+\midrule
+Random & 0.0002 & 0.0003 & 0.0002 & 0.0001 & 0.0004 & 0.0018 & 0.9679 & 0.1840 & 9.50 & 0.0002 \\
+MostPopular & 0.0039 & 0.0120 & 0.0083 & 0.0041 & 0.0137 & 0.0371 & 0.0011 & 0.1287 & 5.35 & 0.0000 \\
+TF-IDF & 0.0297 & 0.1194 & 0.0776 & 0.0470 & 0.0940 & 0.2491 & 0.5855 & 0.1002 & 9.25 & 0.0291 \\
+SPECTER2 & 0.0231 & 0.0927 & 0.0586 & 0.0336 & 0.0742 & 0.2009 & 0.3933 & 0.0744 & 9.05 & 0.0217 \\
+Item-KNN & 0.0446 & 0.1492 & 0.1074 & 0.0677 & 0.1354 & 0.3030 & 0.6828 & 0.1239 & 9.43 & 0.0432 \\
+ALS & 0.0612 & 0.2096 & 0.1510 & 0.0976 & 0.1871 & 0.4039 & 0.6908 & 0.1168 & 8.62 & 0.0583 \\
+\textbf{Hybrid} & 0.0649 & 0.2258 & 0.1614 & 0.1048 & 0.1966 & 0.4313 & 0.7235 & 0.1084 & 8.71 & 0.0621 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[!htb]
+\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\caption{Final test results, warm users, K = 10, mean and 95\% bootstrap CI over 5,551 users (models refitted on train + validation)}\label{tab:19}
+\begin{tabularx}{\linewidth}{@{}Lrrrrrrr@{}}
+\toprule
+\thead{Metric} & \thead{Random} & \thead{MostPopular} & \thead{TF-IDF} & \thead{SPECTER2} & \thead{Item-KNN} & \thead{ALS} & \thead{\textbf{Hybrid}} \\
+\midrule
+NDCG@10 & \makecell[tr]{0.001\\ \scriptsize [0.000, 0.001]} & \makecell[tr]{0.013\\ \scriptsize [0.012, 0.015]} & \makecell[tr]{0.112\\ \scriptsize [0.107, 0.116]} & \makecell[tr]{0.082\\ \scriptsize [0.078, 0.086]} & \makecell[tr]{0.187\\ \scriptsize [0.180, 0.194]} & \makecell[tr]{0.244\\ \scriptsize [0.237, 0.252]} & \makecell[tr]{0.263\\ \scriptsize [0.255, 0.271]} \\
+Recall@10 & \makecell[tr]{0.001\\ \scriptsize [0.000, 0.001]} & \makecell[tr]{0.013\\ \scriptsize [0.011, 0.015]} & \makecell[tr]{0.129\\ \scriptsize [0.124, 0.134]} & \makecell[tr]{0.097\\ \scriptsize [0.092, 0.102]} & \makecell[tr]{0.180\\ \scriptsize [0.174, 0.187]} & \makecell[tr]{0.244\\ \scriptsize [0.236, 0.251]} & \makecell[tr]{0.259\\ \scriptsize [0.251, 0.266]} \\
+P@10 & \makecell[tr]{0.001\\ \scriptsize [0.000, 0.001]} & \makecell[tr]{0.008\\ \scriptsize [0.008, 0.009]} & \makecell[tr]{0.062\\ \scriptsize [0.060, 0.065]} & \makecell[tr]{0.048\\ \scriptsize [0.046, 0.050]} & \makecell[tr]{0.109\\ \scriptsize [0.105, 0.114]} & \makecell[tr]{0.145\\ \scriptsize [0.140, 0.150]} & \makecell[tr]{0.153\\ \scriptsize [0.148, 0.158]} \\
+MAP@10 & \makecell[tr]{0.000\\ \scriptsize [0.000, 0.000]} & \makecell[tr]{0.006\\ \scriptsize [0.005, 0.007]} & \makecell[tr]{0.061\\ \scriptsize [0.057, 0.064]} & \makecell[tr]{0.042\\ \scriptsize [0.039, 0.044]} & \makecell[tr]{0.126\\ \scriptsize [0.120, 0.132]} & \makecell[tr]{0.167\\ \scriptsize [0.160, 0.173]} & \makecell[tr]{0.180\\ \scriptsize [0.173, 0.186]} \\
+MRR@10 & \makecell[tr]{0.001\\ \scriptsize [0.001, 0.002]} & \makecell[tr]{0.028\\ \scriptsize [0.024, 0.032]} & \makecell[tr]{0.183\\ \scriptsize [0.175, 0.190]} & \makecell[tr]{0.139\\ \scriptsize [0.132, 0.146]} & \makecell[tr]{0.289\\ \scriptsize [0.278, 0.300]} & \makecell[tr]{0.355\\ \scriptsize [0.344, 0.366]} & \makecell[tr]{0.388\\ \scriptsize [0.377, 0.400]} \\
+Coverage & \makecell[tr]{0.968\\ \scriptsize [0.963, 0.973]} & \makecell[tr]{0.001\\ \scriptsize [0.001, 0.001]} & \makecell[tr]{0.570\\ \scriptsize [0.564, 0.575]} & \makecell[tr]{0.386\\ \scriptsize [0.382, 0.390]} & \makecell[tr]{0.675\\ \scriptsize [0.669, 0.681]} & \makecell[tr]{0.696\\ \scriptsize [0.690, 0.702]} & \makecell[tr]{0.725\\ \scriptsize [0.719, 0.730]} \\
+ILD & \makecell[tr]{0.184\\ \scriptsize [0.184, 0.184]} & \makecell[tr]{0.130\\ \scriptsize [0.130, 0.130]} & \makecell[tr]{0.100\\ \scriptsize [0.100, 0.101]} & \makecell[tr]{0.075\\ \scriptsize [0.075, 0.076]} & \makecell[tr]{0.120\\ \scriptsize [0.119, 0.120]} & \makecell[tr]{0.116\\ \scriptsize [0.116, 0.117]} & \makecell[tr]{0.108\\ \scriptsize [0.107, 0.108]} \\
+Novelty & \makecell[tr]{9.32\\ \scriptsize [9.31, 9.33]} & \makecell[tr]{5.15\\ \scriptsize [5.15, 5.15]} & \makecell[tr]{9.07\\ \scriptsize [9.06, 9.08]} & \makecell[tr]{8.87\\ \scriptsize [8.86, 8.89]} & \makecell[tr]{9.14\\ \scriptsize [9.12, 9.16]} & \makecell[tr]{8.46\\ \scriptsize [8.44, 8.48]} & \makecell[tr]{8.55\\ \scriptsize [8.53, 8.57]} \\
+Serendipity & \makecell[tr]{0.001\\ \scriptsize [0.000, 0.001]} & \makecell[tr]{0.000\\ \scriptsize [0.000, 0.000]} & \makecell[tr]{0.061\\ \scriptsize [0.059, 0.063]} & \makecell[tr]{0.046\\ \scriptsize [0.044, 0.048]} & \makecell[tr]{0.106\\ \scriptsize [0.101, 0.110]} & \makecell[tr]{0.138\\ \scriptsize [0.134, 0.144]} & \makecell[tr]{0.146\\ \scriptsize [0.141, 0.152]} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[!htb]
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\caption{Full significance table: hybrid minus each single strategy, per-user NDCG@10 on test (Holm correction over 6 comparisons; with 1,000 resamples the smallest possible bootstrap p is 0.002, i.e. 0.012 after Holm)}\label{tab:9full}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+\thead{Hybrid vs} & \thead{Mean diff.\\ {[95\% CI]}} & \thead{Relative} & \thead{Wilcoxon p} & \thead{Bootstrap p} & \thead{Rank-biserial} & \thead{Wins / ties\\/ losses} \\
+\midrule
+Random & \makecell[tr]{+0.262\\ \scriptsize [+0.254, +0.270]} & +41514\% & < 1e-300 & 0.012 & 1.00 & 3,572 / 1,974 / 5 \\
+MostPopular & \makecell[tr]{+0.250\\ \scriptsize [+0.242, +0.258]} & +1926\% & < 1e-300 & 0.012 & 0.96 & 3,508 / 1,898 / 145 \\
+TF-IDF & \makecell[tr]{+0.151\\ \scriptsize [+0.144, +0.159]} & +135\% & 4.9e-290 & 0.012 & 0.67 & 3,019 / 1,653 / 879 \\
+SPECTER2 & \makecell[tr]{+0.180\\ \scriptsize [+0.173, +0.188]} & +219\% & < 1e-300 & 0.012 & 0.78 & 3,179 / 1,691 / 681 \\
+ItemKNN & \makecell[tr]{+0.076\\ \scriptsize [+0.071, +0.081]} & +41\% & 1.3e-186 & 0.012 & 0.57 & 2,553 / 2,026 / 972 \\
+ALS & \makecell[tr]{+0.019\\ \scriptsize [+0.016, +0.021]} & +8\% & 3.8e-59 & 0.012 & 0.34 & 1,906 / 2,582 / 1,063 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+
+\begin{table}[!htb]
+\centering\tablefont
+\caption{Response time in ms for 200 different users per mode, k = 10 (engine: no HTTP; HTTP: one uvicorn worker, after 30 warm-up calls)}\label{tab:20}
+\begin{tabularx}{\linewidth}{@{}LRRRRR@{}}
+\toprule
+\thead{Mode} & \thead{Scoring\\p50} & \thead{Re-ranking\\p50} & \thead{Explanation p50\\(10 papers)} & \thead{Engine total\\p50 / p95 / p99} & \thead{HTTP\\p50 / p95 / p99} \\
+\midrule
+interest & 7.2 & 0.2 & 9.3 & 21.3 / 35.3 / 49.0 & 46.1 / 74.8 / 84.4 \\
+diversity & 6.7 & 0.7 & 9.4 & 17.9 / 37.5 / 50.7 & 45.7 / 78.7 / 89.9 \\
+discovery & 13.0 & 0.6 & 10.2 & 23.0 / 37.9 / 44.4 & 46.1 / 74.9 / 84.5 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[!htb]
+\centering\tablefont
+\caption{Throughput under a Locust load test (60\% recommendations, 25\% paper pages, 15\% search; think time 0.5–1.5 s; 40 s per run; the Docker stack was measured at 100 users only)}\label{tab:21}
+\begin{tabularx}{\linewidth}{@{}LRRRR@{}}
+\toprule
+\thead{Configuration} & \thead{Users} & \thead{Requests/s} & \thead{p95 (ms)} & \thead{Errors} \\
+\midrule
+Development server, 1 worker & 10 & 9.4 & 130 & 0 of 368 \\
+Development server, 1 worker & 50 & 26.7 & 1,500 & 0 of 1,051 \\
+Development server, 1 worker & 100 & 3.1 & 32,000 & 27 of 100 \\
+Development server, 4 workers & 10 & 9.8 & 82 & 0 of 384 \\
+Development server, 4 workers & 50 & 48.0 & 120 & 0 of 1,888 \\
+Development server, 4 workers & 100 & 89.0 & 440 & 0 of 3,500 \\
+Docker Compose, 4 workers & 100 & 87.5 & 410 & 0 of 3,437 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[!htb]
+\centering\tablefont
+\caption{Memory: in-memory size of each loaded artifact and resident memory (RSS) of the API, in MB}\label{tab:22}
+\begin{tabularx}{\linewidth}{@{}LL@{}}
+\toprule
+\thead{Item} & \thead{MB} \\
+\midrule
+TF-IDF (paper matrix, its transpose, user profiles) & 90.1 \\
+SPECTER2 embeddings & 49.7 \\
+SPECTER2 centred copy (MMR, explanations) & 49.7 \\
+FAISS index (flat inner product) & 49.7 \\
+ItemKNN top-100 neighbours & 11.5 \\
+ALS factors (users + papers) & 22.0 \\
+Train user-item matrix & 1.1 \\
+\textbf{Total of the loaded artifacts} & \textbf{273.8} \\
+API worker, resident memory at startup & 721 \\
+API worker after 600 requests & 737 \\
+API, 1 worker, peak under load & 832 \\
+API, 4 workers, peak under load & 2,939 \\
+Docker api container, 4 workers, under load & 2,703 (2.64 GiB) \\
+\bottomrule
+\end{tabularx}
+\end{table}

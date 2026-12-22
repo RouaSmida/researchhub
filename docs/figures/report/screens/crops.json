@@ -1,0 +1,50 @@
+{
+  "feed_card": {
+    "file": "screens/feed_card.png",
+    "css_width": 808,
+    "css_height": 385,
+    "min_font_px": 12,
+    "smallest_text": "Human-Computer Interaction",
+    "device_scale": 2
+  },
+  "paper_page": {
+    "file": "screens/paper_page.png",
+    "css_width": 730,
+    "css_height": 443,
+    "min_font_px": 12,
+    "smallest_text": "Method:",
+    "device_scale": 2
+  },
+  "xai_left": {
+    "file": "screens/xai_left.png",
+    "css_width": 385,
+    "css_height": 384,
+    "min_font_px": 12,
+    "smallest_text": "Content: shared words",
+    "device_scale": 2
+  },
+  "xai_right": {
+    "file": "screens/xai_right.png",
+    "css_width": 385,
+    "css_height": 384,
+    "min_font_px": 12,
+    "smallest_text": "lists",
+    "device_scale": 2
+  },
+  "paper_page_print": {
+    "file": "screens/paper_page_print.png",
+    "css_width": 730,
+    "css_height": 443,
+    "min_font_px": 12,
+    "smallest_text": "Method:",
+    "device_scale": 2
+  },
+  "xai_lab": {
+    "file": "screens/xai_lab.png",
+    "css_width": 794,
+    "css_height": 384,
+    "min_font_px": 12,
+    "smallest_text": "Content: shared words",
+    "device_scale": 2
+  }
+}

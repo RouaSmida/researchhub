@@ -75,7 +75,7 @@ in a browser and saves the slide screenshots to `docs/slides_assets/`.
 ## Data and models
 
 The processed data, splits, OpenAlex enrichment and fitted models (`data/processed`, `data/splits`, `data/enriched`,
-`artifacts`) are too large for git. Download them here: **[[Drive link]]**, and unzip the archive at the repository root.
+`artifacts`) are too large for git. Download them from the [Google Drive folder](https://drive.google.com/drive/folders/1bwNkHnQgcj-W2iAzXcVHCR0A95QeQsR6?usp=drive_link), which holds `researchhub_data_artifacts.zip` and, later, the demo video; unzip the archive at the repository root.
 `scripts/package_submission.sh` builds the same archive from a working copy. The raw dataset is not included because it can
 be downloaded again: `git clone https://github.com/js05212/citeulike-a data/raw/citeulike-a`.
 

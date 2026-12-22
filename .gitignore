@@ -234,3 +234,8 @@ data/processed/*
 # Frozen evaluation splits (rebuilt by pipeline/split.py)
 data/splits/*
 !data/splits/.gitkeep
+
+# Demo video: rendered MP4s and raw recordings (regenerate with npm run demo:record + scripts/demo_video.py)
+docs/demo/video/*.mp4
+docs/demo/video/raw/
+docs/demo/video/stills/

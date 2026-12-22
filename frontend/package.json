@@ -17,6 +17,7 @@
     "screenshots:stage6b": "node e2e/stage6b.mjs",
     "screenshots:theme": "node e2e/theme.mjs",
     "demo:tour": "node e2e/demo_tour.mjs",
+    "demo:record": "node e2e/demo_record.mjs",
     "report:screenshots": "node e2e/report_screenshots.mjs"
   },
   "dependencies": {

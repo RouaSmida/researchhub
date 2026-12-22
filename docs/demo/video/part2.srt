@@ -1,0 +1,102 @@
+1
+00:00:00,100 --> 00:00:05,100
+Part 2: how ResearchHub explains its
+recommendations, and how the methods compare.
+
+2
+00:00:08,949 --> 00:00:12,282
+Every recommendation carries its evidence as numbered footnotes.
+
+3
+00:00:12,582 --> 00:00:21,749
+This paper shares the keywords relationships and interactive with 4
+of her papers, and 8 researchers with libraries like hers saved it.
+
+4
+00:00:22,049 --> 00:00:30,799
+The footnotes come from eight rules checked against real data, from
+shared keywords and close papers to citations, authors and trends.
+
+5
+00:00:31,728 --> 00:00:36,728
+The match bar shows how much each method added to the score.
+
+6
+00:00:37,028 --> 00:00:44,111
+For this paper ALS adds 55%, her Human-Computer
+Interaction boost 31%, and the other three methods 14%.
+
+7
+00:00:47,943 --> 00:00:53,776
+On the paper page, the same evidence becomes
+margin notes, like an annotated preprint.
+
+8
+00:00:55,103 --> 00:01:00,936
+The highlighted words in the abstract are
+the keywords she shares with this paper.
+
+9
+00:01:03,021 --> 00:01:08,854
+Below, the similar papers come from SPECTER2:
+the closest in meaning, whoever reads them.
+
+10
+00:01:11,625 --> 00:01:19,958
+The XAI Lab compares the five methods for the same
+researcher, with the top 10 of each side by side.
+
+11
+00:01:21,365 --> 00:01:28,448
+For Amira, the five lists hold 38 different
+papers, and 28 were found by one method only.
+
+12
+00:01:29,791 --> 00:01:34,791
+Pointing at a paper highlights it in every list that contains it.
+
+13
+00:01:36,629 --> 00:01:42,879
+Clicking it opens a drawer with each method’s
+rank for this paper, and its reasons.
+
+14
+00:01:43,179 --> 00:01:49,846
+Item-KNN ranks it 10th, ALS and the hybrid
+1st, and TF-IDF and SPECTER2 not at all.
+
+15
+00:01:54,069 --> 00:02:00,319
+The overlap matrix shows it too: SPECTER2
+shares no paper with TF-IDF, item-KNN or ALS.
+
+16
+00:02:00,619 --> 00:02:06,452
+The closest pair is ALS and the hybrid, with a Jaccard overlap of 0.33.
+
+17
+00:02:06,752 --> 00:02:11,336
+The methods see different evidence, which is why blending them helps.
+
+18
+00:02:15,189 --> 00:02:23,522
+These are the final results on the test split, run once and
+locked, with 95% bootstrap intervals over 5,551 researchers.
+
+19
+00:02:24,445 --> 00:02:31,112
+The hybrid reaches an NDCG at 10 of 0.263,
+and ALS, the best single model, 0.244.
+
+20
+00:02:31,412 --> 00:02:35,995
+Item-KNN gets 0.187, TF-IDF 0.112, SPECTER2 0.082, and popularity only 0.013.
+
+21
+00:02:36,719 --> 00:02:42,552
+That is 8% better than ALS: a moderate
+gain, but significant after Holm correction.
+
+22
+00:02:42,852 --> 00:02:47,019
+The hybrid wins for 1,906 researchers and loses for 1,063.

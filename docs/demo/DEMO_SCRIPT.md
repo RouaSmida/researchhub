@@ -1,8 +1,23 @@
-# ResearchHub — functional demonstration script (10 minutes)
+# ResearchHub — functional demonstration script (9:45)
 
-Four parts of about 2½ minutes each, so you can record them one at a time. Each step gives the page, what to click, what appears, and what to say.
+The demo video has a title card and four parts, recorded one at a time. The **Say** column is the voice-over, one sentence per subtitle cue. Read it at about 2.4 words per second. The recorded video holds still for exactly that long after each step.
 
-All the numbers below were checked against the running app (`npm run demo:tour`, 45 checks) or come from `reports/metrics_test.json` (the single locked test run). Don't round them differently while speaking.
+- The video is recorded automatically by `frontend/e2e/demo_record.mjs` and assembled by `scripts/demo_video.py` (see "Making the video" at the end).
+- The subtitles burned into `docs/demo/video/*_subtitled.mp4` are these sentences, word for word. `demo_video.py` refuses to build if they differ.
+- `docs/demo/video/voiceover_script.md` gives each sentence's start time, for reading against the video.
+
+All the numbers come from `reports/metrics_test.json` (the single locked test run) or from the report (validation results, §7.6 and §9). The recorder checks the counts the app shows on screen before it records each step. Don't round them differently while speaking.
+
+## Time budget
+
+| Section | Budget | Content | Deliverable 3 item |
+|---|---|---|---|
+| Title card | 0:15 | "ResearchHub: demo — Roua Smida" | |
+| Part 1 | 2:40 | Amira's profile (keywords, topics, Bubble Meter, interest groups); feed: Hybrid / ALS / TF-IDF; mute and boost a topic, then restore | How interests are identified; how recommendations are generated |
+| Part 2 | 3:00 | Footnotes and contribution bar → paper page (margin notes, highlighted keywords) → XAI Lab (5 columns, per-paper drawer, overlap) → test results table | How the system explains; how the approaches compare |
+| Part 3 | 2:45 | Diversity with Explore → Discovery → Explore again (the accuracy/diversity trade) → Trend (opt-in, weak signal) → Salma: onboarding "pick 3 papers" → first explained recommendations | At least two advanced strategies (diversity, discovery, trend, cold start) |
+| Part 4 | 1:30 | Youssef: profile from 3 papers → feed → save, vote, tag → contributions counter → Insights: papers per year, emerging subfields, Bubble Meter distribution → Research Map | Profiles that differ; the living dataset |
+| **Total** | **9:40–9:55** | Never above 9:55; hard limit 10:00 | |
 
 ## Before recording
 
@@ -11,73 +26,108 @@ docker compose up -d          # db, api, web → http://localhost:8080
 make demo-reset               # the three personas back to their starting state
 ```
 
-- Use a 1600 × 1000 browser window in the light theme, with nobody logged in.
-- The password of all three personas is `DEMO_PASSWORD` from `.env`.
-- Run `make demo-reset` again before re-recording any part, because Parts 2 and 4 save, vote, tag and pick papers.
-
 | Persona | Email | Starting state |
 |---|---|---|
 | Amira, established researcher | `amira.demo@researchhub.local` | A copy of dataset researcher 503's training library (22 papers). Human-Computer Interaction is boosted and Education is muted. |
+| Salma, cold start | `salma.demo@researchhub.local` | 3 topics chosen at sign-up (Artificial Intelligence, Cognitive Neuroscience, Experimental and Cognitive Psychology); no saves |
 | Youssef, new researcher with 3 saves | `youssef.demo@researchhub.local` | 3 recommender-systems papers saved |
-| Salma, cold start | `salma.demo@researchhub.local` | 3 topics chosen at onboarding (Artificial Intelligence, Cognitive Neuroscience, Experimental and Cognitive Psychology); no saves |
 
-The shot list (the screenshots in `docs/slides_assets/`) is at the end.
+All three log in with `DEMO_PASSWORD` from `.env`. Each part starts after `make demo-reset`, in a fresh browser, and logs in through the login page.
+
+---
+
+## Title card (0:15)
+
+| # | Screen | Say |
+|---|---|---|
+| 0.1 | Title card: "ResearchHub: demo", Roua Smida, IT430 · Tunis Business School | Hello, I am Roua Smida, and this is ResearchHub, a paper recommender that explains every recommendation. It is built on CiteULike-a, and follows three researchers: Amira, Salma and Youssef. |
+
+## Part 1 — How interests are identified, and how recommendations are generated (2:15)
+
+| # | Page | Action | Say |
+|---|---|---|---|
+| 1.1 | Login | Type Amira's email and password, **Log in** | Part 1: how ResearchHub identifies research interests. Amira is an established researcher. Her library copies the 22 papers of CiteULike researcher 503. |
+| 1.2 | Profile | Sidebar **Profile** | Her profile shows what the system reads from her library, in three ways. |
+| 1.3 | Profile | Point at the keywords (design, games, game, hci…) | First, TF-IDF keywords: the most distinctive words of her 22 papers, such as design, games and HCI. |
+| 1.4 | Profile | Point at "Human-Computer Interaction 8 · 36%" | Second, OpenAlex topics: Human-Computer Interaction comes first, with 8 papers, or 36% of her library. |
+| 1.5 | Profile | Point at the **Bubble Meter** (62) | The Bubble Meter measures how concentrated her reading is over the 24 OpenAlex fields. She scores 62 out of 100: she reads in 5 of 24 research areas, and 78% of researchers read in a tighter bubble. |
+| 1.6 | Profile | Scroll to **Your interest groups** | Third, SPECTER2 groups her papers by meaning. She has two interest groups: games and design, with 17 papers, and stereotypes and affective taste, with 5. Each group keeps its own centroid, so a single average never blurs two subjects. |
+| 1.7 | Profile | Scroll to **Tune your interests**, point at the HCI boost | She can correct the profile herself: Human-Computer Interaction is boosted and Education is muted. |
+| 1.8 | Feed | **See the effect on your feed**, point at **Method** | Recommendations come from four generators, TF-IDF, SPECTER2, item-KNN and ALS, which each propose 200 candidates. The hybrid blends their normalized scores, then a re-ranker applies the chosen mode. |
+| 1.9 | Feed | Method **ALS**, point at the second paper | With ALS, the list comes from the reading patterns of 5,551 researchers. The first paper stays, but the papers below it change. |
+| 1.10 | Feed | Method **TF-IDF**, point at the first paper | TF-IDF matches distinctive words instead, so Heuristic evaluation for games moves to the top. |
+| 1.11 | Feed | Method **Hybrid** | The hybrid is the default, because it scored best on the test set. |
+| 1.12 | Profile | **Tune your interests**: **Mute** Human-Computer Interaction, **Boost** Artificial Intelligence | She can retune her profile at any time: here she mutes Human-Computer Interaction and boosts Artificial Intelligence. |
+| 1.13 | Feed | **See the effect on your feed**, point at an Artificial Intelligence paper | Her feed changes at once: no Human-Computer Interaction paper is left, and all 10 are now in Artificial Intelligence. Muting a topic removes its papers before ranking, in every mode. |
+| 1.14 | Profile | **Boost** Human-Computer Interaction again, un-boost Artificial Intelligence | She puts her profile back as it was before Part 2. |
+
+## Part 2 — How recommendations are explained, and how the approaches compare (2:45)
+
+| # | Page | Action | Say |
+|---|---|---|---|
+| 2.1 | Login | Log in as Amira | Part 2: how ResearchHub explains its recommendations, and how the methods compare. |
+| 2.2 | Feed, first card | Scroll to it, **+2 more** under the footnotes | Every recommendation carries its evidence as numbered footnotes. This paper shares the keywords relationships and interactive with 4 of her papers, and 8 researchers with libraries like hers saved it. The footnotes come from eight rules checked against real data, from shared keywords and close papers to citations, authors and trends. |
+| 2.3 | Feed, first card | Hover the **Match** bar (TF-IDF 2%, SPECTER2 6%, ItemKNN 6%, ALS 55%, Your topics 31%) | The match bar shows how much each method added to the score. For this paper ALS adds 55%, her Human-Computer Interaction boost 31%, and the other three methods 14%. |
+| 2.4 | Paper page | Click the title → **See why, and similar papers** | On the paper page, the same evidence becomes margin notes, like an annotated preprint. |
+| 2.5 | Paper page | Point at a highlighted word in the abstract | The highlighted words in the abstract are the keywords she shares with this paper. |
+| 2.6 | Paper page | Scroll to **Similar papers** | Below, the similar papers come from SPECTER2: the closest in meaning, whoever reads them. |
+| 2.7 | XAI Lab | Sidebar **XAI Lab** | The XAI Lab compares the five methods for the same researcher, with the top 10 of each side by side. |
+| 2.8 | XAI Lab | Point at "The five lists hold 38 different papers…" | For Amira, the five lists hold 38 different papers, and 28 were found by one method only. |
+| 2.9 | XAI Lab | Point at a hybrid paper that is in 3 lists | Pointing at a paper highlights it in every list that contains it. |
+| 2.10 | XAI Lab | Click it: the drawer shows ItemKNN rank 10, ALS rank 1, Hybrid rank 1, "Not ranked by TF-IDF, SPECTER2"; then **Close** | Clicking it opens a drawer with each method’s rank for this paper, and its reasons. Item-KNN ranks it 10th, ALS and the hybrid 1st, and TF-IDF and SPECTER2 not at all. |
+| 2.11 | XAI Lab | Scroll to **Overlap of the lists**, point at the SPECTER2 row | The overlap matrix shows it too: SPECTER2 shares no paper with TF-IDF, item-KNN or ALS. The closest pair is ALS and the hybrid, with a Jaccard overlap of 0.33. The methods see different evidence, which is why blending them helps. |
+| 2.12 | Insights | Sidebar **Insights**, scroll to **Final results on the test split** | These are the final results on the test split, run once and locked, with 95% bootstrap intervals over 5,551 researchers. |
+| 2.13 | Insights | Point at the Hybrid row (0.2628 [0.2552, 0.2706]) | The hybrid reaches an NDCG at 10 of 0.263, and ALS, the best single model, 0.244. Item-KNN gets 0.187, TF-IDF 0.112, SPECTER2 0.082, and popularity only 0.013. |
+| 2.14 | Insights | Point at "Hybrid vs ALS: NDCG@10 difference 0.0187 [0.0163, 0.0210], +8% relative" | That is 8% better than ALS: a moderate gain, but significant after Holm correction. The hybrid wins for 1,906 researchers and loses for 1,063. |
+
+## Part 3 — Advanced strategies and cold start (2:45)
+
+| # | Page | Action | Say |
+|---|---|---|---|
+| 3.1 | Login | Log in as Amira | Part 3: the advanced strategies, which re-rank the same candidates for a different goal. |
+| 3.2 | Feed | Mode **Diversity** | Diversity mode uses MMR, maximal marginal relevance, with at most 3 papers per subfield. |
+| 3.3 | Feed | Drag **Explore** from 30% to 45%; "Variety counts for 45% and match for 55%" | The Explore slider sets the trade-off: at 45%, variety counts for 45% and match for 55%. On validation, diversity mode raises list diversity from 0.108 to 0.128. |
+| 3.4 | Feed | Mode **Discovery** | Discovery mode leaves her main topics on purpose, and looks in sibling subfields of the same field. |
+| 3.5 | Feed | Point at the "New topic for you" footnote | Each paper says so: a new topic for her, outside her usual topics but close to one she reads. On validation, 96.8% of discovery papers fall outside the user’s top topics. |
+| 3.6 | Feed | Drag **Explore** back to 30% (mode returns to Diversity) | Explore trades accuracy for diversity, yet at 30%, the value tuned on validation, it costs none: NDCG at 10 0.1459 against 0.1457. The cost of diversity mode comes from its cap of 3 papers per subfield, so Interest stays the default. |
+| 3.7 | Feed | Mode **Trend**, point at the **Trend** slider (20%) — about 20 s | Trend mode moves rising subfields up, with a weight of 0.20 set on this slider. It is opt-in and never the default, because our backtest shows the trend signal is weak. |
+| 3.8 | Login | Account menu → **Log out** → **Log in** as Salma | Now Salma, a cold start: she chose 3 topics when she signed up, and has saved no papers. |
+| 3.9 | Feed | Point at "Your library is empty, so these papers come from the 3 topics you chose" | With an empty library, her feed can only use those topics, and it says so. |
+| 3.10 | Onboarding | Open `/onboarding`: "Pick 3 papers you like" | Onboarding therefore asks for three papers first, with popular papers from her topics to choose from. On validation, topics alone give an NDCG at 10 of only 0.010, no better than popularity. |
+| 3.11 | Onboarding | **Pick** three papers | She picks three papers she knows; they also start her library. |
+| 3.12 | Feed | **Show my recommendations** | Three clicks later, she gets the full hybrid, with every method and mode switched on. |
+| 3.13 | Feed, first card | Point at its footnotes | Each paper is explained from the start: 24 researchers with libraries like hers saved this one, and it is in Artificial Intelligence. |
+
+## Part 4 — The living dataset and the Research Map (1:30)
+
+| # | Page | Action | Say |
+|---|---|---|---|
+| 4.1 | Login | Log in as Youssef | Part 4: Youssef, a new researcher with only 3 saved papers on recommender systems. |
+| 4.2 | Profile | Sidebar **Profile**: keywords of his 3 papers, Information Systems 3 · 100%, Bubble Meter 100 | Even 3 papers give him a profile: keywords such as recommender systems and collaborative filtering, all in Information Systems. |
+| 4.3 | Feed | Sidebar **Feed**, point at the first paper | His feed already fits: the first paper is Item-based collaborative filtering recommendation algorithms. On validation, 3 saved papers recover 70% of the accuracy of a full library. |
+| 4.4 | Feed | **Save**, then **Thumbs up** on the first card | He saves it and votes it up. |
+| 4.5 | Paper page | Title → **See why, and similar papers** → type `demo recsys` in **New tag** → **Add** | He also adds a tag of his own. |
+| 4.6 | Library | Sidebar **Library**: Saved papers 4, Votes 1, Added tags 1 | CiteULike-a is a frozen 2010 snapshot, but ResearchHub keeps it alive. His contributions counter now shows 4 saved papers, 1 vote and 1 added tag. Each one is stored with a timestamp, as data the original dataset never had. |
+| 4.7 | Insights | Sidebar **Insights** → **Papers per year and field trends**, then scroll to **Emerging subfields** (about 10 s) | Insights describes the dataset itself: papers per year in each field, from OpenAlex publication years. Below, the fastest-growing subfields, such as Cancer Research and Molecular Biology, are flagged as emerging. |
+| 4.8 | Insights | **Bubble Meter of all researchers**: "you are here (100)" | On the Bubble Meter of all 5,551 researchers, he is here, at 100, with the 814 who read in a single field. |
+| 4.9 | Insights | **Research Map** (10–15 s) | Last, the Research Map places all 16,980 papers by meaning, with his library and recommendations marked. Interests, recommendations, explanations, and a dataset that keeps growing: that is ResearchHub. |
+
+If Part 4 has to be shortened, cut the second sentence of 4.7 first, then the last sentence of 4.6.
 
 ---
 
-## Part 1 — The problem, and how interests are identified (≈ 2:30)
+## Making the video
 
-| # | Page | Click | What appears | Say |
-|---|---|---|---|---|
-| 1.1 | Landing `/` | Nothing. Scroll down slowly to "What a recommendation looks like". | The title, the one-line abstract, and one real recommendation with its footnotes and match bar. | "Most recommenders tell you what to read. ResearchHub also tells you why. This is a real result for one of the 5,551 CiteULike-a researchers." |
-| 1.2 | Login | **Log in** → `amira.demo@researchhub.local` → **Log in** | Amira's feed. | "Amira is an established researcher. Her library is a copy of dataset researcher 503's 22 papers." |
-| 1.3 | Profile | Sidebar **Profile** | "Keywords of your 22 papers" (design, games, game, hci…); "Topics you read", with Human-Computer Interaction first at 8 papers · 36%. | "Interests are identified in three ways. First, TF-IDF keywords of her papers. Second, OpenAlex topics: her library is 36% Human-Computer Interaction." |
-| 1.4 | Profile | Point at the **Bubble Meter** | A gauge at 62 out of 100: "Your reading covers 5 of 24 research areas. 78% of CiteULike researchers read in a tighter bubble than you." | "The Bubble Meter measures how concentrated her reading is over the 24 OpenAlex fields. 0 means spread evenly, 100 means a single field." |
-| 1.5 | Profile | Scroll to **Your interest groups** | Two SPECTER2 groups: "games, design, game" (17 papers, 77%) and "stereotypes, affective, taste" (5 papers, 23%). | "Third, SPECTER2 clusters her papers by meaning. A researcher with two subjects gets two interest centroids, not one average that matches neither." |
-| 1.6 | Profile | Scroll to **Tune your interests** | Human-Computer Interaction is *boosted* and Education is *muted*. | "She can correct the profile herself. She boosted HCI and muted Education, which disappears from every list." |
-| 1.7 | Feed | **See the effect on your feed** | The match-bar legend now has a fifth colour, "Your topics". | "The boost becomes a visible part of each score. It is never hidden inside the model." |
+```bash
+docker compose up -d
+cd frontend && npm run demo:record        # title card + 4 parts; runs make demo-reset before each part and at the end
+cd .. && .venv/bin/python scripts/demo_video.py   # MP4s, ASS/SRT subtitles, demo_full*.mp4, voiceover_script.md
+```
 
-## Part 2 — How recommendations are generated and explained (≈ 2:30)
-
-| # | Page | Click | What appears | Say |
-|---|---|---|---|---|
-| 2.1 | Feed | Point at the **Method** and **Mode** selectors | Hybrid and Interest are selected. "Why these?" describes the blend. | "The engine has two stages. Four generators (TF-IDF, SPECTER2, item-KNN and ALS) each propose 200 candidates. The hybrid blends their normalized scores. Then a re-ranker applies the chosen mode." |
-| 2.2 | Feed | Method **TF-IDF**, then **ALS** | The list re-orders. TF-IDF puts "Heuristic evaluation for games…" first. The "Why these?" text changes for each method. | "TF-IDF looks for the same distinctive words. ALS uses the reading patterns learned from 5,551 researchers. Each method finds different papers." |
-| 2.3 | Feed | Method **Hybrid** | Back to "Mediating intimacy: designing technologies to support strong-tie relationships" in first place. | "The hybrid is the default because it was best on the test set. I'll show the numbers in Part 3." |
-| 2.4 | Feed, first card | **+2 more** under the footnotes | Numbered footnotes such as "Shares the keywords relationships, interactive with 4 papers in your library" and "8 researchers with libraries like yours saved it". | "Every recommendation carries its evidence as footnotes. They come from eight rules that are checked against real data: keywords, a close paper, community saves, topic, citations, authors, trends and discovery." |
-| 2.5 | Feed, first card | Hover the **Match** bar | A breakdown of the score: TF-IDF 2%, SPECTER2 6%, ItemKNN 6%, ALS 55%, Your topics 31% (score 1.28). | "The contribution bar shows how much each method added. Here ALS carries most of the score, and her HCI boost adds 31%." |
-| 2.6 | Paper page | Click the first title → **See why, and similar papers** | The abstract with highlighted keywords (*relationships*, *interactive*), and the margin notes under "Why this paper?". | "On the paper page the explanation becomes margin notes, like an annotated preprint. The highlighted words are the keywords she shares with this paper." |
-| 2.7 | Paper page | **Yes** under "Was this explanation helpful?" | The button turns solid. | "Researchers can rate each explanation. These ratings are stored, so explanation quality can be measured." |
-
-## Part 3 — How the approaches compare, and the advanced strategies (≈ 2:30)
-
-| # | Page | Click | What appears | Say |
-|---|---|---|---|---|
-| 3.1 | XAI Lab | Sidebar **XAI Lab** | Five columns, the top 10 of each method for Amira: "The five lists hold 38 different papers, and 28 of them were found by one method only." | "The XAI Lab puts the five methods side by side for the same researcher. Most papers are found by only one method, which is why blending them helps." |
-| 3.2 | XAI Lab | Point at a paper that is "in 3 lists", then scroll to **Overlap of the lists** | The paper is highlighted in every list that has it. The Jaccard overlap matrix appears. | "The overlap matrix confirms it: SPECTER2 and TF-IDF share no paper at all for her." |
-| 3.3 | Insights | Sidebar **Insights** → scroll to **Final results on the test split** | The test table with 95% confidence intervals. | "These are the final results on the test split, run once and locked, with 95% bootstrap intervals over 5,551 researchers. The hybrid reaches NDCG@10 0.263 [0.255, 0.271] and Recall@10 0.259. ALS is the best single model at 0.244 [0.237, 0.252], then item-KNN 0.187, TF-IDF 0.112 and SPECTER2 0.082. Popularity gets 0.013." |
-| 3.4 | Insights | Point at the sentence under the table | "Hybrid vs ALS: NDCG@10 difference 0.0187 [0.0163, 0.0210], +8% relative." | "The gain over ALS is moderate but significant. The Wilcoxon p is 3.8e-59 after Holm correction, the rank-biserial effect is 0.34, and the hybrid wins for 1,906 researchers and loses for 1,063. On papers nobody saved yet, the hybrid still gets 0.383." |
-| 3.5 | Feed | Mode **Diversity**, then drag **Explore** to about 45% | The text reads "Variety counts for 45% and match for 55%". The list spreads over more topics. | "Diversity uses MMR plus a cap of 3 papers per topic. Explore is the trade-off. On validation, at 30% explore, diversity rises from 0.108 to 0.128 for an NDCG@10 of 0.146 against 0.161." |
-| 3.6 | Feed | Mode **Discovery** | Each of the 10 papers says "New topic for you: Outside your usual topics, but close to Sociology and Political Science" (or close to HCI). | "Discovery leaves her main topics on purpose and looks at sibling topics in the same field. On validation, 96.8% of these papers are outside the user's top topics." |
-| 3.7 | Feed | Mode **Trend** | "The trend weight is 0.20: subfields whose number of published papers grew…" | "Trend mode moves rising subfields up. I'm honest about it: the backtest says the trend signal is weak, so it stays an option and is not the default." |
-
-## Part 4 — Living dataset, cold start, and Insights (≈ 2:30)
-
-| # | Page | Click | What appears | Say |
-|---|---|---|---|---|
-| 4.1 | Login | Account menu → **Log out**, then log in as `youssef.demo@researchhub.local` | Feed: "It starts from the 3 papers in your library." His top recommendation is "Item-based collaborative filtering recommendation algorithms". | "Youssef is a new researcher with only 3 saves. On validation, 3 papers already recover 70% of the accuracy of a full library: NDCG@10 0.118 against 0.167." |
-| 4.2 | Library | Sidebar **Library** | "Your contributions to the dataset": Saved papers 3, Votes 0, Added tags 0, Rated explanations 0. | "CiteULike-a is a frozen 2010 snapshot. ResearchHub keeps it alive: every save, vote and tag is stored with a timestamp." |
-| 4.3 | Feed → paper | **Save** and **Thumbs up** on the first card. Open it → **See why, and similar papers** → type `demo recsys` in **New tag** → **Add**. | The tag `#demo recsys` appears on the paper. | "A save feeds his profile right away. Votes and tags are new data that the original dataset never had." |
-| 4.4 | Library | Sidebar **Library** | The counter now reads Saved papers 4, Votes 1, Added tags 1. | "The counter is the living dataset, measured per researcher." |
-| 4.5 | Login | Log out, then log in as `salma.demo@researchhub.local` | Feed: "Your library is empty, so these papers come from the 3 topics you chose." The method and mode controls are disabled. | "Salma is a true cold start. She only picked 3 topics. With no library there is nothing to personalize, so the feed uses the topics and says so." |
-| 4.6 | Onboarding | Go to `/onboarding` | "Pick 3 papers you like". Her 3 topics are pre-selected. Under each topic there are popular papers with a **Pick** button. | "Onboarding asks for three papers first, because three papers are worth far more than topics. Picked topics alone give NDCG@10 0.010, no better than popularity." |
-| 4.7 | Onboarding → Feed | **Pick** three papers → **Show my recommendations** | Feed: "It starts from the 3 papers in your library." All methods and modes are enabled. | "Three clicks, and she gets the full hybrid with explanations." |
-| 4.8 | Insights | Sidebar **Insights** → **Papers per year and field trends**, then **Emerging subfields** and **Do the trend flags predict growth?** | Per-field year bars, the top 10 subfields by trend score (Nuclear and High Energy Physics, Spectroscopy, Cancer Research, Molecular Biology flagged as *emerging*), and the backtest. | "Trends come from OpenAlex publication years, because CiteULike has no save dates. The backtest is weak: mean precision 0.46 against a base rate of 0.41, and never above the random 95th percentile. I report it as a limitation." |
-| 4.9 | Insights | Scroll to **Research Map**, point at a few dots | All 16,980 papers placed by their SPECTER2 vectors (UMAP), coloured by field. "Your library (3)" and her 10 recommendations are marked. | "The Research Map shows all papers by meaning. Her three new papers and her recommendations sit in the same region. That's the whole loop: interests, recommendations, explanations, and a dataset that keeps growing." |
-
-After recording, run `make demo-reset`.
-
----
+- The recorder (Playwright Chromium) uses a 1920 × 1080 viewport with the page at 110% zoom, a visible cursor with a click ripple, smooth mouse moves and scrolls, and typing at 80 ms per key.
+- After each step it holds still for its sentences at 2.4 words per second (at least 2.5 s). Page loads happen outside those holds, and `demo_video.py` cuts them out.
+- The output goes to `docs/demo/video/`: `part1.mp4` … `part4.mp4` and `demo_full.mp4`; the `_subtitled` versions; `.ass` and `.srt` files; and `voiceover_script.md`.
+- The MP4s and the raw recordings are git-ignored.
 
 ## Shot list (slides)
 
@@ -85,18 +135,20 @@ These are saved by `npm run demo:tour` into `docs/slides_assets/` (1600 × 1000)
 
 | File | Step | Shows |
 |---|---|---|
-| `01_landing.png` | 1.1 | Landing page with a real explained recommendation |
-| `02_profile.png` | 1.3–1.4 | Profile: keywords, topics, Bubble Meter 62 |
-| `03_feed_footnotes.png` | 2.4–2.5 | Feed with footnotes and the contribution bar breakdown |
-| `04_paper_margin_notes.png` | 2.6 | Paper page with highlighted keywords and margin notes |
-| `05_xai_lab.png` | 3.1 | XAI Lab: five methods side by side |
-| `09_insights_test_table.png` | 3.3 | Final test table with 95% CIs |
-| `08_discovery.png` | 3.6 | Feed in Discovery mode |
-| `07_onboarding.png` | 4.6 | Onboarding: "Pick 3 papers you like" |
-| `06_insights_research_map.png` | 4.9 | Research Map (Amira's library and recommendations marked) |
+| `01_landing.png` | — | Landing page with a real explained recommendation |
+| `02_profile.png` | 1.3–1.5 | Profile: keywords, topics, Bubble Meter 62 |
+| `03_feed_footnotes.png` | 2.2–2.3 | Feed with footnotes and the contribution bar breakdown |
+| `04_paper_margin_notes.png` | 2.4–2.5 | Paper page with highlighted keywords and margin notes |
+| `05_xai_lab.png` | 2.7 | XAI Lab: five methods side by side |
+| `09_insights_test_table.png` | 2.11 | Final test table with 95% CIs |
+| `08_discovery.png` | 3.5 | Feed in Discovery mode |
+| `07_onboarding.png` | 3.10 | Onboarding: "Pick 3 papers you like" |
+| `06_insights_research_map.png` | 4.9 | Research Map |
 
 ## Where the numbers come from
 
-- Test results, CIs and significance: `reports/metrics_test.json` (the `warm`, `cold_start` and `significance` entries).
-- Validation results for the modes and for cold start: `reports/metrics_val.json` and the report (§7.6 and §9).
-- The Bubble Meter, the profile and the XAI Lab counts: the live app for these personas, checked by `frontend/e2e/demo_tour.mjs`.
+- Test results, CIs and significance (0.263, 0.244, 0.187, 0.112, 0.082, 0.013, +8%, 1,906 wins / 1,063 losses, Holm): `reports/metrics_test.json` (`warm` and `significance`).
+- Validation results for the modes and cold start (ILD 0.108 → 0.128, NDCG 0.146 vs 0.161, MMR at 30% explore 0.1459 vs 0.1457, 96.8%, 0.010, 70%): the report, §7.6, Tables 11, 14–15.
+- Muting removes a topic's papers before ranking, in every mode: `engine/reranker.py` (`TopicPreferences`).
+- The eight explanation rules: the report, Table 13.
+- Profile, XAI Lab, footnote and counter values: the live app for these personas, checked on screen by `demo_record.mjs` and `demo_tour.mjs`.

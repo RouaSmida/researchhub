@@ -1,0 +1,28 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 1920
+PlayResY: 1080
+WrapStyle: 2
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Bottom,TeX Gyre Pagella,44,&H00EAF1F4,&H00EAF1F4,&HFF000000,&H331D1816,0,0,0,0,100,100,0,0,4,14,0,2,120,120,60,1
+Style: Top,TeX Gyre Pagella,44,&H00EAF1F4,&H00EAF1F4,&HFF000000,&H331D1816,0,0,0,0,100,100,0,0,4,14,0,8,120,120,60,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.10,0:00:05.93,Bottom,,0,0,0,,Part 4: Youssef, a new researcher with\Nonly 3 saved papers on recommender systems.
+Dialogue: 0,0:00:09.32,0:00:17.24,Bottom,,0,0,0,,Even 3 papers give him a profile: keywords such as recommender\Nsystems and collaborative filtering, all in Information Systems.
+Dialogue: 0,0:00:20.02,0:00:25.43,Bottom,,0,0,0,,His feed already fits: the first paper is Item-based\Ncollaborative filtering recommendation algorithms.
+Dialogue: 0,0:00:25.73,0:00:31.57,Bottom,,0,0,0,,On validation, 3 saved papers recover 70% of the accuracy of a full library.
+Dialogue: 0,0:00:31.86,0:00:34.78,Bottom,,0,0,0,,He saves it and votes it up.
+Dialogue: 0,0:00:39.32,0:00:42.66,Bottom,,0,0,0,,He also adds a tag of his own.
+Dialogue: 0,0:00:45.18,0:00:49.76,Bottom,,0,0,0,,CiteULike-a is a frozen 2010 snapshot, but ResearchHub keeps it alive.
+Dialogue: 0,0:00:50.06,0:00:55.90,Bottom,,0,0,0,,His contributions counter now shows 4 saved papers, 1 vote and 1 added tag.
+Dialogue: 0,0:00:56.20,0:01:02.03,Bottom,,0,0,0,,Each one is stored with a timestamp, as data the original dataset never had.
+Dialogue: 0,0:01:05.29,0:01:11.54,Bottom,,0,0,0,,Insights describes the dataset itself: papers per\Nyear in each field, from OpenAlex publication years.
+Dialogue: 0,0:01:11.84,0:01:18.09,Bottom,,0,0,0,,Below, the fastest-growing subfields, such as Cancer\NResearch and Molecular Biology, are flagged as emerging.
+Dialogue: 0,0:01:20.93,0:01:30.09,Bottom,,0,0,0,,On the Bubble Meter of all 5,551 researchers, he is\Nhere, at 100, with the 814 who read in a single field.
+Dialogue: 0,0:01:32.44,0:01:39.10,Top,,0,0,0,,Last, the Research Map places all 16,980 papers by\Nmeaning, with his library and recommendations marked.
+Dialogue: 0,0:01:39.40,0:01:44.40,Top,,0,0,0,,Interests, recommendations, explanations, and a\Ndataset that keeps growing: that is ResearchHub.

@@ -20,14 +20,14 @@ def recommended_topics(client, headers, mode="interest") -> list[int]:
 
 def test_interest_profile_of_a_demo_user(client, demo_headers):
     profile = client.get(f"{API}/me/interest-profile", headers=demo_headers(503)).json()
-    assert profile["library_size"] == 22 and profile["topic_source"] == "kmeans"
+    assert profile["library_size"] == 22 and profile["topic_source"] == "openalex"
     assert any("game" in keyword["keyword"] for keyword in profile["keywords"][:5])
     assert sum(topic["share"] for topic in profile["topics"]) == pytest.approx(1, abs=0.01)
     assert 1 <= len(profile["clusters"]) <= 4
     assert sum(cluster["size"] for cluster in profile["clusters"]) == 22
     assert all(1 <= len(cluster["representative_papers"]) <= 3 for cluster in profile["clusters"])
     bubble = profile["bubble"]
-    assert 0 <= bubble["bubble_score"] <= 1 and bubble["groups_total"] == 12
+    assert 0 <= bubble["bubble_score"] <= 1 and bubble["groups_total"] == 24
 
 
 def test_profile_of_an_empty_and_of_a_growing_library(client, new_user):
@@ -92,7 +92,9 @@ def test_dataset_tags_and_tag_filters(client, new_user):
     assert found["total"] > 0
     paper_id = found["results"][0]["id"]
     detail = client.get(f"{API}/papers/{paper_id}", headers=headers).json()
-    assert "folksonomy" in detail["dataset_tags"] and detail["tags"] == []
+    # Dataset tags and portal users' tags stay apart (portal tags may exist from an earlier run on the same test database).
+    assert "folksonomy" in detail["dataset_tags"]
+    assert all(entry["tag"] != "folksonomy" for entry in detail["tags"])
 
     both = client.get(f"{API}/papers/search?tag=folksonomy&tag=tagging", headers=headers).json()
     assert 0 < both["total"] <= found["total"]

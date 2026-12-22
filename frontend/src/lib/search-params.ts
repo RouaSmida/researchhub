@@ -12,6 +12,8 @@ export interface SearchParams {
   yearFrom?: number
   yearTo?: number
   type?: string
+  /** OpenAlex source type: journal, conference, repository... */
+  venueType?: string
   excludeRetracted: boolean
   page: number
 }
@@ -28,6 +30,7 @@ export function readSearchParams(search: URLSearchParams): SearchParams {
     yearFrom: wholeNumber(search.get('year_from'), /^\d{4}$/),
     yearTo: wholeNumber(search.get('year_to'), /^\d{4}$/),
     type: search.get('type') || undefined,
+    venueType: search.get('venue_type') || undefined,
     excludeRetracted: search.get('exclude_retracted') === 'true',
     page: Math.max(1, wholeNumber(search.get('page')) ?? 1),
   }
@@ -44,6 +47,7 @@ export function writeSearchParams(params: SearchParams): URLSearchParams {
   put('year_from', params.yearFrom)
   put('year_to', params.yearTo)
   put('type', params.type)
+  put('venue_type', params.venueType)
   if (params.excludeRetracted) search.set('exclude_retracted', 'true')
   if (params.page > 1) search.set('page', String(params.page))
   return search
@@ -55,10 +59,11 @@ export function toSearchQuery(params: SearchParams) {
     title: params.title || undefined,
     author: params.author || undefined,
     keyword: params.keywords.length ? params.keywords : undefined,
-    field: params.topic,
+    field: params.topic === undefined ? undefined : [params.topic],
     year_from: params.yearFrom,
     year_to: params.yearTo,
     type: params.type,
+    venue_type: params.venueType,
     exclude_retracted: params.excludeRetracted || undefined,
     limit: PAGE_SIZE,
     offset: (params.page - 1) * PAGE_SIZE,

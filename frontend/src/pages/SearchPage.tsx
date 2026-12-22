@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button'
 import { PAGE_SIZE, readSearchParams, writeSearchParams, type SearchParams } from '@/lib/search-params'
 
 const NO_FILTERS: Partial<SearchParams> = {
-  title: '', author: '', keywords: [], topic: undefined, yearFrom: undefined, yearTo: undefined, type: undefined, excludeRetracted: false,
+  title: '', author: '', keywords: [], topic: undefined, yearFrom: undefined, yearTo: undefined, type: undefined, venueType: undefined, excludeRetracted: false,
 }
 
 function Pagination({ page, pages, onChange }: { page: number; pages: number; onChange: (page: number) => void }) {
@@ -41,7 +41,7 @@ export function SearchPage() {
   }
 
   const pages = Math.max(1, Math.ceil((data?.total ?? 0) / PAGE_SIZE))
-  const filtered = Boolean(params.title || params.author || params.keywords.length || params.topic || params.yearFrom || params.yearTo || params.type || params.excludeRetracted)
+  const filtered = Boolean(params.title || params.author || params.keywords.length || params.topic || params.yearFrom || params.yearTo || params.type || params.venueType || params.excludeRetracted)
   const heading = !data ? 'Searching…'
     : `${data.total.toLocaleString('en')} ${data.total === 1 ? 'paper' : 'papers'}${params.q ? ', best match first' : ''}`
 

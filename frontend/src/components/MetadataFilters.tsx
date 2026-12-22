@@ -85,6 +85,32 @@ export function TypeFilter({ values, metadata, onChange }: MetadataFilterProps) 
   )
 }
 
+interface VenueTypeFilterProps {
+  value?: string
+  metadata?: MetadataStatus
+  onChange: (venueType?: string) => void
+}
+
+/** Journal, conference, repository...: the OpenAlex type of the paper's venue (search only). */
+export function VenueTypeFilter({ value, metadata, onChange }: VenueTypeFilterProps) {
+  const venueTypes = metadata?.venue_types ?? []
+  return (
+    <div className="space-y-2">
+      <p className="font-sans text-sm font-medium">Venue type</p>
+      <DisabledHint reason={venueTypes.length ? undefined : AFTER_ENRICHMENT} className={BLOCK}>
+        <Select value={value ?? ANY_TYPE} disabled={venueTypes.length === 0}
+          onValueChange={(type) => onChange(type === ANY_TYPE ? undefined : type)}>
+          <SelectTrigger className="w-full" aria-label="Venue type"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ANY_TYPE}>Any venue</SelectItem>
+            {venueTypes.map((type) => <SelectItem key={type} value={type}>{type}</SelectItem>)}
+          </SelectContent>
+        </Select>
+      </DisabledHint>
+    </div>
+  )
+}
+
 export function RetractedFilter({ values, metadata, onChange }: MetadataFilterProps) {
   const id = useId()
   return (

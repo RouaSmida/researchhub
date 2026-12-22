@@ -10,7 +10,7 @@ export interface FeedParams {
   mode: SelectableMode
   /** 0 = only relevance, 1 = only variety. The re-ranker uses it in diversity mode (MMR lambda = 1 - explore). */
   explore: number
-  /** Weight of the trend score, used in trend mode. */
+  /** Weight beta of the trend score, used in trend mode (validated: 0.1-0.3; 0.2 is the default). */
   trend: number
   yearFrom?: number
   yearTo?: number
@@ -19,7 +19,7 @@ export interface FeedParams {
 }
 
 export const DEFAULT_FEED: FeedParams = {
-  strategy: 'hybrid', mode: 'interest', explore: 0.3, trend: 0.5, excludeRetracted: false,
+  strategy: 'hybrid', mode: 'interest', explore: 0.3, trend: 0.2, excludeRetracted: false,
 }
 
 function oneOf<T extends string>(value: string | null, options: { value: T }[], fallback: T): T {

@@ -957,5 +957,12 @@
     "p99_ms": 2100,
     "container_memory_gib": 2.64,
     "measured_at": "2026-12-21T21:16:34+00:00"
+  },
+  "specter2_encoding": {
+    "papers": 16980,
+    "device": "CPU",
+    "measured_minutes_approx": 40,
+    "projected_minutes": 38,
+    "source": "Stage 3 run of pipeline/build_embeddings.py, reported by the author: the full encoding took about 40 minutes on CPU; the script's own benchmark projected 38 minutes for 16,980 papers. Wall-clock time noted by hand, not timed by a script."
   }
 }

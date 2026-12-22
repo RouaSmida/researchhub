@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 import { toApiQuery, type FeedParams } from '@/lib/feed-params'
 import { api, ApiError, unwrap } from './client'
 import { toSearchQuery, type SearchParams } from '@/lib/search-params'
-import type { Explanation, InterestProfile, Library, Mode, OfflineMetrics, Paper, PaperDetail, Recommendations, Strategy } from './types'
+import type { Explanation, InsightName, InterestProfile, Library, Mode, OfflineMetrics, Paper, PaperDetail, Recommendations, Strategy } from './types'
 
 const keys = {
   me: ['me'] as const,
@@ -67,16 +67,42 @@ export function useRecommendations(params: FeedParams) {
   })
 }
 
-export function usePaperSearch(text: string, limit = 8) {
+/** Quick title/abstract search (onboarding, command palette); `topics` = taxonomy node ids to stay inside. */
+export function usePaperSearch(text: string, limit = 8, topics: number[] = []) {
   const q = text.trim()
+  const field = topics.length ? topics : undefined
   return useQuery({
-    queryKey: ['paper-search', q, limit],
-    queryFn: () => unwrap(api.GET('/api/v1/papers/search', { params: { query: { q, limit } } })),
+    queryKey: ['paper-search', q, limit, field],
+    queryFn: () => unwrap(api.GET('/api/v1/papers/search', { params: { query: { q, limit, field } } })),
     enabled: q.length >= 2,
     placeholderData: keepPreviousData,
     staleTime: 5 * 60_000,
   })
 }
+
+/** The most saved papers of one topic: the suggestions under a topic chosen at onboarding. */
+export const useTopicSuggestions = (nodeId: number, limit = 3) =>
+  useQuery({
+    queryKey: ['topic-suggestions', nodeId, limit],
+    queryFn: () => unwrap(api.GET('/api/v1/papers/search', { params: { query: { field: [nodeId], sort: 'popular', limit } } })),
+    staleTime: Infinity,
+  })
+
+/** GET /trends (subfields by trend score, or fields by size). */
+export const useTrends = (level: 'subfield' | 'field' = 'subfield', top = 10) =>
+  useQuery({
+    queryKey: ['trends', level, top],
+    queryFn: () => unwrap(api.GET('/api/v1/trends', { params: { query: { level, top } } })),
+    staleTime: Infinity,
+  })
+
+/** One precomputed Insights file (artifacts/insights/{name}.json); they only change when the pipeline reruns. */
+export const useInsight = <T,>(name: InsightName) =>
+  useQuery({
+    queryKey: ['insight', name],
+    queryFn: async () => (await unwrap(api.GET('/api/v1/insights/{name}', { params: { path: { name } } }))) as unknown as T,
+    staleTime: Infinity,
+  })
 
 export const usePaper = (paperId: number | null) =>
   useQuery({

@@ -112,7 +112,8 @@ class PaperBrief(BaseModel):
     doc_type: str | None = None
     is_retracted: bool | None = None
     topic: TopicOut | None = None
-    authors: list[str] = []        # in author order; empty until the OpenAlex enrichment
+    topic_inferred: bool = False   # True: the subfield was guessed from SPECTER2 neighbours (no OpenAlex topic)
+    authors: list[str] = []        # in author order (OpenAlex); empty when the paper was not matched
     top_tags: list[str] = []       # up to 3: tags added in the portal first, then the most used dataset tags
 
 
@@ -125,6 +126,10 @@ class PaperDetail(PaperBrief):
     abstract: str | None
     cited_by: int | None
     openalex_id: str | None
+    doi: str | None = None
+    venue_type: str | None = None
+    openalex_topic: str | None = None   # the fine OpenAlex topic (below the subfield), when given
+    domain: str | None = None
     n_savers_train: int
     in_library: bool
     dataset_tags: list[str]     # CiteULike-a tags, most used first
@@ -148,12 +153,20 @@ class SimilarOut(BaseModel):
     similar: list[SimilarPaper]
 
 
+class CitationLink(BaseModel):
+    paper: PaperBrief
+    # Seen from the requested paper: "cites" (it cites this one), "cited_by" (this one cites it),
+    # "both", or "unknown" (a CiteULike-a link OpenAlex gives no direction for).
+    direction: Literal["cites", "cited_by", "both", "unknown"]
+
+
 class CitationsOut(BaseModel):
-    """Citation links of CiteULike-a. The dataset does not say which paper cites which."""
+    """Citation links: CiteULike-a's undirected links plus OpenAlex referenced_works (directed)."""
 
     paper_id: int
     total: int
-    papers: list[PaperBrief]       # the most saved first
+    n_directed: int
+    links: list[CitationLink]      # directed first, then the most saved first
 
 
 class LibraryEntry(BaseModel):
@@ -181,6 +194,7 @@ class TaxonomyField(BaseModel):
     name: str
     level: str
     n_papers: int
+    domain: str | None = None      # OpenAlex only: the domain above the field
     children: list[TaxonomySubfield]
 
 
@@ -197,7 +211,9 @@ class MetadataStatus(BaseModel):
     year_min: int | None
     year_max: int | None
     doc_types: list[str]
+    venue_types: list[str] = []
     retractions: bool
+    n_retracted: int = 0
     trends: bool
 
 

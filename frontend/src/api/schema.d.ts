@@ -266,7 +266,8 @@ export interface paths {
          * Search
          * @description PostgreSQL full-text search on title (weight A) + abstract (weight B), ranked by ts_rank_cd.
          *
-         *     Metadata filters only match papers whose metadata is known (filled by OpenAlex later).
+         *     Metadata filters (year, type, venue type, author) only match papers whose OpenAlex metadata is
+         *     known; exclude_retracted keeps papers whose status is unknown.
          */
         get: operations["search_api_v1_papers_search_get"];
         put?: never;
@@ -323,7 +324,10 @@ export interface paths {
         };
         /**
          * Citation Links
-         * @description Papers linked to this one by a citation in CiteULike-a, the most saved first.
+         * @description Papers linked to this one by a citation, with the direction where OpenAlex gives it.
+         *
+         *     Links come from CiteULike-a (undirected) and OpenAlex referenced_works (directed); directed
+         *     links are listed first, then the most saved papers.
          */
         get: operations["citation_links_api_v1_papers__paper_id__citations_get"];
         put?: never;
@@ -529,7 +533,10 @@ export interface paths {
         };
         /**
          * Taxonomy
-         * @description The topic tree (fields -> subfields) with paper counts; node ids are used by /profile/interests.
+         * @description The engine's topic tree, fields -> subfields, with paper counts (inferred subfields included).
+         *
+         *     With OpenAlex topics each field also names its domain. Node ids are used by /profile/interests
+         *     and by the search filter `field`.
          */
         get: operations["taxonomy_api_v1_taxonomy_get"];
         put?: never;
@@ -549,10 +556,10 @@ export interface paths {
         };
         /**
          * Metadata Status
-         * @description Tells the UI which filters and sliders work, so it can switch them on by itself after enrichment.
+         * @description Tells the UI which filters and sliders work, so it switches them on by itself after enrichment.
          *
-         *     A filter counts as available only if the re-ranker received that column: rows in the
-         *     database alone would show an enabled filter that changes nothing.
+         *     A recommendation filter counts as available only if the re-ranker received that column: rows in
+         *     the database alone would show an enabled filter that changes nothing.
          */
         get: operations["metadata_status_api_v1_metadata_status_get"];
         put?: never;
@@ -572,10 +579,11 @@ export interface paths {
         };
         /**
          * Trends
-         * @description Trend score per topic from the reranker's trend provider.
+         * @description Papers per publication year and the trend score, per OpenAlex subfield or field.
          *
-         *     Until OpenAlex publication years arrive the provider is the zero stub, so every score is 0
-         *     and no yearly series exists yet; the endpoint shape stays the same when real data lands.
+         *     CiteULike-a has no save timestamps, so a trend is the growth of a subfield among the dataset's
+         *     papers by publication year (engine/trends.py). Subfields: the `top` by trend score (or size),
+         *     each with its yearly series, saves per paper year and its largest fine topics.
          */
         get: operations["trends_api_v1_trends_get"];
         put?: never;
@@ -626,21 +634,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/insights/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Insight */
+        get: operations["insight_api_v1_insights__name__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** CitationLink */
+        CitationLink: {
+            paper: components["schemas"]["PaperBrief"];
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "cites" | "cited_by" | "both" | "unknown";
+        };
         /**
          * CitationsOut
-         * @description Citation links of CiteULike-a. The dataset does not say which paper cites which.
+         * @description Citation links: CiteULike-a's undirected links plus OpenAlex referenced_works (directed).
          */
         CitationsOut: {
             /** Paper Id */
             paper_id: number;
             /** Total */
             total: number;
-            /** Papers */
-            papers: components["schemas"]["PaperBrief"][];
+            /** N Directed */
+            n_directed: number;
+            /** Links */
+            links: components["schemas"]["CitationLink"][];
         };
         /**
          * CompareOut
@@ -837,8 +873,18 @@ export interface components {
             year_max: number | null;
             /** Doc Types */
             doc_types: string[];
+            /**
+             * Venue Types
+             * @default []
+             */
+            venue_types: string[];
             /** Retractions */
             retractions: boolean;
+            /**
+             * N Retracted
+             * @default 0
+             */
+            n_retracted: number;
             /** Trends */
             trends: boolean;
         };
@@ -868,6 +914,11 @@ export interface components {
             /** Is Retracted */
             is_retracted?: boolean | null;
             topic?: components["schemas"]["TopicOut"] | null;
+            /**
+             * Topic Inferred
+             * @default false
+             */
+            topic_inferred: boolean;
             /**
              * Authors
              * @default []
@@ -909,6 +960,11 @@ export interface components {
             is_retracted?: boolean | null;
             topic?: components["schemas"]["TopicOut"] | null;
             /**
+             * Topic Inferred
+             * @default false
+             */
+            topic_inferred: boolean;
+            /**
              * Authors
              * @default []
              */
@@ -924,6 +980,14 @@ export interface components {
             cited_by: number | null;
             /** Openalex Id */
             openalex_id: string | null;
+            /** Doi */
+            doi?: string | null;
+            /** Venue Type */
+            venue_type?: string | null;
+            /** Openalex Topic */
+            openalex_topic?: string | null;
+            /** Domain */
+            domain?: string | null;
             /** N Savers Train */
             n_savers_train: number;
             /** In Library */
@@ -1067,6 +1131,8 @@ export interface components {
             level: string;
             /** N Papers */
             n_papers: number;
+            /** Domain */
+            domain?: string | null;
             /** Children */
             children: components["schemas"]["TaxonomySubfield"][];
         };
@@ -1624,8 +1690,10 @@ export interface operations {
                 year_to?: number | null;
                 /** @description doc_type, e.g. article (OpenAlex) */
                 type?: string | null;
-                /** @description taxonomy node id (a field or a subfield) */
-                field?: number | null;
+                /** @description OpenAlex source type, e.g. journal, conference */
+                venue_type?: string | null;
+                /** @description taxonomy node id: a domain, field or subfield (with everything below it); repeat for any of several */
+                field?: number[] | null;
                 /** @description tag name; repeat the parameter to require several */
                 tag?: string[] | null;
                 /** @description a tag, or a phrase of the title/abstract; repeat to require several */
@@ -1635,6 +1703,8 @@ export interface operations {
                 /** @description part of an author name (OpenAlex) */
                 author?: string | null;
                 exclude_retracted?: boolean;
+                /** @description popular: most saved in TRAIN first */
+                sort?: "relevance" | "popular";
                 limit?: number;
                 offset?: number;
             };
@@ -2133,6 +2203,7 @@ export interface operations {
             query?: {
                 level?: "subfield" | "field";
                 top?: number;
+                sort?: "trend" | "size";
             };
             header?: never;
             path?: never;
@@ -2196,6 +2267,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+        };
+    };
+    insight_api_v1_insights__name__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: "eda_summary" | "trends_by_year" | "emerging" | "trend_backtest" | "taxonomy_sunburst" | "research_map" | "bubble_distribution" | "metrics_summary";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

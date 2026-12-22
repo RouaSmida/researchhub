@@ -96,12 +96,14 @@ def paper_briefs(db: Session, engine: EngineService | None, paper_ids: list[int]
     tags = top_tags_of(db, paper_ids)
     briefs = {}
     for row in rows:
-        topic = None
+        topic, inferred = None, False
         if engine is not None and row.id < engine.n_papers:
             topic = engine.topic_info(int(engine.topics.paper_topic[row.id]))
+            inferred = engine.topics.inferred is not None and bool(engine.topics.inferred[row.id])
         briefs[row.id] = PaperBrief(id=row.id, title=row.title, year=row.year, venue=row.venue,
                                     doc_type=row.doc_type, is_retracted=row.is_retracted, topic=topic,
-                                    authors=authors.get(row.id, []), top_tags=tags.get(row.id, []))
+                                    topic_inferred=inferred, authors=authors.get(row.id, []),
+                                    top_tags=tags.get(row.id, []))
     return briefs
 
 

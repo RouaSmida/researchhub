@@ -28,5 +28,8 @@ export function whyThese(list: Recommendations, params: FeedParams, cold: ColdSt
   if (list.mode === 'trend' && metadata && !metadata.trends) {
     return `${base} Trend data is not loaded yet, so this list is the same as in Interest mode.`
   }
+  if (list.mode === 'trend') {
+    return `${base} ${mode.summary} The trend weight is ${params.trend.toFixed(2)}: subfields whose number of published papers grew most in recent years get a bonus. CiteULike has no save dates, so the trend comes from OpenAlex publication years.`
+  }
   return `${base} ${mode.summary}`
 }

@@ -84,9 +84,47 @@ def test_placeholder_rules_stay_inactive_without_metadata():
 
 
 def test_same_author_rule_activates_with_metadata():
-    metadata = pd.DataFrame({"author_names": [["Ada"], ["Ada", "Bob"], [], ["Ada"], []]})
+    metadata = pd.DataFrame({"author_ids": [["A1"], ["A1", "B2"], [], ["A1"], []],
+                             "author_names": [["Ada"], ["Ada", "Bob"], [], ["Ada"], []]})
     rule = rules_of(explainer(metadata=metadata).explain(0, item(3)))["same_author"]
     assert rule.sentence == "By Ada, whom you have read 2 times"
+    assert rule.evidence["author_id"] == "A1"
+
+
+def test_same_author_matches_ids_not_names():
+    """Two different people with the same display name are not the same author."""
+    metadata = pd.DataFrame({"author_ids": [["A1"], ["A1"], [], ["A9"], []],
+                             "author_names": [["Ada"], ["Ada"], [], ["Ada"], []]})
+    assert "same_author" not in rules_of(explainer(metadata=metadata).explain(0, item(3)))
+
+
+def test_citation_rule_names_the_direction_when_known():
+    cites = pd.DataFrame({"citing_id": [1], "cited_id": [3]})        # library paper 1 cites paper 3
+    rule = rules_of(explainer(directed=cites).explain(0, item(3)))["citation"]
+    assert rule.sentence == "Cited by your paper “Graph kernels”"
+    cited = pd.DataFrame({"citing_id": [3], "cited_id": [0]})        # paper 3 cites library paper 0
+    rule = rules_of(explainer(directed=cited).explain(0, item(3)))["citation"]
+    assert rule.sentence.startswith("Cites your paper “Graph mining”")   # directed link named first
+    assert rule.evidence["directions"] == {"0": "cites", "1": "unknown"}
+
+
+class FakeTrends:
+    def __init__(self, emerging: dict[int, float | None]):
+        self.emerging = emerging
+
+    def topic_trend(self, topic_ids):
+        return np.array([0.3 if int(t) in self.emerging else 0.0 for t in np.atleast_1d(topic_ids)])
+
+    def emerging_info(self, topic_id):
+        if int(topic_id) not in self.emerging or not self.emerging[int(topic_id)]:
+            return None
+        return {"growth": self.emerging[int(topic_id)], "years": [2005, 2009]}
+
+
+def test_trending_rule_fires_only_for_growing_emerging_subfields():
+    rule = rules_of(explainer(trend_provider=FakeTrends({1: 0.45})).explain(0, item(3)))["trending"]
+    assert rule.sentence == "Its subfield deep learning grew 45% over 2005–2009"
+    assert "trending" not in rules_of(explainer(trend_provider=FakeTrends({0: 0.45})).explain(0, item(3)))
 
 
 def test_components_are_passed_through_for_the_contribution_bar():

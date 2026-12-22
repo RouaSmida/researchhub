@@ -1,7 +1,6 @@
 import { lazy, useEffect } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MotionConfig } from 'framer-motion'
-import { ChartNoAxesCombined } from 'lucide-react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { Toaster } from 'sonner'
 import { shouldRetry } from '@/api/queries'
@@ -12,12 +11,12 @@ import { PageBoundary } from '@/components/PageBoundary'
 import { FeedSkeleton } from '@/components/Skeletons'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useTheme } from '@/lib/theme'
-import { ComingNext } from '@/pages/ComingNext'
 
 // Each page is its own file, downloaded when it is first opened: a visitor of the landing page does not
 // pay for the XAI Lab. The skeletons fill the page while it arrives.
 const AppShell = lazy(() => import('@/components/layout/AppShell').then((module) => ({ default: module.AppShell })))
 const FeedPage = lazy(() => import('@/pages/FeedPage').then((module) => ({ default: module.FeedPage })))
+const InsightsPage = lazy(() => import('@/pages/InsightsPage').then((module) => ({ default: module.InsightsPage })))
 const LandingPage = lazy(() => import('@/pages/LandingPage').then((module) => ({ default: module.LandingPage })))
 const LibraryPage = lazy(() => import('@/pages/LibraryPage').then((module) => ({ default: module.LibraryPage })))
 const LoginPage = lazy(() => import('@/pages/LoginPage').then((module) => ({ default: module.LoginPage })))
@@ -63,11 +62,7 @@ export default function App() {
                     <Route path="/search" element={<SearchPage />} />
                     <Route path="/xai" element={<XaiLabPage />} />
                     <Route path="/xai-lab" element={<Navigate to="/xai" replace />} />
-                    <Route path="/insights" element={
-                      <ComingNext icon={ChartNoAxesCombined} title="Insights">
-                        The dataset, the topics, the research map and the offline results of each method.
-                      </ComingNext>
-                    } />
+                    <Route path="/insights" element={<InsightsPage />} />
                   </Route>
                 </Route>
                 <Route path="*" element={<NotFoundPage />} />

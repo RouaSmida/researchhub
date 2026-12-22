@@ -7,7 +7,7 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 
 const item: Recommendation = {
   rank: 1,
-  paper: { id: 7, title: 'A paper about games', year: null, venue: null, authors: [], top_tags: ['design', 'games'],
+  paper: { id: 7, title: 'A paper about games', year: null, venue: null, authors: [], top_tags: ['design', 'games'], topic_inferred: false,
     topic: { id: 3, name: 'games, play', parent_id: 1, parent_name: 'design' } },
   final_score: 0.8,
   components: { tfidf: 0.2, specter2: 0.1, itemknn: 0, als: 0.5 },

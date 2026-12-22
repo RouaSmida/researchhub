@@ -1075,5 +1075,396 @@
       "ALS": 34,
       "Hybrid": 54
     }
+  },
+  "profile_ablation": {
+    "definition": "SPECTER2 on warm VAL; multi-interest = k-means centroids (k = min(4, 1 + n // 15)), score = max cosine; mean = one centroid. ILD on raw SPECTER2 cosine.",
+    "all_users": {
+      "multi-interest": {
+        "NDCG@10": 0.05857991073317527,
+        "Recall@10": 0.09270954014575657,
+        "Precision@10": 0.02309493784903621,
+        "HitRate@10": 0.20086470906143036,
+        "diversity@10": 0.07444945764292513,
+        "coverage@10": 0.3932800198375798,
+        "novelty@10": 9.048692754534283,
+        "n_users": 5551
+      },
+      "mean": {
+        "NDCG@10": 0.05343535199449369,
+        "Recall@10": 0.08688018571440796,
+        "Precision@10": 0.020266618627274365,
+        "HitRate@10": 0.18122860745811564,
+        "diversity@10": 0.07081189304402316,
+        "coverage@10": 0.36879300725311515,
+        "novelty@10": 9.068123922524514,
+        "n_users": 5551
+      }
+    },
+    "users_with_15+_train_papers": {
+      "multi-interest": {
+        "NDCG@10": 0.055956405107274926,
+        "Recall@10": 0.06997169366717612,
+        "Precision@10": 0.030467356403853018,
+        "HitRate@10": 0.2540135569033179,
+        "diversity@10": 0.07692896388404674,
+        "coverage@10": 0.26929514599218896,
+        "novelty@10": 8.977912700347018,
+        "n_users": 2803
+      },
+      "mean": {
+        "NDCG@10": 0.045687500382354355,
+        "Recall@10": 0.05842736742799806,
+        "Precision@10": 0.02486621476988941,
+        "HitRate@10": 0.21512665001783804,
+        "diversity@10": 0.06972521033152657,
+        "coverage@10": 0.22280081830016737,
+        "novelty@10": 9.016468664343137,
+        "n_users": 2803
+      }
+    },
+    "created_at": "2026-12-21T22:09:00+00:00"
+  },
+  "cold_start_users": {
+    "definition": "VAL only, simulated: dataset users with >= 10 train papers act as new users; candidates = warm papers minus their full train library; relevant = their val items.",
+    "n_users": 4101,
+    "topic_source": "kmeans",
+    "seed": 42,
+    "results": {
+      "A_picked_topics": {
+        "NDCG@10": 0.010170085546444255,
+        "Recall@10": 0.014402674155134057,
+        "Precision@10": 0.005754693977078762,
+        "HitRate@10": 0.05413313825896123,
+        "diversity@10": 0.07612272766385826,
+        "coverage@10": 0.03459177980286405,
+        "novelty@10": 8.814497958183805,
+        "n_users": 4101,
+        "description": "profile = centroids of the user's 3 most frequent train topics (kmeans topics), Reranker cold_start mode"
+      },
+      "B_few_saves": {
+        "NDCG@10": 0.11764116058259969,
+        "Recall@10": 0.15913314813679533,
+        "Precision@10": 0.05240185320653499,
+        "HitRate@10": 0.3672275054864667,
+        "diversity@10": 0.11165295692805226,
+        "coverage@10": 0.7011344615956854,
+        "novelty@10": 8.725221697000647,
+        "n_users": 4101,
+        "description": "hybrid fed 3 random train papers (seed 42), score_library path"
+      },
+      "C_popular_only": {
+        "NDCG@10": 0.00947313447215119,
+        "Recall@10": 0.011872685020324236,
+        "Precision@10": 0.004828090709583029,
+        "HitRate@10": 0.04584247744452573,
+        "diversity@10": 0.12890811344089523,
+        "coverage@10": 0.0010538714276858224,
+        "novelty@10": 5.356663835170465,
+        "n_users": 4101,
+        "description": "MostPopular"
+      },
+      "hybrid_full_library": {
+        "NDCG@10": 0.16716262373097648,
+        "Recall@10": 0.21937116870776197,
+        "Precision@10": 0.0792001950743721,
+        "HitRate@10": 0.49743964886613024,
+        "diversity@10": 0.10830446997086497,
+        "coverage@10": 0.6595375364205567,
+        "novelty@10": 8.68406128808599,
+        "n_users": 4101,
+        "description": "upper reference: hybrid with the full train library"
+      }
+    },
+    "created_at": "2026-12-21T22:09:00+00:00"
+  },
+  "topic_source_comparison": {
+    "definition": "VAL, warm papers; diversity = MMR on centred SPECTER2 + max 3 papers per topic; outside_top_topics uses each source's own topics",
+    "sources": {
+      "kmeans": {
+        "n_topics": 60,
+        "n_parents": 12,
+        "interest": {
+          "NDCG@10": 0.1614462136791505,
+          "Recall@10": 0.22584059860755393,
+          "diversity@10": 0.10843728290251023,
+          "coverage@10": 0.7235137313247784,
+          "novelty@10": 8.713302059242848,
+          "outside_top_topics@10": 0.19133489461358313,
+          "n_users": 5551
+        },
+        "mmr_curve": [
+          {
+            "NDCG@10": 0.1470299981338129,
+            "Recall@10": 0.19176771418680597,
+            "diversity@10": 0.12373711450360655,
+            "coverage@10": 0.7210340338478706,
+            "novelty@10": 8.711782183680569,
+            "outside_top_topics@10": 0.422518465141416,
+            "n_users": 5551,
+            "lambda": 1.0
+          },
+          {
+            "NDCG@10": 0.14785053675816773,
+            "Recall@10": 0.19340555087712255,
+            "diversity@10": 0.12488125147335896,
+            "coverage@10": 0.7271092926662948,
+            "novelty@10": 8.709103098818881,
+            "outside_top_topics@10": 0.42473428211133124,
+            "n_users": 5551,
+            "lambda": 0.9
+          },
+          {
+            "NDCG@10": 0.14838473880147068,
+            "Recall@10": 0.19408723315925472,
+            "diversity@10": 0.12648336554707504,
+            "coverage@10": 0.7339284607277912,
+            "novelty@10": 8.70404811473476,
+            "outside_top_topics@10": 0.4279589263195821,
+            "n_users": 5551,
+            "lambda": 0.8
+          },
+          {
+            "NDCG@10": 0.14750060217811037,
+            "Recall@10": 0.19306174245667881,
+            "diversity@10": 0.1286048099621419,
+            "coverage@10": 0.7385159010600707,
+            "novelty@10": 8.697240007381554,
+            "outside_top_topics@10": 0.4328589443343541,
+            "n_users": 5551,
+            "lambda": 0.7
+          },
+          {
+            "NDCG@10": 0.1456417775384746,
+            "Recall@10": 0.1892857356402667,
+            "diversity@10": 0.13136296984398177,
+            "coverage@10": 0.7437852581984998,
+            "novelty@10": 8.68933106770325,
+            "outside_top_topics@10": 0.4425869212754459,
+            "n_users": 5551,
+            "lambda": 0.6
+          },
+          {
+            "NDCG@10": 0.1408793119710443,
+            "Recall@10": 0.18164492629596968,
+            "diversity@10": 0.1352527002840724,
+            "coverage@10": 0.7499225094538466,
+            "novelty@10": 8.680156842442436,
+            "outside_top_topics@10": 0.4573410196361016,
+            "n_users": 5551,
+            "lambda": 0.5
+          }
+        ],
+        "diversity": {
+          "NDCG@10": 0.14750060217811037,
+          "Recall@10": 0.19306174245667881,
+          "diversity@10": 0.1286048099621419,
+          "coverage@10": 0.7385159010600707,
+          "novelty@10": 8.697240007381554,
+          "outside_top_topics@10": 0.4328589443343541,
+          "n_users": 5551,
+          "lambda": 0.7
+        },
+        "discovery": {
+          "NDCG@10": 0.04348652572696948,
+          "Recall@10": 0.04997203426493133,
+          "diversity@10": 0.12397583841826545,
+          "coverage@10": 0.6316409398053437,
+          "novelty@10": 8.885245530035982,
+          "outside_top_topics@10": 0.9881462799495587,
+          "n_users": 5551
+        }
+      },
+      "openalex": {
+        "n_topics": 197,
+        "n_parents": 24,
+        "interest": {
+          "NDCG@10": 0.1614462136791505,
+          "Recall@10": 0.22584059860755393,
+          "diversity@10": 0.10843728290251023,
+          "coverage@10": 0.7235137313247784,
+          "novelty@10": 8.713302059242848,
+          "outside_top_topics@10": 0.1927940911547469,
+          "n_users": 5551
+        },
+        "mmr_curve": [
+          {
+            "NDCG@10": 0.14573523582385003,
+            "Recall@10": 0.18961818545223413,
+            "diversity@10": 0.1224242565632296,
+            "coverage@10": 0.6993986733618499,
+            "novelty@10": 8.742042484409717,
+            "outside_top_topics@10": 0.4384615384615384,
+            "n_users": 5551,
+            "lambda": 1.0
+          },
+          {
+            "NDCG@10": 0.14643431117147904,
+            "Recall@10": 0.19098877874432799,
+            "diversity@10": 0.12378158007327811,
+            "coverage@10": 0.7044820531895108,
+            "novelty@10": 8.736321515801277,
+            "outside_top_topics@10": 0.4403530895334174,
+            "n_users": 5551,
+            "lambda": 0.9
+          },
+          {
+            "NDCG@10": 0.14649392816743054,
+            "Recall@10": 0.19034410799498241,
+            "diversity@10": 0.1255272233342291,
+            "coverage@10": 0.7104333271340897,
+            "novelty@10": 8.73162706680022,
+            "outside_top_topics@10": 0.4426950099081246,
+            "n_users": 5551,
+            "lambda": 0.8
+          },
+          {
+            "NDCG@10": 0.1458770011590703,
+            "Recall@10": 0.1894656494028061,
+            "diversity@10": 0.12776550203373874,
+            "coverage@10": 0.7157646767094414,
+            "novelty@10": 8.723073349553923,
+            "outside_top_topics@10": 0.4471266438479553,
+            "n_users": 5551,
+            "lambda": 0.7
+          },
+          {
+            "NDCG@10": 0.1441516040262077,
+            "Recall@10": 0.18693532261118184,
+            "diversity@10": 0.13087715549182086,
+            "coverage@10": 0.7206620792263344,
+            "novelty@10": 8.715722305123753,
+            "outside_top_topics@10": 0.45262114934246084,
+            "n_users": 5551,
+            "lambda": 0.6
+          },
+          {
+            "NDCG@10": 0.14016098970870447,
+            "Recall@10": 0.18086286274973498,
+            "diversity@10": 0.13489495204646532,
+            "coverage@10": 0.7302709069493521,
+            "novelty@10": 8.707249514314546,
+            "outside_top_topics@10": 0.46180868312015855,
+            "n_users": 5551,
+            "lambda": 0.5
+          }
+        ],
+        "diversity": {
+          "NDCG@10": 0.1458770011590703,
+          "Recall@10": 0.1894656494028061,
+          "diversity@10": 0.12776550203373874,
+          "coverage@10": 0.7157646767094414,
+          "novelty@10": 8.723073349553923,
+          "outside_top_topics@10": 0.4471266438479553,
+          "n_users": 5551,
+          "lambda": 0.7
+        },
+        "discovery": {
+          "NDCG@10": 0.03909003188431553,
+          "Recall@10": 0.04574025252927762,
+          "diversity@10": 0.1307910071302375,
+          "coverage@10": 0.52736966090137,
+          "novelty@10": 9.083044471801646,
+          "outside_top_topics@10": 0.9680237794991894,
+          "n_users": 5551
+        }
+      }
+    },
+    "created_at": "2026-12-22T10:07:20+00:00"
+  },
+  "cold_start_users_topics": {
+    "definition": "VAL, simulated new users (>= 10 train papers): profile = centroids of their 3 most frequent train topics; candidates = warm papers minus the full train library",
+    "n_users": 4101,
+    "results": {
+      "kmeans": {
+        "NDCG@10": 0.010170085546444255,
+        "Recall@10": 0.014402674155134057,
+        "diversity@10": 0.07612272766385826,
+        "coverage@10": 0.03459177980286405,
+        "novelty@10": 8.814497958183805,
+        "n_users": 4101,
+        "n_topics": 60
+      },
+      "openalex": {
+        "NDCG@10": 0.008851980443902984,
+        "Recall@10": 0.011604219550435564,
+        "diversity@10": 0.07533274443083872,
+        "coverage@10": 0.03961316719360238,
+        "novelty@10": 9.062989311888662,
+        "n_users": 4101,
+        "n_topics": 197
+      }
+    },
+    "created_at": "2026-12-22T10:07:20+00:00"
+  },
+  "trend_mode": {
+    "definition": "VAL, warm papers; score = hybrid relevance + beta x subfield trend score (slope / mean over the window, 0 for unsupported subfields)",
+    "window": [
+      2005,
+      2006,
+      2007,
+      2008,
+      2009
+    ],
+    "emerging_subfield_ids": [
+      3106,
+      1607,
+      1306,
+      1312
+    ],
+    "betas": [
+      {
+        "NDCG@10": 0.1614462136791505,
+        "Recall@10": 0.22584059860755393,
+        "diversity@10": 0.10843728290251023,
+        "coverage@10": 0.7235137313247784,
+        "novelty@10": 8.713302059242848,
+        "outside_top_topics@10": 0.1927940911547469,
+        "n_users": 5551,
+        "beta": 0.0,
+        "emerging_share": 0.1930643127364439
+      },
+      {
+        "NDCG@10": 0.16020575307072435,
+        "Recall@10": 0.2240513514462286,
+        "diversity@10": 0.10850967527230437,
+        "coverage@10": 0.7223358750232471,
+        "novelty@10": 8.714399583335208,
+        "outside_top_topics@10": 0.19573049900918754,
+        "n_users": 5551,
+        "beta": 0.1,
+        "emerging_share": 0.20259412718429112
+      },
+      {
+        "NDCG@10": 0.15869925970584414,
+        "Recall@10": 0.22149823868627241,
+        "diversity@10": 0.10889760952042236,
+        "coverage@10": 0.7167565557002046,
+        "novelty@10": 8.718515291622486,
+        "outside_top_topics@10": 0.20480994415420647,
+        "n_users": 5551,
+        "beta": 0.2,
+        "emerging_share": 0.21289857683300306
+      },
+      {
+        "NDCG@10": 0.15633803984341685,
+        "Recall@10": 0.217524046524671,
+        "diversity@10": 0.10967711572538859,
+        "coverage@10": 0.7050399851218151,
+        "novelty@10": 8.723306215220322,
+        "outside_top_topics@10": 0.21884345163033692,
+        "n_users": 5551,
+        "beta": 0.3,
+        "emerging_share": 0.2236353810124302
+      }
+    ],
+    "year_filter_check": {
+      "filter": "year >= 2005",
+      "users": 500,
+      "recommendations": 5000,
+      "with_known_year": 4621,
+      "published_before": 0,
+      "unknown_year_kept": 379
+    },
+    "created_at": "2026-12-22T10:07:20+00:00"
   }
 }

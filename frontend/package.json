@@ -14,6 +14,7 @@
     "screenshots": "node e2e/screenshots.mjs",
     "screenshots:stage9": "node e2e/stage9.mjs",
     "screenshots:stage10": "node e2e/stage10.mjs",
+    "screenshots:stage6b": "node e2e/stage6b.mjs",
     "screenshots:theme": "node e2e/theme.mjs"
   },
   "dependencies": {

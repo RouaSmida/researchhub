@@ -40,7 +40,7 @@ services:
       ACCESS_TOKEN_MINUTES: ${ACCESS_TOKEN_MINUTES:-15}
       REFRESH_TOKEN_DAYS: ${REFRESH_TOKEN_DAYS:-7}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
-      RESEARCHHUB_TOPIC_SOURCE: ${RESEARCHHUB_TOPIC_SOURCE:-kmeans}
+      RESEARCHHUB_TOPIC_SOURCE: ${RESEARCHHUB_TOPIC_SOURCE:-openalex}
       # 4 worker processes x (10 + 5) pooled connections = 60, within max_connections 100 (checked at startup)
       API_WORKERS: ${API_WORKERS:-4}
       DB_POOL_SIZE: ${DB_POOL_SIZE:-10}

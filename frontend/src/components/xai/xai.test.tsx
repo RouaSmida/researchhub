@@ -10,7 +10,7 @@ import { MethodViews } from './PaperDrawer'
 import { StrategyColumns } from './StrategyColumns'
 import { UserPicker } from './UserPicker'
 
-const paper = (id: number): Paper => ({ id, title: `Paper ${id}`, year: null, venue: null, topic: null, authors: [], top_tags: [] })
+const paper = (id: number): Paper => ({ id, title: `Paper ${id}`, year: null, venue: null, topic: null, topic_inferred: false, authors: [], top_tags: [] })
 const comparison: Comparison = {
   user_id: 503, library_size: 22, k: 10, note: null,
   lists: { 'TF-IDF': [paper(1), paper(2)], SPECTER2: [paper(3)], ItemKNN: [paper(4)], ALS: [paper(1), paper(5)], Hybrid: [paper(1), paper(5)] },

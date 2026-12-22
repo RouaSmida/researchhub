@@ -43,6 +43,15 @@
   --score-specter2: #be862e;
   --score-itemknn: #365da5;
   --score-als: #9d3d6d;
+
+  /* Insights research map: 6 fields + Other, fixed order, validated (OKLab, CVD-simulated min ΔE >= 7.6). */
+  --cat-1: #0b5394;
+  --cat-2: #e69f00;
+  --cat-3: #007a5c;
+  --cat-4: #c47ba8;
+  --cat-5: #a23c00;
+  --cat-6: #56b4e9;
+  --cat-other: #cfcbc2;
 }
 
 .dark {
@@ -77,6 +86,14 @@
   --score-specter2: #c7a448;
   --score-itemknn: #9490fa;
   --score-als: #e56bb3;
+
+  --cat-1: #3478c0;
+  --cat-2: #f0b545;
+  --cat-3: #3cc79c;
+  --cat-4: #c9a2f2;
+  --cat-5: #e8692a;
+  --cat-6: #a9dbf8;
+  --cat-other: #55524c;
 }
 
 @theme {

@@ -10,15 +10,19 @@
                    would fire for unrelated papers; centred, a paper's nearest neighbour is ~0.70)
      community     the paper is an item-KNN neighbour of the library; N = real train users who
                    saved it AND at least one paper of this library
-     citation      an (undirected) citation link with a library paper
+     citation      a citation link with a library paper: "Cited by your paper" / "Cites your paper"
+                   when OpenAlex referenced_works gives the direction, else "Linked by citation"
+                   (CiteULike-a's own links are undirected)
      discovery     picked by discovery mode from a sibling topic
      interest      cold start: the paper's topic is one the user chose (or popular inside it);
                    otherwise: the paper's topic is one the user boosted, and the boost raised its score
      similar_researchers_topic
                    the paper's topic is among the top 5 topics of the user's 50 nearest researchers
                    (cosine between libraries in TRAIN; each neighbour counts equally)
-     same_author   (inactive until OpenAlex authors arrive)
-     trending      (inactive until a real trend provider exists)
+     same_author   an author of the paper (OpenAlex author id) wrote papers of the library:
+                   "By <author>, whom you have read N times" (the most read author)
+     trending      the paper's subfield is emerging (engine/trends.py):
+                   "Its subfield <name> grew X% over <first>-<last year of the window>"
 4. Return a structured Explanation: rules fired (id, sentence, evidence data) and the weighted
    components of the hybrid score (the contribution bar), ready for display.
 Every sentence is built only from evidence computed here, so an explanation cannot be invented.
@@ -47,7 +51,6 @@ N_NEIGHBOUR_TOPICS = 5      # ... and how many of the neighbours' topics count a
 # researchers are the closest readable evidence, not a trace of the ALS computation.
 STRATEGY_RULES = {"tfidf": "keywords", "specter2": "similar_paper", "itemknn": "community",
                   "als": "similar_researchers_topic"}
-TRENDING_THRESHOLD = 0.0    # a topic counts as trending when its trend score is above this
 
 
 @dataclass
@@ -98,8 +101,15 @@ class Explainer:
         trend_provider: TrendProvider | None = None,
         similarity_vectors: np.ndarray | None = None,
         similar_threshold: float = SIMILAR_PAPER_THRESHOLD,
+        directed: pd.DataFrame | None = None,
     ) -> None:
-        """similarity_vectors: vectors for the similar_paper rule; default = mean-centred embeddings."""
+        """similarity_vectors: vectors for the similar_paper rule; default = mean-centred embeddings.
+
+        metadata: engine/metadata.load_metadata() (author_ids, author_names) for same_author.
+        trend_provider: engine/trends.TrendScores for the trending rule.
+        directed: (citing_id, cited_id) pairs from OpenAlex; they add the direction to citation links
+        and add the OpenAlex links that CiteULike-a does not have.
+        """
         self.titles = titles
         self.similarity_vectors = similarity_vectors if similarity_vectors is not None else center_embeddings(embeddings)
         self.similar_threshold = similar_threshold
@@ -117,6 +127,17 @@ class Explainer:
         for a, b in zip(citations["paper_a"], citations["paper_b"]):
             self.citation_neighbors.setdefault(int(a), set()).add(int(b))
             self.citation_neighbors.setdefault(int(b), set()).add(int(a))
+        self.cites: set[tuple[int, int]] = set()      # (citing, cited)
+        if directed is not None:
+            for citing, cited in zip(directed["citing_id"], directed["cited_id"]):
+                self.cites.add((int(citing), int(cited)))
+                self.citation_neighbors.setdefault(int(citing), set()).add(int(cited))
+                self.citation_neighbors.setdefault(int(cited), set()).add(int(citing))
+        self.paper_authors: dict[int, list[tuple[str, str]]] = {}   # paper_id -> [(author id, name)]
+        if metadata is not None and "author_ids" in metadata:
+            for paper_id, ids, names in zip(metadata.index, metadata["author_ids"], metadata["author_names"]):
+                if ids is not None and len(ids):
+                    self.paper_authors[int(paper_id)] = [(str(i), str(n)) for i, n in zip(ids, names) if i]
 
     # ------------------------------------------------------------------ public
     def explain(self, user_id: int, item: RecItem, library: np.ndarray | None = None,
@@ -199,18 +220,35 @@ class Explainer:
         sentence = f"{co_savers} {noun} with libraries like yours saved it"
         return RuleHit("community", sentence, {"n_co_savers": co_savers, "n_savers": int(len(savers))})
 
+    def direction(self, paper_id: int, other: int) -> str:
+        """'cites' (paper_id cites other), 'cited_by' (other cites paper_id), 'both' or 'unknown'."""
+        forward, backward = (paper_id, other) in self.cites, (other, paper_id) in self.cites
+        if forward and backward:
+            return "both"
+        return "cites" if forward else "cited_by" if backward else "unknown"
+
     def rule_citation(self, paper_id: int, library: np.ndarray) -> RuleHit | None:
-        """An undirected citation link (direction unknown in CiteULike-a) with a library paper."""
+        """A citation link with a library paper; directed links are named first."""
         linked = sorted(self.citation_neighbors.get(paper_id, set()) & set(library.tolist()))
         if not linked:
             return None
-        sentence = f"Linked by citation to “{short_title(self.titles[linked[0]])}”"
+        directions = {other: self.direction(paper_id, other) for other in linked}
+        linked.sort(key=lambda other: (directions[other] == "unknown", other))   # directed first
+        first, direction = linked[0], directions[linked[0]]
+        title = short_title(self.titles[first])
+        if direction in ("cited_by", "both"):
+            sentence = f"Cited by your paper “{title}”"
+        elif direction == "cites":
+            sentence = f"Cites your paper “{title}”"
+        else:
+            sentence = f"Linked by citation to “{title}”"
         if len(linked) > 1:
-            sentence += f" and {len(linked) - 1} more of your papers"
-        return RuleHit("citation", sentence, {"library_paper_ids": linked})
+            sentence += f" and linked to {len(linked) - 1} more of your papers"
+        return RuleHit("citation", sentence, {"library_paper_ids": linked,
+                                              "directions": {str(o): directions[o] for o in linked}})
 
     def cited_with(self, paper_id: int) -> list[int]:
-        """Papers linked to this one by a citation, in either direction (the dataset has no direction)."""
+        """Papers linked to this one by a citation (CiteULike-a or OpenAlex), in either direction."""
         return sorted(self.citation_neighbors.get(paper_id, set()))
 
     def rule_discovery(self, item: RecItem, library: np.ndarray) -> RuleHit | None:
@@ -300,30 +338,37 @@ class Explainer:
             "mean_library_share": round(top_topics[item.topic_id], 3)})
 
     def rule_same_author(self, paper_id: int, library: np.ndarray) -> RuleHit | None:
-        """Inactive until author metadata exists (metadata with an 'author_names' column)."""
-        if self.metadata is None or "author_names" not in self.metadata or paper_id not in self.metadata.index:
+        """An author of the paper who also wrote library papers (matched on OpenAlex author ids)."""
+        authors = self.paper_authors.get(int(paper_id))
+        if not authors:
             return None
-        authors = self.metadata.at[paper_id, "author_names"]
-        if authors is None or len(authors) == 0:
-            return None
+        names = dict(authors)
         counts: dict[str, int] = {}
-        for library_paper in library:
-            if library_paper in self.metadata.index:
-                for name in self.metadata.at[library_paper, "author_names"] or []:
-                    if name in authors:
-                        counts[name] = counts.get(name, 0) + 1
+        for library_paper in library.tolist():
+            for author_id, _ in self.paper_authors.get(library_paper, ()):
+                if author_id in names:
+                    counts[author_id] = counts.get(author_id, 0) + 1
         if not counts:
             return None
-        author, times = max(counts.items(), key=lambda pair: pair[1])
-        return RuleHit("same_author", f"By {author}, whom you have read {times} times",
-                       {"author": author, "n_library_papers": times})
+        order = [author_id for author_id, _ in authors]   # ties: the earlier author of the paper
+        author_id = max(counts, key=lambda a: (counts[a], -order.index(a)))
+        times = counts[author_id]
+        noun = "time" if times == 1 else "times"
+        return RuleHit("same_author", f"By {names[author_id]}, whom you have read {times} {noun}",
+                       {"author": names[author_id], "author_id": author_id, "n_library_papers": times})
 
     def rule_trending(self, item: RecItem) -> RuleHit | None:
-        """Inactive while the trend provider returns 0 for every topic."""
-        if self.trend_provider is None or item.topic_id == NO_TOPIC:
+        """The paper's subfield is emerging: name it with its growth over the scoring window."""
+        if self.trend_provider is None or item.topic_id == NO_TOPIC or not hasattr(self.trend_provider, "emerging_info"):
             return None
-        trend = float(self.trend_provider.topic_trend(np.array([item.topic_id]))[0])
-        if trend <= TRENDING_THRESHOLD:
+        info = self.trend_provider.emerging_info(item.topic_id)
+        if info is None:
             return None
-        sentence = f"Its topic ({self.topics.topic_name(item.topic_id)}) is growing (trend score {trend:.2f})"
-        return RuleHit("trending", sentence, {"topic_id": item.topic_id, "trend_score": trend})
+        first, last = info["years"]
+        name = self.topics.topic_name(item.topic_id)
+        if info["growth"] is not None:
+            sentence = f"Its subfield {name} grew {info['growth']:.0%} over {first}–{last}"
+        else:
+            sentence = f"Its subfield {name} is among the fastest growing over {first}–{last}"
+        return RuleHit("trending", sentence, {"topic_id": item.topic_id, "growth": info["growth"], "years": [first, last],
+                                              "trend_score": float(self.trend_provider.topic_trend([item.topic_id])[0])})

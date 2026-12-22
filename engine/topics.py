@@ -5,9 +5,13 @@ never where it came from, so the source can change with a setting (engine/config
 - "kmeans"  : topic = k-means cluster of the SPECTER2 embeddings (k = 60),
               parent = k-means of the 60 topic centroids (k = 12).
               Each cluster is named by its 3 highest-weight TF-IDF terms.
-- "openalex": topic = OpenAlex subfield, parent = OpenAlex field (when enrichment is finished).
-Papers without a topic (e.g. not matched in OpenAlex) get topic_id -1 and are ignored by the
-topic rules (never capped, never counted as discovery).
+- "openalex": topic = OpenAlex subfield, parent = OpenAlex field (the default since enrichment).
+              Papers OpenAlex could not match (or that have no primary_topic) get the most common
+              subfield among their 10 nearest SPECTER2 neighbours (mean-centred cosine) that do
+              have one; they are marked `inferred` (topic_source = "inferred" in the database).
+              Built by pipeline/build_openalex.py into artifacts/topics_openalex.json.
+A paper without a topic gets topic_id -1 and is ignored by the topic rules (never capped, never
+counted as discovery); with the OpenAlex provider this no longer happens.
 """
 
 from __future__ import annotations
@@ -25,7 +29,9 @@ from engine.data import ARTIFACTS_DIR, N_PAPERS, REPO_ROOT
 
 KMEANS_PATH = ARTIFACTS_DIR / "topics_kmeans.json"
 OPENALEX_PATH = REPO_ROOT / "data" / "enriched" / "openalex.parquet"
+OPENALEX_TOPICS_PATH = ARTIFACTS_DIR / "topics_openalex.json"
 NO_TOPIC = -1
+N_INFERENCE_NEIGHBOURS = 10
 
 
 @dataclass
@@ -37,6 +43,7 @@ class TopicAssignment:
     topic_parent: dict[int, int]                # topic_id -> parent_id
     topic_names: dict[int, str] = field(default_factory=dict)
     parent_names: dict[int, str] = field(default_factory=dict)
+    inferred: np.ndarray | None = None          # (N_PAPERS,) bool: topic guessed from neighbours
     _centroids: dict[int, np.ndarray] | None = field(default=None, repr=False)
 
     def topic_of(self, paper_ids) -> np.ndarray:
@@ -68,17 +75,24 @@ class TopicAssignment:
             "topic_names": {str(t): n for t, n in self.topic_names.items()},
             "parent_names": {str(p): n for p, n in self.parent_names.items()},
         }
+        if self.inferred is not None:
+            payload["inferred_paper_ids"] = np.flatnonzero(self.inferred).tolist()
         path.write_text(json.dumps(payload))
 
     @classmethod
     def from_json(cls, path: Path) -> "TopicAssignment":
         payload = json.loads(path.read_text())
+        inferred = None
+        if "inferred_paper_ids" in payload:
+            inferred = np.zeros(len(payload["paper_topic"]), dtype=bool)
+            inferred[np.array(payload["inferred_paper_ids"], dtype=np.int64)] = True
         return cls(
             source=payload["source"],
             paper_topic=np.array(payload["paper_topic"], dtype=np.int64),
             topic_parent={int(t): int(p) for t, p in payload["topic_parent"].items()},
             topic_names={int(t): n for t, n in payload["topic_names"].items()},
             parent_names={int(p): n for p, n in payload["parent_names"].items()},
+            inferred=inferred,
         )
 
 
@@ -115,7 +129,7 @@ def build_kmeans_topics(
 
 
 def openalex_topics(path: Path = OPENALEX_PATH) -> TopicAssignment:
-    """Topic = OpenAlex subfield, parent = field; unmatched papers get NO_TOPIC."""
+    """Topic = OpenAlex subfield, parent = field, as OpenAlex gives them; unmatched papers get NO_TOPIC."""
     import pandas as pd
 
     table = pd.read_parquet(path).dropna(subset=["subfield_id", "field_id"])
@@ -131,11 +145,37 @@ def openalex_topics(path: Path = OPENALEX_PATH) -> TopicAssignment:
     )
 
 
+def infer_missing_topics(topics: TopicAssignment, centred_embeddings: np.ndarray,
+                         n_neighbours: int = N_INFERENCE_NEIGHBOURS) -> TopicAssignment:
+    """Give every paper without a topic the most common topic of its n nearest neighbours that have one.
+
+    Neighbours by mean-centred SPECTER2 cosine. Ties between topics go to the larger summed
+    similarity (then the lower topic id), so the result is deterministic.
+    """
+    paper_topic = topics.paper_topic.copy()
+    missing = np.flatnonzero(paper_topic == NO_TOPIC)
+    known = np.flatnonzero(paper_topic != NO_TOPIC)
+    for start in range(0, len(missing), 1024):
+        rows = missing[start:start + 1024]
+        similarity = centred_embeddings[rows] @ centred_embeddings[known].T           # (rows, known)
+        nearest = np.argpartition(-similarity, n_neighbours, axis=1)[:, :n_neighbours]
+        for position, (paper_id, neighbours) in enumerate(zip(rows, nearest)):
+            votes: dict[int, list[float]] = {}
+            for column in neighbours:
+                topic = int(paper_topic[known[column]])
+                votes.setdefault(topic, []).append(float(similarity[position, column]))
+            paper_topic[paper_id] = min(votes, key=lambda t: (-len(votes[t]), -sum(votes[t]), t))
+    inferred = np.zeros(len(paper_topic), dtype=bool)
+    inferred[missing] = True
+    return TopicAssignment(topics.source, paper_topic, dict(topics.topic_parent), dict(topics.topic_names),
+                           dict(topics.parent_names), inferred=inferred)
+
+
 def load_topic_assignment(source: str | None = None) -> TopicAssignment:
     """The configured topic source (RESEARCHHUB_TOPIC_SOURCE), with no code change needed to switch."""
     source = source or config.TOPIC_SOURCE
     if source == "kmeans":
         return TopicAssignment.from_json(KMEANS_PATH)
     if source == "openalex":
-        return openalex_topics()
+        return TopicAssignment.from_json(OPENALEX_TOPICS_PATH)
     raise ValueError(f"unknown topic source {source!r} (expected 'kmeans' or 'openalex')")

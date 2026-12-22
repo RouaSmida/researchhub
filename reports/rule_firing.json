@@ -1,0 +1,75 @@
+{
+  "users": 300,
+  "k": 10,
+  "seed": 42,
+  "topic_source": "openalex",
+  "modes": {
+    "interest": {
+      "recommendations": 3000,
+      "options": {},
+      "rates": {
+        "keywords": 0.884,
+        "similar_paper": 0.5753,
+        "community": 0.9793,
+        "similar_researchers_topic": 0.8547,
+        "citation": 0.5767,
+        "discovery": 0.0,
+        "same_author": 0.2967,
+        "trending": 0.1537,
+        "interest": 0.0
+      },
+      "citation_directed": 0.5497,
+      "no_rule": 0.0027
+    },
+    "discovery": {
+      "recommendations": 3000,
+      "options": {},
+      "rates": {
+        "keywords": 0.6667,
+        "similar_paper": 0.196,
+        "community": 0.8677,
+        "similar_researchers_topic": 0.4373,
+        "citation": 0.2363,
+        "discovery": 0.9817,
+        "same_author": 0.1133,
+        "trending": 0.0683,
+        "interest": 0.0
+      },
+      "citation_directed": 0.218,
+      "no_rule": 0.0
+    },
+    "trend": {
+      "recommendations": 3000,
+      "options": {
+        "trend_beta": 0.2
+      },
+      "rates": {
+        "keywords": 0.8793,
+        "similar_paper": 0.566,
+        "community": 0.9773,
+        "similar_researchers_topic": 0.8407,
+        "citation": 0.5777,
+        "discovery": 0.0,
+        "same_author": 0.296,
+        "trending": 0.1723,
+        "interest": 0.0
+      },
+      "citation_directed": 0.5497,
+      "no_rule": 0.003
+    }
+  },
+  "similar_researchers_topic_selectivity": {
+    "top_3": {
+      "recommended": 0.78,
+      "random_unread": 0.1867
+    },
+    "top_5": {
+      "recommended": 0.8547,
+      "random_unread": 0.2677
+    },
+    "top_10": {
+      "recommended": 0.926,
+      "random_unread": 0.4077
+    }
+  }
+}

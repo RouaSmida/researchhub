@@ -7,21 +7,24 @@ import { ThemeToggle } from '@/components/layout/ThemeToggle'
 import { PaperCard } from '@/components/PaperCard'
 import { Button } from '@/components/ui/button'
 
-/** A real answer of GET /recommendations for demo researcher 503 (hybrid, interest mode), copied on 2026-12-21. */
+/** A real answer of GET /recommendations for demo researcher 503 (hybrid, interest mode, OpenAlex topics), copied on 2026-12-22. */
 const EXAMPLE: Recommendation = {
   rank: 1,
   paper: {
-    id: 6648, title: 'Game Design Workshop: Designing, Prototyping, and Playtesting Games',
-    topic: { id: 38, name: 'games, game, virtual', parent_id: 5, parent_name: 'design, user, interaction' },
-    authors: [], top_tags: ['theory', 'design', 'games'],
+    id: 10428, title: 'Mediating intimacy: designing technologies to support strong-tie relationships',
+    year: 2005, venue: 'CHI Conference on Human Factors in Computing Systems', doc_type: 'conference-paper', is_retracted: false,
+    topic: { id: 1709, name: 'Human-Computer Interaction', parent_id: 17, parent_name: 'Computer Science' },
+    topic_inferred: false,
+    authors: ['Frank Vetere', 'Martin R. Gibbs', 'Jesper Kjeldskov', 'Steve Howard', 'Florian Mueller', 'Sonja Pedell', 'Karen Mecoles', 'Marcus Bunyan'],
+    top_tags: ['knowledge', 'communication', '2005'],
   },
-  final_score: 0.8438,
-  components: { tfidf: 0.1778, specter2: 0.0846, itemknn: 0.0702, als: 0.5112 },
+  final_score: 0.8743,
+  components: { tfidf: 0.0292, specter2: 0.0668, itemknn: 0.0783, als: 0.7 },
   reason: '',
   explanations: [
-    { rule_id: 'keywords', sentence: 'Shares the keywords game design, game, prototyping with 9 papers in your library' },
-    { rule_id: 'similar_paper', sentence: 'Very close to “Rules of Play : Game Design Fundamentals” (similarity 0.75)' },
-    { rule_id: 'community', sentence: '6 researchers with libraries like yours saved it' },
+    { rule_id: 'keywords', sentence: 'Shares the keywords relationships, interactive with 4 papers in your library' },
+    { rule_id: 'community', sentence: '8 researchers with libraries like yours saved it' },
+    { rule_id: 'similar_researchers_topic', sentence: 'Addresses “Human-Computer Interaction”, a topic frequently explored by researchers with similar reading histories' },
   ],
 }
 

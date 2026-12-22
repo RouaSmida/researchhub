@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { X } from 'lucide-react'
 import { useMetadataStatus, useTaxonomy } from '@/api/queries'
 import { AFTER_ENRICHMENT, DisabledHint } from '@/components/DisabledHint'
-import { RetractedFilter, TypeFilter, YearFilter } from '@/components/MetadataFilters'
+import { RetractedFilter, TypeFilter, VenueTypeFilter, YearFilter } from '@/components/MetadataFilters'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -107,8 +107,9 @@ export function SearchFilters({ params, onChange }: SearchFiltersProps) {
         <Label htmlFor="topic">Topic</Label>
         <TopicSelect topic={params.topic} onChange={(topic) => onChange({ topic })} />
       </div>
-      <div className="lg:col-span-2"><YearFilter {...metadataFilter} /></div>
+      <YearFilter {...metadataFilter} />
       <TypeFilter {...metadataFilter} />
+      <VenueTypeFilter value={params.venueType} metadata={metadata} onChange={(venueType) => onChange({ venueType })} />
       <div className="self-end pb-2"><RetractedFilter {...metadataFilter} /></div>
     </section>
   )

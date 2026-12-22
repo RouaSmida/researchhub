@@ -1,4 +1,4 @@
-import { FileQuestion } from 'lucide-react'
+import { ExternalLink, FileQuestion } from 'lucide-react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { ApiError } from '@/api/client'
 import { useCitationLinks, useExplanation, usePaper, useSimilarPapers } from '@/api/queries'
@@ -14,6 +14,8 @@ import { EmptyState, ErrorState } from '@/components/States'
 import { TopicChip } from '@/components/TopicChip'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { citationIntro, directionNote } from '@/lib/citations'
 import { readFeedParams } from '@/lib/feed-params'
 
 const MAX_TAGS = 12
@@ -42,6 +44,36 @@ function Tags({ paper }: { paper: PaperDetail }) {
   )
 }
 
+const BADGE = 'rounded-sm border px-1.5 py-0.5 text-xs font-medium'
+
+/** Document type, venue type, where the topic comes from, and links to the paper outside ResearchHub. */
+function MetadataBadges({ paper }: { paper: PaperDetail }) {
+  return (
+    <>
+      {paper.doc_type && <span className={BADGE}>{paper.doc_type}</span>}
+      {paper.venue_type && <span className={BADGE}>{paper.venue_type}</span>}
+      {paper.topic_inferred && (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span tabIndex={0} className={`${BADGE} border-dashed`}>topic inferred</span>
+          </TooltipTrigger>
+          <TooltipContent>OpenAlex gives no topic for this paper: it takes the most common subfield of its 10 most similar papers.</TooltipContent>
+        </Tooltip>
+      )}
+      {paper.doi && (
+        <a href={paper.doi} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline-offset-4 hover:text-primary hover:underline">
+          DOI <ExternalLink aria-hidden className="size-3.5" />
+        </a>
+      )}
+      {paper.openalex_id && (
+        <a href={`https://openalex.org/${paper.openalex_id}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline-offset-4 hover:text-primary hover:underline">
+          OpenAlex <ExternalLink aria-hidden className="size-3.5" />
+        </a>
+      )}
+    </>
+  )
+}
+
 function PaperContent({ paper, strategy, mode }: { paper: PaperDetail; strategy: Strategy; mode: Mode }) {
   const keywords = useEvidenceKeywords(paper.id, strategy, mode)
   const similar = useSimilarPapers(paper.id)
@@ -54,11 +86,13 @@ function PaperContent({ paper, strategy, mode }: { paper: PaperDetail; strategy:
           <h1 className="text-3xl leading-tight sm:text-[2.6rem]"><Highlighted text={paper.title} keywords={keywords} /></h1>
           <PaperMeta paper={paper} />
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-muted-foreground">
-            {paper.doc_type && <span className="rounded-sm border px-1.5 py-0.5 text-xs font-medium">{paper.doc_type}</span>}
+            <MetadataBadges paper={paper} />
             {paper.topic && <TopicChip name={paper.topic.name} parentName={paper.topic.parent_name} />}
+            {paper.domain && <span className="text-ink-soft italic">{paper.domain}</span>}
             <span className="text-ink-soft italic">Saved by {paper.n_savers_train.toLocaleString('en')} CiteULike researchers</span>
-            {paper.cited_by != null && <span className="text-ink-soft italic">Cited {paper.cited_by.toLocaleString('en')} times</span>}
+            {paper.cited_by != null && <span className="text-ink-soft italic">Cited {paper.cited_by.toLocaleString('en')} times (OpenAlex)</span>}
           </div>
+          {paper.openalex_topic && <p className="text-ink-soft italic">OpenAlex topic: {paper.openalex_topic}</p>}
           <div className="flex items-center gap-2 pt-1">
             <SaveButton paper={paper} size="default" prominent />
             <VoteButtons paperId={paper.id} vote={paper.my_vote} strategy={strategy} mode={mode} />
@@ -84,8 +118,8 @@ function PaperContent({ paper, strategy, mode }: { paper: PaperDetail; strategy:
           rows={similar.data?.similar.map((entry) => ({ paper: entry.paper, note: `similarity ${entry.similarity.toFixed(2)}` }))}
           empty="No similar paper found." error={similar.error} onRetry={() => void similar.refetch()} />
         <PaperList title="Citation links"
-          intro={total > 5 ? `${total} papers in the dataset cite this one or are cited by it. The 5 most saved:` : 'Papers in the dataset that cite this one or are cited by it.'}
-          rows={citations.data?.papers.map((linked) => ({ paper: linked }))}
+          intro={citationIntro(total, citations.data?.n_directed ?? 0, 5)}
+          rows={citations.data?.links.map((link) => ({ paper: link.paper, note: directionNote(link.direction) }))}
           empty="The dataset has no citation link for this paper." error={citations.error} onRetry={() => void citations.refetch()} />
       </div>
     </>

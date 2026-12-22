@@ -148,17 +148,61 @@ def test_paper_cards_carry_tags_and_authors(client, new_user):
     headers, _, _ = new_user
     client.post(f"{API}/tags", headers=headers, json={"paper_id": 6648, "tag": "zz card test"})
     items = client.get(f"{API}/papers/search?q=games&limit=20", headers=headers).json()["results"]
-    assert all(len(paper["top_tags"]) <= 3 and paper["authors"] == [] for paper in items)
+    assert all(len(paper["top_tags"]) <= 3 for paper in items)
     assert any(paper["top_tags"] for paper in items)
+    assert sum(bool(paper["authors"]) for paper in items) >= 15      # OpenAlex authors, in author order
     detail = client.get(f"{API}/papers/6648", headers=headers).json()
     assert detail["top_tags"][0] == "zz card test"      # a portal tag is shown before the dataset tags
 
 
-def test_metadata_status_is_off_before_enrichment(client, new_user):
+def test_metadata_status_switches_filters_on_after_enrichment(client, new_user):
     headers, _, _ = new_user
     status = client.get(f"{API}/metadata/status", headers=headers).json()
-    assert status == {"authors": False, "years": False, "year_min": None, "year_max": None, "doc_types": [],
-                      "retractions": False, "trends": False}
+    assert status["authors"] and status["years"] and status["retractions"] and status["trends"]
+    assert (status["year_min"], status["year_max"]) == (1994, 2009)          # the effective trend range
+    assert "article" in status["doc_types"] and "journal" in status["venue_types"]
+    assert status["n_retracted"] == 0
+
+
+def test_paper_detail_has_openalex_metadata(client, new_user):
+    headers, _, _ = new_user
+    detail = client.get(f"{API}/papers/6648", headers=headers).json()
+    assert detail["authors"] and detail["year"] and detail["doc_type"] and detail["openalex_id"]
+    assert detail["topic"]["name"] and detail["topic"]["parent_name"] and detail["domain"]
+    assert detail["topic_inferred"] is False
+
+
+def test_trends_and_emerging_subfields(client, new_user):
+    headers, _, _ = new_user
+    body = client.get(f"{API}/trends?top=5", headers=headers).json()
+    assert body["available"] and body["year_range"] == [1994, 2009] and body["window"] == [2005, 2006, 2007, 2008, 2009]
+    assert len(body["topics"]) == 5 and body["emerging"]
+    scores = [row["trend_score"] for row in body["topics"]]
+    assert scores == sorted(scores, reverse=True)
+    first = body["topics"][0]
+    assert set(first["series"]) <= {str(y) for y in range(1994, 2010)} and "saves_series" in first
+    fields = client.get(f"{API}/trends?level=field&sort=size&top=3", headers=headers).json()["topics"]
+    assert fields[0]["n_papers"] >= fields[1]["n_papers"] >= fields[2]["n_papers"]
+
+
+def test_trend_mode_with_a_year_filter(client, demo_headers):
+    headers = demo_headers(503)
+    plain = client.get(f"{API}/recommendations?mode=trend&trend=0", headers=headers).json()
+    body = client.get(f"{API}/recommendations?mode=trend&trend=0.3&year_from=2005&year_to=2009", headers=headers).json()
+    assert body["mode"] == "trend" and len(body["items"]) == 10
+    years = [item["paper"]["year"] for item in body["items"]]
+    assert all(year is None or 2005 <= year <= 2009 for year in years)
+    assert [i["paper"]["id"] for i in plain["items"]] != [i["paper"]["id"] for i in body["items"]]
+
+
+def test_insights_need_a_login_and_a_known_name(client, new_user):
+    headers, _, _ = new_user
+    assert client.get(f"{API}/insights/eda_summary").status_code == 401
+    assert client.get(f"{API}/insights/secrets", headers=headers).status_code == 422
+    summary = client.get(f"{API}/insights/eda_summary", headers=headers).json()
+    assert summary["papers"] == 16980 and summary["users"] == 5551
+    research_map = client.get(f"{API}/insights/research_map", headers=headers).json()
+    assert len(research_map["x"]) == len(research_map["paper_id"]) == 16980 and len(research_map["legend"]) == 7
 
 
 def test_downvoted_paper_is_excluded_immediately(client, demo_headers):
@@ -329,8 +373,20 @@ def test_search_filters_combine(client, new_user):
     in_topic = search(field=node["node_id"])
     assert in_topic["total"] == node["n_papers"] and {p["topic"]["id"] for p in in_topic["results"]} == {node["topic_id"]}
     everything = search()["total"]
-    assert search(exclude_retracted=True)["total"] == everything   # unknown retraction status is kept
-    assert search(author="anyone")["total"] == 0                   # no authors before the enrichment
+    assert search(exclude_retracted=True)["total"] == everything   # no paper is retracted; unknown is kept
+    author = client.get(f"{API}/papers/6648", headers=headers).json()["authors"][0]
+    assert 6648 in {p["id"] for p in search(author=author, limit=100)["results"]}
+    recent = search(year_from=2005, year_to=2006, limit=100)
+    assert 0 < recent["total"] < everything and all(2005 <= p["year"] <= 2006 for p in recent["results"])
+    journals, articles = search(venue_type="journal")["total"], search(type="article")["total"]
+    assert 0 < journals < everything and 0 < articles < everything
+    field = client.get(f"{API}/taxonomy", headers=headers).json()["fields"][0]
+    assert search(field=field["node_id"])["total"] == field["n_papers"]    # a field includes its subfields
+    two = field["children"][:2]
+    assert search(field=[c["node_id"] for c in two])["total"] == sum(c["n_papers"] for c in two)   # any of several
+    popular = search(field=two[0]["node_id"], sort="popular", limit=3)["results"]
+    saves = [client.get(f"{API}/papers/{p['id']}", headers=headers).json()["n_savers_train"] for p in popular]
+    assert saves == sorted(saves, reverse=True) and saves[0] > 0
     assert client.get(f"{API}/papers/search?keyword=%20", headers=headers).status_code == 422
 
 
@@ -363,13 +419,16 @@ def test_explanation_agrees_with_the_list_it_came_from(client, demo_headers, new
             assert page["components"] == item["components"]
 
 
-def test_citation_links_are_symmetric(client, new_user):
+def test_citation_links_are_symmetric_and_directed(client, new_user):
     headers, _, _ = new_user
     links = client.get(f"{API}/papers/0/citations?k=50", headers=headers).json()
-    assert links["total"] >= len(links["papers"]) > 0
-    other = links["papers"][0]["id"]
-    back = client.get(f"{API}/papers/{other}/citations?k=50", headers=headers).json()
-    assert back["total"] > 50 or 0 in {p["id"] for p in back["papers"]}
+    assert links["total"] >= len(links["links"]) > 0 and links["n_directed"] > 0
+    first = links["links"][0]
+    assert first["direction"] != "unknown"                          # directed links are listed first
+    back = client.get(f"{API}/papers/{first['paper']['id']}/citations?k=50", headers=headers).json()
+    mirror = {"cites": "cited_by", "cited_by": "cites", "both": "both"}[first["direction"]]
+    seen_from_other = {link["paper"]["id"]: link["direction"] for link in back["links"]}
+    assert seen_from_other.get(0) == mirror or back["total"] > 50
 
 
 def test_contributions_count_each_paper_once(client, new_user):

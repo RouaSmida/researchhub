@@ -5,8 +5,10 @@ encodes anything: it only scores vectors that are already in RAM (milliseconds).
 
 What is loaded (all files written offline by pipeline/):
 - TF-IDF vectoriser + paper matrix, SPECTER2 embeddings + FAISS index, item-KNN neighbours,
-  ALS factors, hybrid weights, the topic assignment (k-means now, OpenAlex via config), the
-  frozen TRAIN split (dataset users' libraries) and the citation links (for explanations).
+  ALS factors, hybrid weights, the topic assignment (OpenAlex subfields by default, k-means via
+  RESEARCHHUB_TOPIC_SOURCE), the frozen TRAIN split (dataset users' libraries), the citation links
+  (CiteULike-a undirected + OpenAlex directed), the OpenAlex metadata (year / type / retraction
+  filters, same_author rule) and the subfield trends (trend mode, trending rule).
 
 How a user is scored (see library_for() in services/library.py for how the library is built):
 - dataset user whose library is unchanged  -> the exact per-user path that was evaluated offline;
@@ -38,12 +40,14 @@ from engine.data import ARTIFACTS_DIR, PROCESSED_DIR, REPORTS_DIR, load_papers, 
 from engine.duplicates import load_twins
 from engine.explainer import Explainer, Explanation
 from engine.hybrid import COMPONENT_KEYS, CandidateTable, HybridRecommender
+from engine.metadata import load_directed_citations, load_metadata
 from engine.profile import bubble_meter, bubble_scores, interest_clusters, top_keywords, topic_distribution
 from engine.reranker import (
     BOOST_KEY, MODES, ColdStartProfile, Filters, RecItem, Reranker, TextScorer, TopicPreferences,
     user_topic_profile,
 )
 from engine.topics import NO_TOPIC, load_topic_assignment
+from engine.trends import TRENDS_PATH, load_trend_provider
 
 logger = logging.getLogger("researchhub.engine")
 
@@ -109,6 +113,10 @@ class EngineService:
         self.similarity_vectors = center_embeddings(self.embeddings)   # computed once, shared
         self.faiss_index = faiss.read_index(str(ARTIFACTS_DIR / "specter2.faiss"))
         self.topics = load_topic_assignment()
+        self.metadata = load_metadata()            # None before the OpenAlex enrichment
+        # Trend scores are per OpenAlex subfield: with k-means topics there is no trend signal.
+        self.trends = load_trend_provider() if self.topics.source == "openalex" else None
+        self.trend_payload = json.loads(TRENDS_PATH.read_text()) if self.trends is not None else None
 
         self.generators = {
             "tfidf": TfidfRecommender.load(ARTIFACTS_DIR, train),
@@ -136,7 +144,8 @@ class EngineService:
         self.explainer = Explainer(
             self.titles, tfidf.paper_vectors, tfidf.vectorizer.get_feature_names_out(), self.embeddings,
             self.hybrid.train_matrix, pd.read_parquet(PROCESSED_DIR / "citations.parquet"), self.topics,
-            similarity_vectors=self.similarity_vectors,
+            metadata=self.metadata, trend_provider=self.trends, similarity_vectors=self.similarity_vectors,
+            directed=load_directed_citations(),
         )
         self.bubble_population = bubble_scores(self.hybrid.train_matrix, self.topics)["score"]
         self.topic_sizes = pd.Series(self.topics.paper_topic).value_counts().to_dict()
@@ -146,7 +155,8 @@ class EngineService:
 
     def _reranker(self, hybrid_like) -> Reranker:
         return Reranker(hybrid_like, self.topics, self.embeddings, self.popularity,
-                        similarity_vectors=self.similarity_vectors, text_scorer=self.text_scorer)
+                        similarity_vectors=self.similarity_vectors, text_scorer=self.text_scorer,
+                        metadata=self.metadata, trend_provider=self.trends)
 
     # ------------------------------------------------------------------ helpers
     def candidate_mask(self, user: UserContext) -> np.ndarray:
@@ -305,9 +315,11 @@ class EngineService:
         scores, ids = self.faiss_index.search(self.embeddings[paper_id: paper_id + 1], k + 1)
         return [(int(i), float(s)) for i, s in zip(ids[0], scores[0]) if i != paper_id][:k]
 
-    def cited_with(self, paper_id: int) -> list[int]:
-        """Citation-linked papers, the most saved first."""
-        return sorted(self.explainer.cited_with(paper_id), key=lambda p: (-self.popularity[p], p))
+    def cited_with(self, paper_id: int) -> list[tuple[int, str]]:
+        """Citation-linked papers with the direction seen from paper_id ('cites', 'cited_by', 'both',
+        'unknown'), directed links first, then the most saved first."""
+        links = [(other, self.explainer.direction(paper_id, other)) for other in self.explainer.cited_with(paper_id)]
+        return sorted(links, key=lambda link: (link[1] == "unknown", -self.popularity[link[0]], link[0]))
 
     def offline_metrics(self) -> dict:
         return json.loads((REPORTS_DIR / "metrics_val.json").read_text())

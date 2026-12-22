@@ -12,6 +12,6 @@ describe('feed controls in the URL', () => {
 
   it('replaces invalid values with the defaults', () => {
     const params = readFeedParams(new URLSearchParams('strategy=magic&mode=cold_start&explore=7&trend=abc&year_from=20'))
-    expect(params).toMatchObject({ strategy: 'hybrid', mode: 'interest', explore: 1, trend: 0.5, yearFrom: undefined })
+    expect(params).toMatchObject({ strategy: 'hybrid', mode: 'interest', explore: 1, trend: 0.2, yearFrom: undefined })
   })
 })

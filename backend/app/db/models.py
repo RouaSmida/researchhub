@@ -5,8 +5,9 @@ Two kinds of interaction data are kept apart on purpose:
   It is never written by the API, so offline evaluation stays reproducible and leak-free.
 - interactions_portal, feedback, explanation_ratings, user_tags, user_interests: the living
   dataset, written by the portal with a timestamp on every row.
-Metadata columns (year, venue, doc_type, is_retracted, cited_by, taxonomy) are nullable:
-OpenAlex enrichment fills them later.
+Metadata columns (year, venue, doc_type, is_retracted, cited_by, doi, taxonomy) are nullable:
+pipeline/seed_db.py fills them from the OpenAlex enrichment, and a paper OpenAlex did not match
+keeps NULL ("unknown"), never a guessed value.
 """
 
 from __future__ import annotations
@@ -65,8 +66,8 @@ class TaxonomyNode(Base):
     name: Mapped[str] = mapped_column(String(300), nullable=False)
     level: Mapped[str] = mapped_column(String(20), nullable=False)
     parent_id: Mapped[int | None] = mapped_column(ForeignKey("taxonomy_nodes.id", ondelete="CASCADE"))
-    source: Mapped[str] = mapped_column(String(20), nullable=False)    # "kmeans" now, "openalex" later
-    external_id: Mapped[int] = mapped_column(Integer, nullable=False)  # topic/parent id in that source
+    source: Mapped[str] = mapped_column(String(20), nullable=False)    # "openalex" (default) or "kmeans"
+    external_id: Mapped[int] = mapped_column(Integer, nullable=False)  # id in that source (OpenAlex T123 -> 123)
 
 
 class Paper(Base):
@@ -83,7 +84,13 @@ class Paper(Base):
     cited_by: Mapped[int | None] = mapped_column(Integer)
     is_retracted: Mapped[bool | None] = mapped_column(Boolean)
     openalex_id: Mapped[str | None] = mapped_column(String(40))
+    doi: Mapped[str | None] = mapped_column(String(200))
+    venue_type: Mapped[str | None] = mapped_column(String(50))
+    # The engine topic (a subfield node of the current source) and where it comes from:
+    # "openalex" (given by OpenAlex), "inferred" (SPECTER2 neighbours) or "kmeans".
     taxonomy_topic_id: Mapped[int | None] = mapped_column(ForeignKey("taxonomy_nodes.id", ondelete="SET NULL"))
+    topic_source: Mapped[str | None] = mapped_column(String(20))
+    openalex_topic_node_id: Mapped[int | None] = mapped_column(ForeignKey("taxonomy_nodes.id", ondelete="SET NULL"))
     # Full-text search: title weighted above abstract, maintained by PostgreSQL itself.
     search_vector: Mapped[str] = mapped_column(
         TSVECTOR,
@@ -106,6 +113,17 @@ class PaperAuthor(Base):
     paper_id: Mapped[int] = mapped_column(ForeignKey("papers.id", ondelete="CASCADE"), primary_key=True)
     author_id: Mapped[int] = mapped_column(ForeignKey("authors.id", ondelete="CASCADE"), primary_key=True)
     position: Mapped[int | None] = mapped_column(SmallInteger)
+
+
+class Citation(Base):
+    """A directed citation between two dataset papers, from OpenAlex referenced_works (citing -> cited)."""
+
+    __tablename__ = "citations"
+    __table_args__ = (Index("ix_citations_cited", "cited_id"),)
+
+    citing_id: Mapped[int] = mapped_column(ForeignKey("papers.id", ondelete="CASCADE"), primary_key=True)
+    cited_id: Mapped[int] = mapped_column(ForeignKey("papers.id", ondelete="CASCADE"), primary_key=True)
+    source: Mapped[str] = mapped_column(String(20), nullable=False, server_default="openalex")
 
 
 class Tag(Base):

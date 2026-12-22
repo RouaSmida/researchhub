@@ -15,7 +15,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 
-from backend.app.api import auth, living, metrics, papers, recommendations, system, taxonomy, users
+from backend.app.api import auth, insights, living, metrics, papers, recommendations, system, taxonomy, users
 from backend.app.core.config import get_settings
 from backend.app.core.limiter import enforce_rate_limit, limiter
 from backend.app.core.middleware import LatencyMiddleware
@@ -56,7 +56,7 @@ def create_app() -> FastAPI:
     app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origin_list, allow_credentials=True,
                        allow_methods=["*"], allow_headers=["*"], expose_headers=["X-Response-Time"])
     app.add_middleware(LatencyMiddleware)
-    for module in (system, auth, users, papers, recommendations, living, taxonomy, metrics):
+    for module in (system, auth, users, papers, recommendations, living, taxonomy, metrics, insights):
         app.include_router(module.router, prefix=API_PREFIX)
     return app
 

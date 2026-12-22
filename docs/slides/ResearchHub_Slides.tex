@@ -1,0 +1,455 @@
+% ResearchHub — final presentation (IT430 Machine Learning)
+% Build: xelatex ResearchHub_Slides.tex (twice)
+\documentclass[aspectratio=169,10pt]{beamer}
+\geometry{paperwidth=200mm,paperheight=112.5mm}
+
+\usepackage{fontspec}
+\setmainfont{TeX Gyre Pagella}
+\setsansfont{TeX Gyre Pagella}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{graphicx}
+\usepackage[most]{tcolorbox}
+\usepackage{tikz}
+
+% ---------- Colour nomenclature (same names and values as the app and the report) ----------
+\definecolor{ink}{HTML}{16181D}        % text
+\definecolor{inkmuted}{HTML}{4A4F57}   % secondary text
+\definecolor{paper}{HTML}{FBFBF8}      % page background
+\definecolor{sheet}{HTML}{FFFEFB}      % cards ("sheets")
+\definecolor{rulegray}{HTML}{D9D6CE}   % thin rules and borders
+\definecolor{journalblue}{HTML}{1F3A5F}% links, accents, headings labels
+\definecolor{inkred}{HTML}{8A3B2E}     % "the system explains": footnotes, margin notes
+\definecolor{notered}{HTML}{C98B6B}    % margin-note rule
+\definecolor{marker}{HTML}{F3E3B5}     % highlighted keywords
+% one fixed colour per method (contribution bar, charts)
+\definecolor{mTFIDF}{HTML}{359090}
+\definecolor{mSPECTER}{HTML}{BE862E}
+\definecolor{mKNN}{HTML}{365DA5}
+\definecolor{mALS}{HTML}{9D3D6D}
+\definecolor{mHybrid}{HTML}{1E1E1E}
+
+% ---------- Theme: annotated preprint ----------
+\setbeamertemplate{navigation symbols}{}
+\setbeamercolor{background canvas}{bg=paper}
+\setbeamercolor{normal text}{fg=ink}
+\setbeamercolor{structure}{fg=journalblue}
+\setbeamercolor{frametitle}{fg=ink}
+\setbeamercolor{itemize item}{fg=inkred}
+\setbeamercolor{itemize subitem}{fg=inkred}
+\setbeamertemplate{itemize item}{\raisebox{0.15ex}{\scriptsize$\blacktriangleright$}}
+\setbeamerfont{frametitle}{size=\Large}
+\setbeamersize{text margin left=12mm,text margin right=12mm}
+
+\newcommand{\eyebrow}[1]{{\color{journalblue}\footnotesize\scshape\addfontfeature{LetterSpace=8}\MakeLowercase{#1}}}
+
+\setbeamertemplate{frametitle}{%
+  \vspace*{3mm}%
+  \ifx\insertframesubtitle\empty\else{\eyebrow{\insertframesubtitle}\par\vspace{0.6mm}}\fi
+  {\usebeamerfont{frametitle}\color{ink}\insertframetitle\par}%
+  \vspace{1mm}{\color{rulegray}\rule{\linewidth}{0.4pt}}%
+}
+\setbeamertemplate{footline}{%
+  \ifnum\insertframenumber>0
+  \hspace*{12mm}{\color{inkmuted}\scriptsize\scshape researchhub \textperiodcentered{} it430 machine learning}%
+  \hfill{\color{inkmuted}\scriptsize\insertframenumber\,/\,15}\hspace*{12mm}\par\vspace*{4mm}%
+  \fi}
+
+% boxes
+\newtcolorbox{sheet}[1][]{enhanced,colback=sheet,colframe=rulegray,boxrule=0.5pt,arc=1.5mm,
+  left=3mm,right=3mm,top=2mm,bottom=2mm,#1}
+\newtcolorbox{margnote}{enhanced,frame hidden,colback=paper,borderline west={1pt}{0pt}{notered},
+  left=3mm,right=0mm,top=0.5mm,bottom=0.5mm,fontupper=\itshape\color{inkred}}
+\newcommand{\mk}[1]{\colorbox{marker}{\strut #1}}
+\newcommand{\fn}[1]{\textsuperscript{\color{inkred}#1}}
+\newcommand{\method}[2]{{\color{#1}\rule{2.2mm}{2.2mm}}\,\textbf{#2}}
+\newcommand{\bignum}[2]{{\color{journalblue}\fontsize{28}{30}\selectfont #1}\\[0.5mm]{\small\color{inkmuted}#2}}
+
+\title{ResearchHub}
+\subtitle{An explainable hybrid recommender for research papers}
+\author{Roua Smida}
+\date{January 2027}
+
+\begin{document}
+
+% ===================== Unnumbered: cover =====================
+{\setbeamertemplate{footline}{}
+\begin{frame}[plain,noframenumbering]
+\centering\vspace*{8mm}
+\eyebrow{Final presentation \textperiodcentered{} IT430 Machine Learning}\\[5mm]
+{\fontsize{40}{44}\selectfont ResearchHub}\\[3mm]
+{\Large\itshape\color{inkmuted} An explainable hybrid recommender for research papers}\\[6mm]
+{\color{rulegray}\rule{0.45\linewidth}{0.4pt}}\\[5mm]
+{\large Roua Smida}\\[1mm]
+{\small\color{inkmuted} Supervisor: Pr. Montassar Ben Messaoud}\\[1mm]
+{\small\color{inkmuted} Tunis Business School \textperiodcentered{} January 2027}\\[6mm]
+{\small\itshape Keywords:} {\small recommender systems \textperiodcentered{} explainability \textperiodcentered{} hybrid filtering \textperiodcentered{} research discovery}
+\note{Good morning. I am Roua Smida. ResearchHub is a research paper recommender that tells researchers what to read, why, and what they are missing.}
+\end{frame}
+
+% ===================== Unnumbered: contents =====================
+\begin{frame}[noframenumbering]{Contents}
+\vspace{2mm}
+\begin{columns}[T]
+\column{0.48\textwidth}
+\begin{enumerate}\setlength\itemsep{2.5mm}
+\item[\color{inkred}I.] Problem and idea \hfill {\color{inkmuted}1--2}
+\item[\color{inkred}II.] Data, protocol and the five approaches \hfill {\color{inkmuted}3--6}
+\item[\color{inkred}III.] Results on the locked test set \hfill {\color{inkmuted}7--8}
+\end{enumerate}
+\column{0.48\textwidth}
+\begin{enumerate}\setlength\itemsep{2.5mm}
+\item[\color{inkred}IV.] Explainability \hfill {\color{inkmuted}9--11}
+\item[\color{inkred}V.] Advanced strategies \hfill {\color{inkmuted}12--13}
+\item[\color{inkred}VI.] System, limits and conclusion \hfill {\color{inkmuted}14--15}
+\end{enumerate}
+\end{columns}
+\vfill
+\begin{margnote}A live demonstration with three researcher profiles follows in the video.\end{margnote}
+\end{frame}
+}
+\setcounter{framenumber}{0}
+
+% ===================== 1. Problem =====================
+\begin{frame}{Researchers are told what to read, never why}
+\framesubtitle{The problem}
+\begin{columns}[T,onlytextwidth]
+\column{0.315\textwidth}
+\begin{sheet}[height=46mm]
+{\color{inkred}\scshape black box}\\[1mm]
+{\large Opaque suggestions}\\[1.5mm]
+\small\color{inkmuted} Scholar-style portals propose papers without evidence, so a researcher cannot trust or correct them.
+\end{sheet}
+\column{0.315\textwidth}
+\begin{sheet}[height=46mm]
+{\color{inkred}\scshape filter bubble}\\[1mm]
+{\large More of the same}\\[1.5mm]
+\small\color{inkmuted} Recommenders reinforce what you already read; new ideas come from neighbouring fields.
+\end{sheet}
+\column{0.315\textwidth}
+\begin{sheet}[height=46mm]
+{\color{inkred}\scshape static data}\\[1mm]
+{\large A frozen snapshot}\\[1.5mm]
+\small\color{inkmuted} CiteULike-a has no years, no authors, no timestamps; a real platform must keep learning.
+\end{sheet}
+\end{columns}
+\vspace{4mm}
+\textbf{Task.} From a researcher’s bookmarks, recommend a \textbf{Top-10} that is relevant, explained, never repeats a saved paper, and can be steered.\\[1mm]
+{\small\color{inkmuted} Implicit feedback (a save is a 1, a 0 is “unseen”) $\Rightarrow$ a ranking problem: Precision, Recall, NDCG, MAP, MRR — not RMSE.}
+\note{Three problems. Then the task definition: implicit feedback, so ranking metrics.}
+\end{frame}
+
+% ===================== 2. Idea =====================
+\begin{frame}{Recommend, explain, and let the researcher steer}
+\framesubtitle{ResearchHub in one idea}
+\begin{columns}[T,onlytextwidth]
+\column{0.44\textwidth}
+\begin{sheet}
+{\color{journalblue}\scshape understand}\quad every paper comes with checkable evidence.\\[2mm]
+{\color{journalblue}\scshape steer}\quad method, mode and an \emph{Explore} slider.\\[2mm]
+{\color{journalblue}\scshape grow}\quad saves, votes and tags enrich the dataset, with time.
+\end{sheet}
+\vspace{2mm}
+\begin{margnote}“Most recommenders tell you what to read. ResearchHub also tells you why, and what you’re missing.”\end{margnote}
+\vspace{1mm}
+{\small\color{inkmuted} Industry two-stage design: candidate generation, then ranking, re-ranking and explanation.}
+\column{0.53\textwidth}
+\includegraphics[width=\linewidth,height=0.72\textheight,keepaspectratio]{fig/s01_landing.png}
+\end{columns}
+\note{The three pillars. The landing page itself looks like the title page of a paper.}
+\end{frame}
+
+% ===================== 3. Data =====================
+\begin{frame}{CiteULike-a: sparse, and missing what the brief needs}
+\framesubtitle{Dataset and exploratory analysis}
+\begin{columns}[T,onlytextwidth]
+\column{0.24\textwidth}
+\bignum{5,551}{researchers}\\[3mm]
+\bignum{16,980}{papers}\\[3mm]
+\bignum{204,986}{bookmarks}\\[3mm]
+\bignum{99.78\%}{of the matrix empty}
+\column{0.72\textwidth}
+\small
+\begin{tabularx}{\linewidth}{@{}>{\color{ink}}l X@{}}
+\toprule
+{\color{journalblue}\scshape finding} & {\color{journalblue}\scshape decision}\\
+\midrule
+No year, author, venue or timestamp & Enrich with the OpenAlex API: \textbf{97.1\%} matched, 197 subfields\\
+Tags aggregate all users (test leak) & Content models use title + abstract only; ablation shows the inflation\\
+Citations listed in both directions & 44,661 undirected links; 85.6\% directed via OpenAlex\\
+Broken encoding and HTML in text & Repaired (ftfy, HTML stripped); ids never change\\
+Duplicate papers & 20 confirmed twins: kept, never recommended next to their copy\\
+\bottomrule
+\end{tabularx}\\[3mm]
+\begin{margnote}Every decision was measured before it was taken, and documented in the report.\end{margnote}
+\end{columns}
+\note{The data was smaller and dirtier than it looks. Each issue got a measured decision.}
+\end{frame}
+
+% ===================== 4. Protocol =====================
+\begin{frame}{A leakage-free protocol, with one locked test run}
+\framesubtitle{Experimental design}
+\begin{columns}[T,onlytextwidth]
+\column{0.50\textwidth}
+\begin{enumerate}\setlength\itemsep{2mm}
+\item \textbf{Cold-start set:} 5\% of papers (849) held out from every split.
+\item \textbf{Per-user split:} 70\% train / 10\% validation / 20\% test, seed 42, frozen; a temporal split is impossible without timestamps.
+\item \textbf{Tuning on validation only:} ALS grid, hybrid weights, MMR $\lambda$, thresholds.
+\item \textbf{One test run:} models refit on train + validation; a lock file refuses a second run.
+\end{enumerate}
+\column{0.46\textwidth}
+\begin{sheet}
+{\color{journalblue}\scshape uncertainty and significance}\\[1mm]
+\small 95\% bootstrap intervals over users (1,000 resamples); paired Wilcoxon and paired bootstrap on per-user NDCG@10, Holm correction, effect sizes.
+\end{sheet}
+\vspace{1mm}
+\begin{sheet}
+{\color{journalblue}\scshape beyond accuracy}\\[1mm]
+\small Coverage, intra-list diversity, novelty, serendipity; response time, throughput, memory, scalability.
+\end{sheet}
+\end{columns}
+\vspace{2mm}
+{\small\color{inkmuted} A rehearsal on validation reproduced all stored values exactly before the single test run.}
+\note{The test set was used exactly once. That is why the numbers that follow can be trusted.}
+\end{frame}
+
+% ===================== 5. Approaches =====================
+\begin{frame}{Five approaches, each capturing a different signal}
+\framesubtitle{Recommendation algorithms}
+\small
+\begin{tabularx}{\linewidth}{@{}l l X@{}}
+\toprule
+{\color{journalblue}\scshape method} & {\color{journalblue}\scshape family} & {\color{journalblue}\scshape what it captures}\\
+\midrule
+\method{mTFIDF}{TF-IDF} + cosine & content, classic ML & exact niche vocabulary (gene names, acronyms)\\
+\method{mSPECTER}{SPECTER2} + cosine & content, transformer & meaning; multi-interest profile (+22\% NDCG for users with $\geq$ 15 papers)\\
+\method{mKNN}{Item-KNN} & collaborative & “researchers who saved X also saved Y” (top-100 neighbours)\\
+\method{mALS}{ALS} & collaborative, latent factors & hidden reading patterns of the whole community\\
+\method{mHybrid}{Hybrid} & both & weighted sum: TF-IDF 0.1, SPECTER2 0.1, Item-KNN 0.1, ALS 0.7\\
+\bottomrule
+\end{tabularx}\\[3mm]
+\begin{columns}[T,onlytextwidth]
+\column{0.55\textwidth}
+\begin{margnote}Why SPECTER2, not BERT: it adds citation-based training on top of SciBERT, so papers that cite each other sit close together.\end{margnote}
+\column{0.42\textwidth}
+{\small\color{inkmuted} Embeddings are mean-centred: raw SPECTER2 vectors point in similar directions, which made similarity thresholds meaningless.}
+\end{columns}
+\note{Each colour on this slide is the colour of the method everywhere: charts, app and report.}
+\end{frame}
+
+% ===================== 6. Engine =====================
+\begin{frame}{Heavy work offline, scoring online in milliseconds}
+\framesubtitle{Architecture}
+\centering
+\includegraphics[width=0.9\linewidth,height=0.7\textheight,keepaspectratio]{fig/architecture.pdf}\\[1mm]
+{\small\color{inkmuted} The API runs the same \texttt{engine/} code that was evaluated: researcher 503 gets the identical top-10 offline and in the app.}
+\note{Four layers. Candidates, hybrid, re-ranker, explainer. Same code for evaluation and serving.}
+\end{frame}
+
+% ===================== 7. Results =====================
+\begin{frame}{The hybrid is best, significantly: NDCG@10 = 0.263}
+\framesubtitle{Final test results (locked, run once)}
+\centering
+\includegraphics[width=0.95\linewidth,height=0.45\textheight,keepaspectratio]{fig/test_main.pdf}\\[2mm]
+\begin{columns}[T,onlytextwidth]
+\column{0.31\textwidth}
+\bignum{+8\%}{over ALS, the best single model}
+\column{0.31\textwidth}
+\bignum{+0.019}{NDCG@10 gain, 95\% CI [+0.016, +0.021], Holm-corrected}
+\column{0.31\textwidth}
+\bignum{1,906 / 1,063}{users won / lost vs ALS (2,582 ties)}
+\end{columns}
+\note{Test NDCG@10 with 95 percent intervals. The gain is real but moderate: effect size 0.34.}
+\end{frame}
+
+% ===================== 8. Segments =====================
+\begin{frame}{The hybrid gains most where collaborative filtering is weakest}
+\framesubtitle{Where each approach is strongest}
+\centering
+\includegraphics[width=0.92\linewidth,height=0.5\textheight,keepaspectratio]{fig/segments.pdf}\\[1mm]
+\begin{columns}[T,onlytextwidth]
+\column{0.48\textwidth}
+\begin{margnote}+9\% for small libraries, +15\% on less popular papers.\end{margnote}
+\column{0.48\textwidth}
+{\small\textbf{New papers} (849 never saved in training), test NDCG@10: Hybrid {\bfseries 0.383}, TF-IDF 0.355, SPECTER2 0.298; collaborative methods cannot score them.}
+\end{columns}
+\note{Collaborative filtering needs a community; content does not. That is the case for the hybrid.}
+\end{frame}
+
+% ===================== 9. Explanations =====================
+\begin{frame}{Every recommendation carries footnotes you can check}
+\framesubtitle{Explainability: the four-step workflow}
+\begin{columns}[T,onlytextwidth]
+\column{0.40\textwidth}
+\begin{enumerate}\setlength\itemsep{1.5mm}
+\item \textbf{Generate} the ranked list.
+\item \textbf{Find shared evidence} with the library: keywords, nearest paper, co-savers, citations, authors, topic.
+\item \textbf{Apply rules} to write sentences.
+\item \textbf{Display} them as footnotes + a contribution bar.
+\end{enumerate}
+\vspace{2mm}
+{\small\color{inkmuted} Only 0.3\% of recommendations get no rule; the “similar researchers” rule fires on 85.5\% of them but only 26.8\% of random papers.}
+\column{0.57\textwidth}
+\begin{sheet}
+{\color{inkmuted}\scshape\footnotesize recommendation 1}\\
+{\large Mediating intimacy: designing technologies to support strong-tie relationships}\fn{1,2}\\[0.5mm]
+{\small\itshape\color{inkmuted} Vetere et al. \textperiodcentered{} 2005 \textperiodcentered{} CHI}\\[1mm]
+{\color{rulegray}\rule{0.3\linewidth}{0.4pt}}\\
+{\small \fn{1} Shares the keywords \mk{relationships}, \mk{interactive} with 4 papers in your library}\\
+{\small \fn{2} 8 researchers with libraries like yours saved it}\\[1.5mm]
+{\footnotesize\color{inkmuted} match:}\,%
+\tikz[baseline=-0.6ex]{\fill[mTFIDF](0,0) rectangle (0.15,0.18);\fill[mSPECTER](0.15,0) rectangle (0.55,0.18);\fill[mKNN](0.55,0) rectangle (0.95,0.18);\fill[mALS](0.95,0) rectangle (4.6,0.18);}
+\end{sheet}
+\begin{margnote}No free text: each sentence is computed from the user’s own training library.\end{margnote}
+\end{columns}
+\note{The professor’s four-step workflow, implemented exactly. Footnotes, like in a paper.}
+\end{frame}
+
+% ===================== 10. Paper page =====================
+\begin{frame}{The paper page shows the evidence in the margin}
+\framesubtitle{Explainability in the interface}
+\begin{columns}[T,onlytextwidth]
+\column{0.66\textwidth}
+\includegraphics[width=\linewidth,height=0.74\textheight,keepaspectratio]{fig/s04_paper.png}
+\column{0.31\textwidth}
+\begin{margnote}Keywords highlighted in the abstract.\end{margnote}\vspace{2mm}
+\begin{margnote}The library paper it resembles, as a link.\end{margnote}\vspace{2mm}
+\begin{margnote}Co-savers counted from real users.\end{margnote}\vspace{2mm}
+{\small\color{inkmuted} ALS factors cannot be put into words: its sentence is labelled as the closest observable evidence.}
+\end{columns}
+\note{Ink red always means: the system explains. Journal blue means: you can click.}
+\end{frame}
+
+% ===================== 11. XAI Lab =====================
+\begin{frame}{Five methods side by side: 38 papers, 28 found by one method only}
+\framesubtitle{XAI Lab: comparing the approaches}
+\begin{columns}[T,onlytextwidth]
+\column{0.64\textwidth}
+\includegraphics[width=\linewidth,height=0.74\textheight,keepaspectratio]{fig/s05_xai.png}
+\column{0.33\textwidth}
+\small
+\method{mTFIDF}{TF-IDF}\quad \method{mSPECTER}{SPECTER2}\\[1mm]
+\method{mKNN}{Item-KNN}\quad \method{mALS}{ALS}\\[1mm]
+\method{mHybrid}{Hybrid}\\[3mm]
+\begin{margnote}The methods disagree: that is the visual argument for a hybrid.\end{margnote}
+\vspace{2mm}
+{\color{inkmuted} Per-paper reasons for each method, the Jaccard overlap matrix and the test metrics table sit on the same page.}
+\end{columns}
+\note{For researcher 503, the five lists share little. Combining them is what wins.}
+\end{frame}
+
+% ===================== 12. Modes =====================
+\begin{frame}{Five strategies extend the engine, they never replace it}
+\framesubtitle{Advanced recommendation strategies (validation)}
+\small
+\begin{tabularx}{\linewidth}{@{}l X X@{}}
+\toprule
+{\color{journalblue}\scshape strategy} & {\color{journalblue}\scshape method} & {\color{journalblue}\scshape result}\\
+\midrule
+Interest & hybrid score; users boost or mute topics & muting a topic removes it from every mode\\
+Diversity & MMR with $\lambda = 1 - \textit{explore}$, max 3 per topic & $\lambda = 0.7$: more diversity and coverage at no accuracy cost\\
+Discovery & sibling subfields of the user’s interests & 96.8\% of picks outside the user’s top topics\\
+Trend & hybrid + $\beta$ $\cdot$ subfield growth & opt-in; $\beta = 0.2$ costs 1.7\% NDCG\\
+Cold start & a few saved papers, topics, or a sentence & 3 saves recover 70\% of full-library NDCG\\
+\bottomrule
+\end{tabularx}\\[3mm]
+\begin{margnote}Trend limitation, stated: no save timestamps, so trends use OpenAlex publication years (2005–2009); the backtest shows the signal is weak (precision 0.46 vs base rate 0.41).\end{margnote}
+\note{Honest results: discovery and trend cost accuracy offline, which is why they are user-chosen modes.}
+\end{frame}
+
+% ===================== 13. Onboarding =====================
+\begin{frame}{An experiment changed the interface: ask for three papers}
+\framesubtitle{Cold start and the research profile}
+\begin{columns}[T,onlytextwidth]
+\column{0.42\textwidth}
+\small
+\begin{tabular}{@{}l r@{}}
+\toprule
+{\color{journalblue}\scshape new user gives} & {\color{journalblue}\scshape ndcg@10}\\
+\midrule
+popular papers only & 0.010\\
+topics only & 0.010\\
+3 saved papers & \textbf{0.118}\\
+full library (reference) & 0.167\\
+\bottomrule
+\end{tabular}\\[1mm]
+{\footnotesize\color{inkmuted} validation, simulated with 4,101 users}\\[3mm]
+\begin{margnote}So onboarding now leads with “pick 3 papers you like”, and says why.\end{margnote}
+\vspace{2mm}
+{\small The profile shows keywords, topics and a \textbf{Bubble Meter}: how narrow a library is across 24 fields.}
+\column{0.55\textwidth}
+\includegraphics[width=\linewidth,height=0.4\textheight,keepaspectratio]{fig/s07_onboarding.png}\\[1mm]
+\includegraphics[width=\linewidth,height=0.34\textheight,keepaspectratio,trim=0 380 0 0,clip]{fig/s02_profile.png}
+\end{columns}
+\note{Topics alone barely beat popularity. Three papers give 70 percent of the full-library accuracy.}
+\end{frame}
+
+% ===================== 14. System =====================
+\begin{frame}{A secured, containerised system, measured under load}
+\framesubtitle{System and performance}
+\begin{columns}[T,onlytextwidth]
+\column{0.23\textwidth}
+\bignum{46 ms}{median response (p95 75--79 ms)}\\[3mm]
+\bignum{87.5}{requests/s at 100 users, 0 errors}\\[3mm]
+\bignum{274 MB}{all models in memory}
+\column{0.73\textwidth}
+\begin{sheet}
+{\color{journalblue}\scshape stack}\quad FastAPI \textperiodcentered{} PostgreSQL \textperiodcentered{} React + TypeScript \textperiodcentered{} Docker Compose \textperiodcentered{} GitHub Actions CI
+\end{sheet}
+\vspace{1mm}
+\begin{sheet}
+{\color{journalblue}\scshape security}\quad bcrypt; 15-min access and 7-day refresh JWTs; roles; rate limits; Pydantic validation; secrets only in \texttt{.env}; JWT and roles reused from my TuniMaqam project.
+\end{sheet}
+\vspace{1mm}
+\begin{sheet}
+{\color{journalblue}\scshape finding}\quad one worker collapsed at 100 users (3 req/s); four workers with a connection budget check fixed it.
+\end{sheet}
+\vspace{1mm}
+{\small\color{inkmuted} Scoring time is flat in the number of users and linear in the catalogue, as the complexity analysis predicts; 191 automated tests.}
+\end{columns}
+\note{The load test found a real bottleneck, and the fix is checked at start-up.}
+\end{frame}
+
+% ===================== 15. Limits and conclusion =====================
+\begin{frame}{Conclusion: combining signals wins, and explanations make it usable}
+\framesubtitle{Limits, future work and conclusion}
+\begin{columns}[T,onlytextwidth]
+\column{0.48\textwidth}
+{\color{inkred}\scshape limits}
+\begin{itemize}\small\setlength\itemsep{1mm}
+\item no save timestamps: no temporal split, weak trend signal
+\item offline metrics reward staying in known topics
+\item SPECTER2 used without fine-tuning
+\item ALS explanations approximate a latent model
+\end{itemize}
+\vspace{2mm}
+{\color{inkred}\scshape future work}
+\begin{itemize}\small\setlength\itemsep{1mm}
+\item learning-to-rank with SHAP; fine-tuned embeddings
+\item RAG assistant over abstracts, with citations
+\item online test of explanation helpfulness
+\end{itemize}
+\column{0.48\textwidth}
+\begin{sheet}
+{\color{journalblue}\scshape take-away}\\[1mm]
+Collaborative filtering needs a community; content handles new papers. The hybrid combines both: \textbf{0.263 NDCG@10}, +8\% over ALS, and every result comes with evidence the researcher can check.
+\end{sheet}
+\end{columns}
+\note{Close on the take-away sentence, then thank you.}
+\end{frame}
+
+% ===================== Unnumbered: thank you =====================
+{\setbeamertemplate{footline}{}
+\begin{frame}[plain,noframenumbering]
+\centering\vspace*{14mm}
+{\fontsize{36}{40}\selectfont Thank you}\\[4mm]
+{\Large\itshape\color{inkmuted} Questions are welcome}\\[8mm]
+{\color{rulegray}\rule{0.4\linewidth}{0.4pt}}\\[5mm]
+{\small Source code: \textcolor{journalblue}{github.com/RouaSmida/researchhub}}\\[1mm]
+{\small Report, slides, demo video and data:}\\[0.5mm]
+{\small\href{https://drive.google.com/drive/folders/1bwNkHnQgcj-W2iAzXcVHCR0A95QeQsR6?usp=drive_link}{\textcolor{journalblue}{drive.google.com/drive/folders/1bwNkHnQgcj-W2iAzXcVHCR0A95QeQsR6}}}\\[1mm]
+{\small\color{inkmuted} Roua Smida \textperiodcentered{} IT430 Machine Learning \textperiodcentered{} Tunis Business School}
+\end{frame}
+}
+
+\end{document}

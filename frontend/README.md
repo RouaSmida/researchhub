@@ -76,7 +76,7 @@ src/
     profile/     Bubble Meter gauge and interest editor
     xai/         XAI Lab: user picker, five columns, overlap matrix, paper drawer, metrics, mode playground
   App.tsx        routes; each page is a separate file, downloaded when it is first opened
-  pages/         landing, login, register, onboarding, feed, paper, search, library, profile, XAI Lab, placeholders
+  pages/         landing, login, register, onboarding, feed, paper, search, library, profile, XAI Lab, Insights, not found
 ```
 
 ## Theme: "Annotated preprint"

@@ -12,7 +12,7 @@ This file maps every deliverable and every assessment criterion of [docs/assignm
 ## Before submitting
 
 - [x] Drive folder linked in the report (Appendix A, p. 17) and in [README.md](README.md) (*Data and models*): https://drive.google.com/drive/folders/1bwNkHnQgcj-W2iAzXcVHCR0A95QeQsR6?usp=drive_link
-- [ ] Upload `dist/researchhub_data_artifacts.zip` and, later, the demo video to that Drive folder. Rebuild it first with `bash scripts/package_submission.sh`.
+- [x] `dist/researchhub_data_artifacts.zip` and the demo video `ResearchHub_Demo_RouaSmida.mp4` (9:46) uploaded to that Drive folder (rebuild the zip with `bash scripts/package_submission.sh`).
 - [ ] Record the 4 demo parts ([docs/demo/DEMO_SCRIPT.md](docs/demo/DEMO_SCRIPT.md)). Run `make demo-reset` before each recording.
 - [ ] Commit, and check that CI passes on GitHub.
 

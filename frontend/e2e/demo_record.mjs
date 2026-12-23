@@ -344,7 +344,6 @@ async function part1(rec) {
   await rec.say([
     'Third, SPECTER2 groups her papers by meaning.',
     'She has two interest groups: games and design, with 17 papers, and stereotypes and affective taste, with 5.',
-    'Each group keeps its own centroid, so a single average never blurs two subjects.',
   ])
 
   const boost = page.getByRole('button', { name: 'Boost Human-Computer Interaction' })
@@ -370,13 +369,6 @@ async function part1(rec) {
   await rec.say([
     'With ALS, the list comes from the reading patterns of 5,551 researchers.',
     'The first paper stays, but the papers below it change.',
-  ])
-
-  await rec.click(radio(page, 'Method', 'TF-IDF'), { wait: () => page.waitForFunction(() => true) })
-  rec.check('TF-IDF puts Heuristic evaluation for games first', (await titleOf(cards(page).first())).startsWith('Heuristic evaluation for games'))
-  await rec.point(cards(page).first().getByRole('heading', { level: 3 }), { fx: 0, dx: -16, reveal: false })
-  await rec.say([
-    'TF-IDF matches distinctive words instead, so Heuristic evaluation for games moves to the top.',
   ])
 
   await rec.click(radio(page, 'Method', 'Hybrid'), { wait: () => page.waitForFunction(() => true) })
@@ -412,19 +404,7 @@ async function part1(rec) {
     'Muting a topic removes its papers before ranking, in every mode.',
   ])
 
-  await rec.click(nav(page, 'Profile'), { wait: () => tune.waitFor() })
-  await rec.scrollToElement(tune, 120)
-  await rec.say(['She puts her profile back as it was before Part 2.'], {
-    during: async () => {
-      await rec.click(button('Boost', HCI))
-      await page.waitForTimeout(500)
-      if (await pressed('Mute', HCI)) await rec.click(button('Mute', HCI))
-      await rec.click(button('Boost', AI))
-    },
-  })
-  await rec.settle()
-  rec.check('restored: HCI boosted, Education muted, AI neutral',
-    await pressed('Boost', HCI) && !(await pressed('Mute', HCI)) && await pressed('Mute', 'Education') && !(await pressed('Boost', AI)))
+  // No restore step: every part starts from `make demo-reset`.
 }
 
 // ------------------------------------------------------------------ Part 2: explanations and comparison
@@ -445,7 +425,6 @@ async function part2(rec) {
   await rec.say([
     'Every recommendation carries its evidence as numbered footnotes.',
     'This paper shares the keywords relationships and interactive with 4 of her papers, and 8 researchers with libraries like hers saved it.',
-    'The footnotes come from eight rules checked against real data, from shared keywords and close papers to citations, authors and trends.',
   ])
 
   const bar = first.getByRole('button', { name: /^Match score/ })
@@ -467,11 +446,63 @@ async function part2(rec) {
   await rec.point(mark, { fy: 0.9 })
   await rec.say(['The highlighted words in the abstract are the keywords she shares with this paper.'])
 
-  const similar = page.getByRole('heading', { name: 'Similar papers' })
-  rec.check('similar papers come from SPECTER2', await page.getByText('Closest in meaning, whoever reads them (SPECTER2 embeddings).').count() === 1)
-  await rec.scrollToElement(similar, 140)
-  await rec.point(similar, { fx: 0, dx: -16 })
-  await rec.say(['Below, the similar papers come from SPECTER2: the closest in meaning, whoever reads them.'])
+  // Word attribution: the toggle loads the Integrated Gradients weights (cached after the first time).
+  const toggle = page.getByRole('switch', { name: 'Words that drove the semantic match' })
+  await rec.click(toggle, { wait: () => page.getByTestId('attribution-legend').waitFor({ timeout: 60_000 }) })
+  const weighted = page.locator('[data-attribution-weight]')
+  rec.check(`attribution: ${await weighted.count()} words highlighted, legend shown`, await weighted.count() >= 5)
+  await rec.scrollToElement(toggle, 200) // the title leaves the frame: the top subtitle covers only the page header
+  await rec.point(weighted.first(), { fy: 0.9 })
+  await rec.say([
+    'Red marks the words that drove the semantic match, found with Integrated Gradients on SPECTER2.',
+    'Deleting the ten darkest words lowers the similarity 13 times more than deleting ten random words.',
+  ], { position: 'top' }) // the highlighted abstract fills the lower half of the frame
+
+  const badge = page.locator('article header').getByTestId('venue-badge')
+  rec.check('venue badge A* (CHI)', (await badge.innerText()).trim() === 'A*' && (await page.locator('article header').innerText()).includes('CHI'))
+  await rec.point(badge)
+  await rec.say(['The A-star badge rates the venue, CHI, not the paper.'])
+
+  // The Assistant: a "why" question about this paper, then a research question.
+  await rec.click(page.getByRole('button', { name: 'Ask about this paper' }), { wait: () => page.getByRole('dialog').waitFor() })
+  const assistant = page.getByRole('dialog')
+  await rec.point(assistant.getByRole('heading', { name: 'Assistant' }), { fx: 0, dx: -16, reveal: false })
+  await rec.say(['Ask about this paper opens the Assistant, which answers only from ResearchHub’s papers and evidence.'])
+
+  const answers = assistant.getByTestId('assistant-answer')
+  await rec.click(assistant.getByRole('button', { name: 'Why was this paper recommended to me?' }), {
+    reveal: false, wait: () => answers.first().waitFor({ timeout: 90_000 }),
+  })
+  const whyText = await answers.first().innerText()
+  rec.check('why answer: language model, explain tool on this paper',
+    whyText.includes('read the explanation of P10428') && !whyText.includes('extractive mode'))
+  await rec.point(answers.first().getByTestId('assistant-steps'), { fx: 0, dx: -16, reveal: false })
+  await rec.say([
+    'Asked why this paper was recommended, it calls the explain tool and restates the same rules in plain words.',
+    'All 55 claims in 10 such answers matched the evidence.',
+  ])
+
+  const input = assistant.getByLabel('Your question')
+  await rec.say(['She then asks a research question in her own words.'], {
+    during: async () => {
+      await rec.click(assistant.getByRole('button', { name: 'Stop asking about this paper' }), { reveal: false })
+      await rec.type(input, 'How is prototyping used in game design?')
+    },
+  })
+  await rec.click(assistant.getByRole('button', { name: 'Send' }), { reveal: false, wait: () => answers.nth(1).waitFor({ timeout: 90_000 }) })
+  const research = answers.nth(1)
+  const sources = research.getByRole('region', { name: 'Sources' }).getByRole('listitem')
+  const researchText = await research.innerText()
+  console.log('  research answer:', researchText.slice(0, 300).replace(/\n/g, ' | '))
+  rec.check(`research answer: searched 8 papers, ${await sources.count()} sources, language model`,
+    researchText.includes('searched the corpus: 8 papers') && await sources.count() >= 2 && !researchText.includes('extractive mode'))
+  await rec.point(sources.first(), { fx: 0.3 })
+  await rec.say([
+    'It searches all papers by keywords and by meaning, and every claim cites a source, listed below.',
+    'In our evaluation, none of 40 answers was uncited, and all 5 out-of-scope questions were refused.',
+  ], { position: 'bottom' }) // below the dimmed page, left of the drawer: the drawer's text stays clear
+  await page.keyboard.press('Escape')
+  await assistant.waitFor({ state: 'detached' })
 
 
   await rec.click(nav(page, 'XAI Lab'), { wait: () => page.getByRole('list', { name: 'Top 10 of Hybrid' }).waitFor() })
@@ -488,11 +519,6 @@ async function part2(rec) {
 
   const shared = page.getByRole('list', { name: 'Top 10 of Hybrid' }).getByRole('button').filter({ hasText: 'in 3 lists' }).first()
   rec.check('a hybrid paper is in 3 lists', await shared.count() === 1)
-  await rec.point(shared, { fx: 0.97 })
-  await rec.say([
-    'Pointing at a paper highlights it in every list that contains it.',
-  ])
-
   await rec.click(shared, { fx: 0.4, wait: () => page.getByRole('dialog').waitFor() })
   const drawer = page.getByRole('dialog')
   const drawerText = await drawer.innerText()
@@ -515,7 +541,6 @@ async function part2(rec) {
   await rec.say([
     'The overlap matrix shows it too: SPECTER2 shares no paper with TF-IDF, item-KNN or ALS.',
     'The closest pair is ALS and the hybrid, with a Jaccard overlap of 0.33.',
-    'The methods see different evidence, which is why blending them helps.',
   ])
 
   await rec.click(nav(page, 'Insights'), { wait: () => page.getByRole('heading', { name: 'Final results on the test split' }).waitFor() })
@@ -583,7 +608,6 @@ async function part3(rec) {
   await rec.point(whyThese(page), { fx: 0.62, fy: 0.85 })
   await rec.say([
     'Explore trades accuracy for diversity, yet at 30%, the value tuned on validation, it costs none: NDCG at 10 0.1459 against 0.1457.',
-    'The cost of diversity mode comes from its cap of 3 papers per subfield, so Interest stays the default.',
   ])
 
   await rec.click(radio(page, 'Mode', 'Trend'), { wait: () => page.waitForFunction(() => true) })
@@ -634,11 +658,12 @@ async function part3(rec) {
   await rec.say(['Three clicks later, she gets the full hybrid, with every method and mode switched on.'])
 
   const firstNotes = cards(page).first().getByRole('list', { name: 'Why this paper' })
-  rec.check('her first paper: 24 researchers; Artificial Intelligence', (await firstNotes.innerText()).includes('24 researchers with libraries like yours saved it') && (await firstNotes.innerText()).includes('In Artificial Intelligence'))
+  console.log('  Salma first card:', (await cards(page).first().innerText()).slice(0, 600).replace(/\n/g, ' | '))
+  rec.check('her first paper: 6 researchers; Artificial Intelligence', /(^|\D)6 researchers with libraries like yours saved it/.test(await firstNotes.innerText()) && (await firstNotes.innerText()).includes('In Artificial Intelligence'))
   await rec.scrollToElement(cards(page).first(), 100)
   await rec.point(firstNotes.getByRole('listitem').first(), { fx: 0, dx: -18 })
   await rec.say([
-    'Each paper is explained from the start: 24 researchers with libraries like hers saved this one, and it is in Artificial Intelligence.',
+    'Each paper is explained from the start: 6 researchers with libraries like hers saved this one, and it is in Artificial Intelligence.',
   ])
 }
 
@@ -696,27 +721,15 @@ async function part4(rec) {
   await rec.say([
     'CiteULike-a is a frozen 2010 snapshot, but ResearchHub keeps it alive.',
     'His contributions counter now shows 4 saved papers, 1 vote and 1 added tag.',
-    'Each one is stored with a timestamp, as data the original dataset never had.',
   ])
 
   const perYear = page.getByRole('heading', { name: 'Papers per year and field trends' })
   await rec.click(nav(page, 'Insights'), { wait: () => perYear.waitFor() })
   await rec.scrollToElement(perYear, 90)
   await rec.point(perYear, { fx: 0, dx: -16 })
-  const emerging = page.getByRole('table', { name: /^Top 10 subfields by trend score/ })
-  rec.check('Cancer Research and Molecular Biology flagged emerging',
-    await emerging.getByRole('row').filter({ hasText: /^Cancer Researchemerging/ }).count() === 1
-    && await emerging.getByRole('row').filter({ hasText: /^Molecular Biologyemerging/ }).count() === 1)
   await rec.say([
     'Insights describes the dataset itself: papers per year in each field, from OpenAlex publication years.',
-    'Below, the fastest-growing subfields, such as Cancer Research and Molecular Biology, are flagged as emerging.',
-  ], {
-    during: async () => {
-      await page.waitForTimeout(4200)
-      await rec.scrollToElement(page.getByRole('heading', { name: 'Emerging subfields' }), 110)
-      await rec.point(emerging.getByRole('row').filter({ hasText: /^Cancer Research/ }), { fx: 0, dx: -16 })
-    },
-  })
+  ])
 
   const bubbles = page.getByRole('heading', { name: 'Bubble Meter of all researchers' })
   const here = page.getByText('you are here (100)')

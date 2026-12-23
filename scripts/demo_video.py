@@ -43,7 +43,7 @@ PARTS = ["part1", "part2", "part3", "part4"]
 PART_TITLES = {
     "title": "Title card",
     "part1": "Part 1: how interests are identified",
-    "part2": "Part 2: explanations and the comparison of methods",
+    "part2": "Part 2: explanations, the Assistant and the comparison of methods",
     "part3": "Part 3: advanced strategies and cold start",
     "part4": "Part 4: the living dataset and the Research Map",
 }

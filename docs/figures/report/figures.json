@@ -50,6 +50,12 @@
   "architecture": {
     "file": "architecture.pdf",
     "width_cm": 17.0,
+    "height_cm": 8.8,
+    "min_font_pt": 7.5
+  },
+  "agent": {
+    "file": "agent.pdf",
+    "width_cm": 17.0,
     "height_cm": 8.4,
     "min_font_pt": 7.5
   }

@@ -13,24 +13,29 @@ Style: Top,TeX Gyre Pagella,44,&H00EAF1F4,&H00EAF1F4,&HFF000000,&H331D1816,0,0,0
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 Dialogue: 0,0:00:00.10,0:00:05.10,Bottom,,0,0,0,,Part 2: how ResearchHub explains its\Nrecommendations, and how the methods compare.
-Dialogue: 0,0:00:08.95,0:00:12.28,Bottom,,0,0,0,,Every recommendation carries its evidence as numbered footnotes.
-Dialogue: 0,0:00:12.58,0:00:21.75,Bottom,,0,0,0,,This paper shares the keywords relationships and interactive with 4\Nof her papers, and 8 researchers with libraries like hers saved it.
-Dialogue: 0,0:00:22.05,0:00:30.80,Bottom,,0,0,0,,The footnotes come from eight rules checked against real data, from\Nshared keywords and close papers to citations, authors and trends.
-Dialogue: 0,0:00:31.73,0:00:36.73,Bottom,,0,0,0,,The match bar shows how much each method added to the score.
-Dialogue: 0,0:00:37.03,0:00:44.11,Bottom,,0,0,0,,For this paper ALS adds 55%, her Human-Computer\NInteraction boost 31%, and the other three methods 14%.
-Dialogue: 0,0:00:47.94,0:00:53.78,Bottom,,0,0,0,,On the paper page, the same evidence becomes\Nmargin notes, like an annotated preprint.
-Dialogue: 0,0:00:55.10,0:01:00.94,Bottom,,0,0,0,,The highlighted words in the abstract are\Nthe keywords she shares with this paper.
-Dialogue: 0,0:01:03.02,0:01:08.85,Bottom,,0,0,0,,Below, the similar papers come from SPECTER2:\Nthe closest in meaning, whoever reads them.
-Dialogue: 0,0:01:11.62,0:01:19.96,Top,,0,0,0,,The XAI Lab compares the five methods for the same\Nresearcher, with the top 10 of each side by side.
-Dialogue: 0,0:01:21.36,0:01:28.45,Bottom,,0,0,0,,For Amira, the five lists hold 38 different\Npapers, and 28 were found by one method only.
-Dialogue: 0,0:01:29.79,0:01:34.79,Bottom,,0,0,0,,Pointing at a paper highlights it in every list that contains it.
-Dialogue: 0,0:01:36.63,0:01:42.88,Bottom,,0,0,0,,Clicking it opens a drawer with each method’s\Nrank for this paper, and its reasons.
-Dialogue: 0,0:01:43.18,0:01:49.85,Bottom,,0,0,0,,Item-KNN ranks it 10th, ALS and the hybrid\N1st, and TF-IDF and SPECTER2 not at all.
-Dialogue: 0,0:01:54.07,0:02:00.32,Bottom,,0,0,0,,The overlap matrix shows it too: SPECTER2\Nshares no paper with TF-IDF, item-KNN or ALS.
-Dialogue: 0,0:02:00.62,0:02:06.45,Bottom,,0,0,0,,The closest pair is ALS and the hybrid, with a Jaccard overlap of 0.33.
-Dialogue: 0,0:02:06.75,0:02:11.34,Bottom,,0,0,0,,The methods see different evidence, which is why blending them helps.
-Dialogue: 0,0:02:15.19,0:02:23.52,Bottom,,0,0,0,,These are the final results on the test split, run once and\Nlocked, with 95% bootstrap intervals over 5,551 researchers.
-Dialogue: 0,0:02:24.44,0:02:31.11,Top,,0,0,0,,The hybrid reaches an NDCG at 10 of 0.263,\Nand ALS, the best single model, 0.244.
-Dialogue: 0,0:02:31.41,0:02:36.00,Top,,0,0,0,,Item-KNN gets 0.187, TF-IDF 0.112, SPECTER2 0.082, and popularity only 0.013.
-Dialogue: 0,0:02:36.72,0:02:42.55,Top,,0,0,0,,That is 8% better than ALS: a moderate\Ngain, but significant after Holm correction.
-Dialogue: 0,0:02:42.85,0:02:47.02,Top,,0,0,0,,The hybrid wins for 1,906 researchers and loses for 1,063.
+Dialogue: 0,0:00:09.02,0:00:12.35,Bottom,,0,0,0,,Every recommendation carries its evidence as numbered footnotes.
+Dialogue: 0,0:00:12.65,0:00:21.82,Bottom,,0,0,0,,This paper shares the keywords relationships and interactive with 4\Nof her papers, and 8 researchers with libraries like hers saved it.
+Dialogue: 0,0:00:22.75,0:00:27.75,Bottom,,0,0,0,,The match bar shows how much each method added to the score.
+Dialogue: 0,0:00:28.05,0:00:35.13,Bottom,,0,0,0,,For this paper ALS adds 55%, her Human-Computer\NInteraction boost 31%, and the other three methods 14%.
+Dialogue: 0,0:00:38.99,0:00:44.83,Bottom,,0,0,0,,On the paper page, the same evidence becomes\Nmargin notes, like an annotated preprint.
+Dialogue: 0,0:00:46.13,0:00:51.97,Bottom,,0,0,0,,The highlighted words in the abstract are\Nthe keywords she shares with this paper.
+Dialogue: 0,0:00:54.71,0:01:00.96,Top,,0,0,0,,Red marks the words that drove the semantic match,\Nfound with Integrated Gradients on SPECTER2.
+Dialogue: 0,0:01:01.26,0:01:07.93,Top,,0,0,0,,Deleting the ten darkest words lowers the similarity\N13 times more than deleting ten random words.
+Dialogue: 0,0:01:09.26,0:01:13.42,Bottom,,0,0,0,,The A-star badge rates the venue, CHI, not the paper.
+Dialogue: 0,0:01:15.47,0:01:21.72,Bottom,,0,0,0,,Ask about this paper opens the Assistant, which\Nanswers only from ResearchHub’s papers and evidence.
+Dialogue: 0,0:01:24.19,0:01:32.10,Bottom,,0,0,0,,Asked why this paper was recommended, it calls the\Nexplain tool and restates the same rules in plain words.
+Dialogue: 0,0:01:32.40,0:01:36.57,Bottom,,0,0,0,,All 55 claims in 10 such answers matched the evidence.
+Dialogue: 0,0:01:36.87,0:01:41.03,Top,,0,0,0,,She then asks a research question in her own words.
+Dialogue: 0,0:01:45.41,0:01:52.49,Bottom,,0,0,0,,It searches all papers by keywords and by meaning,\Nand every claim cites a source, listed below.
+Dialogue: 0,0:01:52.79,0:01:59.46,Bottom,,0,0,0,,In our evaluation, none of 40 answers was uncited,\Nand all 5 out-of-scope questions were refused.
+Dialogue: 0,0:02:03.49,0:02:11.82,Top,,0,0,0,,The XAI Lab compares the five methods for the same\Nresearcher, with the top 10 of each side by side.
+Dialogue: 0,0:02:13.19,0:02:20.28,Bottom,,0,0,0,,For Amira, the five lists hold 38 different\Npapers, and 28 were found by one method only.
+Dialogue: 0,0:02:22.72,0:02:28.97,Bottom,,0,0,0,,Clicking it opens a drawer with each method’s\Nrank for this paper, and its reasons.
+Dialogue: 0,0:02:29.27,0:02:35.93,Bottom,,0,0,0,,Item-KNN ranks it 10th, ALS and the hybrid\N1st, and TF-IDF and SPECTER2 not at all.
+Dialogue: 0,0:02:40.08,0:02:46.33,Bottom,,0,0,0,,The overlap matrix shows it too: SPECTER2\Nshares no paper with TF-IDF, item-KNN or ALS.
+Dialogue: 0,0:02:46.63,0:02:52.46,Bottom,,0,0,0,,The closest pair is ALS and the hybrid, with a Jaccard overlap of 0.33.
+Dialogue: 0,0:02:56.32,0:03:04.65,Bottom,,0,0,0,,These are the final results on the test split, run once and\Nlocked, with 95% bootstrap intervals over 5,551 researchers.
+Dialogue: 0,0:03:05.54,0:03:12.21,Top,,0,0,0,,The hybrid reaches an NDCG at 10 of 0.263,\Nand ALS, the best single model, 0.244.
+Dialogue: 0,0:03:12.51,0:03:17.09,Top,,0,0,0,,Item-KNN gets 0.187, TF-IDF 0.112, SPECTER2 0.082, and popularity only 0.013.
+Dialogue: 0,0:03:17.81,0:03:23.65,Top,,0,0,0,,That is 8% better than ALS: a moderate\Ngain, but significant after Holm correction.
+Dialogue: 0,0:03:23.95,0:03:28.11,Top,,0,0,0,,The hybrid wins for 1,906 researchers and loses for 1,063.

@@ -1,63 +1,54 @@
 1
-00:00:00,100 --> 00:00:05,933
+00:00:00,101 --> 00:00:05,934
 Part 4: Youssef, a new researcher with
 only 3 saved papers on recommender systems.
 
 2
-00:00:09,320 --> 00:00:17,237
+00:00:09,335 --> 00:00:17,252
 Even 3 papers give him a profile: keywords such as recommender
 systems and collaborative filtering, all in Information Systems.
 
 3
-00:00:20,016 --> 00:00:25,433
+00:00:20,049 --> 00:00:25,466
 His feed already fits: the first paper is Item-based
 collaborative filtering recommendation algorithms.
 
 4
-00:00:25,733 --> 00:00:31,566
+00:00:25,766 --> 00:00:31,599
 On validation, 3 saved papers recover 70% of the accuracy of a full library.
 
 5
-00:00:31,865 --> 00:00:34,782
+00:00:31,897 --> 00:00:34,814
 He saves it and votes it up.
 
 6
-00:00:39,324 --> 00:00:42,657
+00:00:39,349 --> 00:00:42,682
 He also adds a tag of his own.
 
 7
-00:00:45,179 --> 00:00:49,762
+00:00:45,214 --> 00:00:49,797
 CiteULike-a is a frozen 2010 snapshot, but ResearchHub keeps it alive.
 
 8
-00:00:50,062 --> 00:00:55,896
+00:00:50,097 --> 00:00:55,931
 His contributions counter now shows 4 saved papers, 1 vote and 1 added tag.
 
 9
-00:00:56,196 --> 00:01:02,029
-Each one is stored with a timestamp, as data the original dataset never had.
-
-10
-00:01:05,285 --> 00:01:11,535
+00:00:59,118 --> 00:01:05,368
 Insights describes the dataset itself: papers per
 year in each field, from OpenAlex publication years.
 
-11
-00:01:11,835 --> 00:01:18,085
-Below, the fastest-growing subfields, such as Cancer
-Research and Molecular Biology, are flagged as emerging.
-
-12
-00:01:20,925 --> 00:01:30,092
+10
+00:01:08,185 --> 00:01:17,352
 On the Bubble Meter of all 5,551 researchers, he is
 here, at 100, with the 814 who read in a single field.
 
-13
-00:01:32,435 --> 00:01:39,102
+11
+00:01:19,644 --> 00:01:26,311
 Last, the Research Map places all 16,980 papers by
 meaning, with his library and recommendations marked.
 
-14
-00:01:39,402 --> 00:01:44,402
+12
+00:01:26,611 --> 00:01:31,611
 Interests, recommendations, explanations, and a
 dataset that keeps growing: that is ResearchHub.

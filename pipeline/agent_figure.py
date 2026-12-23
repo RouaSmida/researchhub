@@ -1,4 +1,4 @@
-"""Draws the Assistant's orchestration diagram for the report: docs/figures/agent.pdf (full text width).
+"""Draws the Assistant's orchestration diagram: docs/figures/agent.pdf and the report's docs/figures/report/agent.pdf.
 
 Same print rules and helpers as pipeline/report_figures.py (TeX Gyre Pagella, 8-8.5 pt, boxes that
 refuse overflowing text, the Annotated preprint colours), so it sits next to the architecture figure.
@@ -8,10 +8,13 @@ refuse overflowing text, the Annotated preprint colours), so it sits next to the
 
 from __future__ import annotations
 
+import json
+
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
 
 from pipeline.report_figures import (
-    ANNOTATION, CM, FULL_CM, INK_SOFT, JOURNAL, PAPER, ROOT, SMALL_PT, arrow, box, plt, set_style, smallest_font,
+    ANNOTATION, CM, FULL_CM, INK_SOFT, JOURNAL, OUT, PAPER, ROOT, SMALL_PT, arrow, box, plt, save, set_style,
+    smallest_font,
 )
 
 OUTPUT = ROOT / "docs" / "figures" / "agent.pdf"
@@ -98,7 +101,11 @@ def main() -> None:
     fig.savefig(OUTPUT)
     size = fig.get_size_inches() / CM
     print(f"{OUTPUT.relative_to(ROOT)}  {size[0]:.1f} x {size[1]:.1f} cm   smallest text {smallest_font(fig)} pt")
-    plt.close(fig)
+    # The report's copy, registered in figures.json so check_figures.py can verify the 7 pt rule.
+    registry_file = OUT / "figures.json"
+    registry = json.loads(registry_file.read_text()) if registry_file.exists() else {}
+    save(fig, "agent", registry)
+    registry_file.write_text(json.dumps(registry, indent=2))
 
 
 if __name__ == "__main__":

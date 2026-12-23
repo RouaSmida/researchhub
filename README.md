@@ -77,9 +77,11 @@ in a browser and saves the slide screenshots to `docs/slides_assets/`.
 ## Data and models
 
 The processed data, splits, OpenAlex enrichment and fitted models (`data/processed`, `data/splits`, `data/enriched`,
-`artifacts`) are too large for git. Download them from the [Google Drive folder](https://drive.google.com/drive/folders/1bwNkHnQgcj-W2iAzXcVHCR0A95QeQsR6?usp=drive_link), which holds `researchhub_data_artifacts.zip` and the demo video `ResearchHub_Demo_RouaSmida.mp4` (9:46); unzip the archive at the repository root.
+`artifacts`) are too large for git. Download them from the [Google Drive folder](https://drive.google.com/drive/folders/1bwNkHnQgcj-W2iAzXcVHCR0A95QeQsR6?usp=drive_link), which holds `researchhub_data_artifacts.zip` and the demo video `ResearchHub_Demo_RouaSmida.mp4` (9:45); unzip the archive at the repository root.
 `scripts/package_submission.sh` builds the same archive from a working copy. The raw dataset is not included because it can
 be downloaded again: `git clone https://github.com/js05212/citeulike-a data/raw/citeulike-a`.
+The CORE and SCImago venue-rank files (`data/external/*.csv`) are not in git either, because their sites do not clearly allow
+redistribution. They are in the same archive, and [data/external/README.md](data/external/README.md) explains how to download them.
 
 ## Reproduce the ML pipeline
 
@@ -111,6 +113,7 @@ Then run the steps in this order, from the repository root:
 - **Same result every time:** the splits use seed 42, and a test checks that running the split again gives identical files.
 - **Step 8 runs once.** It refits the models on train + validation and scores the test split. A second run is refused unless you add `--force`, so the test set cannot become a second validation set. `--rehearsal` runs the same code on the validation split.
 - **For the report only:** `pipeline/build_bubble.py` computes the Bubble Meter of all researchers.
+- **Venue ranks and evaluations (optional):** `pipeline/build_venue_ranks.py` (needs `data/external/`), `pipeline/eval_attribution.py` and `pipeline/eval_assistant.py` (needs `GEMINI_API_KEY`) write `reports/venue_ranks.json`, `reports/token_attribution_eval.json` and `reports/assistant_eval.json`.
 
 The notebooks [01_eda](notebooks/01_eda.ipynb), [02_model_comparison](notebooks/02_model_comparison.ipynb) and [04_final_results](notebooks/04_final_results.ipynb) show the data, the validation results and the final results.
 

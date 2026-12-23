@@ -97,8 +97,11 @@
 }
 
 @theme {
-  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
-  --font-serif: 'EB Garamond', Garamond, Georgia, serif;
+  /* Noto Sans JP/KR/Thai/Hebrew only draw characters the first font lacks (no empty boxes for non-Latin venues). */
+  --font-sans: 'Inter', 'Noto Sans JP', 'Noto Sans KR', 'Noto Sans Thai', 'Noto Sans Hebrew', ui-sans-serif, system-ui,
+    sans-serif;
+  --font-serif: 'EB Garamond', Garamond, Georgia, 'Noto Sans JP', 'Noto Sans KR', 'Noto Sans Thai', 'Noto Sans Hebrew',
+    serif;
 }
 
 @theme inline {

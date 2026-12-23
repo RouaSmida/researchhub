@@ -372,7 +372,7 @@ def arrow(ax, start: tuple, end: tuple, both: bool = False, path: str = "arc3") 
 
 def fig_architecture(registry: dict) -> None:
     """Component diagram, drawn for the full text width (replaces docs/figures/architecture.svg in the report)."""
-    width, height = FULL_CM, 8.4
+    width, height = FULL_CM, 8.8
     fig = plt.figure(figsize=(width * CM, height * CM))
     ax = fig.add_axes((0, 0, 1, 1))
     ax.set_xlim(0, width)
@@ -385,27 +385,31 @@ def fig_architecture(registry: dict) -> None:
         ax.text(x + 0.2, height - 0.22, label, fontsize=8.5, color=color, va="top")
     # Row 1: browser -> nginx -> FastAPI.
     top1, h1 = height - 0.7, 2.1
-    box(ax, 0.3, top1 - h1, 3.4, h1, "Browser", ["Feed, paper page, search, library, profile, XAI Lab, Insights"])
+    box(ax, 0.3, top1 - h1, 3.4, h1, "Browser", ["Feed, paper page, search, library, profile, XAI Lab, Insights, "
+                                                  "Assistant"])
     box(ax, 4.15, top1 - h1, 3.3, h1, "web: nginx", ["Serves the React app and forwards /api over HTTP"])
-    box(ax, 7.9, top1 - h1, 3.3, h1, "api: FastAPI", ["REST /api/v1: accounts (JWT), papers, recommendations, "
-                                                       "explanations, feedback"])
+    box(ax, 7.9, top1 - h1, 3.3, h1, "api: FastAPI", ["REST /api/v1: JWT accounts, papers, recommendations, "
+                                                       "explanations, chat"])
     arrow(ax, (3.7, top1 - h1 / 2), (4.15, top1 - h1 / 2))
     arrow(ax, (7.45, top1 - h1 / 2), (7.9, top1 - h1 / 2))
     # Row 2: engine and database.
-    top2, h2 = top1 - h1 - 0.5, 2.45
+    top2, h2 = top1 - h1 - 0.5, 2.85
     box(ax, 0.3, top2 - h2, 7.15, h2, "engine/: loaded once, in memory",
         ["1. Candidates: TF-IDF, SPECTER2, item-KNN, ALS", "2. Hybrid: weighted sum of the four scores",
          "3. Re-rank for the chosen mode (5 modes)", "4. Explain: rules backed by evidence",
+         "5. Assistant: BM25 + SPECTER2 search, 5 agent tools",
          "Scores saved vectors only: no training online"], edge=JOURNAL)
     box(ax, 7.9, top2 - h2, 3.3, h2, "db: PostgreSQL 16",
-        ["Papers, tags, topics, authors; accounts, libraries; votes, ratings, added tags"])
+        ["Papers, tags, topics, authors, venue ranks; accounts, libraries; votes, ratings, chats"])
     arrow(ax, (9.55, top1 - h1), (9.55, top2), both=True)
     arrow(ax, (8.3, top1 - h1), (6.6, top2))
-    # Row 3: files read at start.
-    top3, h3 = top2 - h2 - 0.6, 1.15
-    box(ax, 0.3, top3 - h3, 7.15, h3, "artifacts/, data/, reports/", ["Models, vectors and splits, mounted read-only"])
-    arrow(ax, (3.9, top3), (3.9, top2 - h2))
-    ax.text(4.05, (top3 + top2 - h2) / 2, "read at start", fontsize=SMALL_PT, style="italic", color=INK_SOFT, va="center")
+    # Row 3: the external LLM (left) and the files read at start (right).
+    top3, h3 = top2 - h2 - 0.6, 1.4
+    box(ax, 0.3, top3 - h3, 3.4, h3, "LLM API (external)", ["Gemini, called by the Assistant only"], edge=ANNOTATION)
+    arrow(ax, (2.0, top2 - h2), (2.0, top3), both=True)
+    box(ax, 4.15, top3 - h3, 5.75, h3, "artifacts/, data/, reports/", ["Models, vectors and splits, mounted read-only"])
+    arrow(ax, (5.8, top3), (5.8, top2 - h2))
+    ax.text(5.95, (top3 + top2 - h2) / 2, "read at start", fontsize=SMALL_PT, style="italic", color=INK_SOFT, va="center")
     # Offline column.
     steps = [("CiteULike-a", "5,551 researchers, 16,980 papers"),
              ("load_raw.py, split.py", "clean tables, frozen split"),
@@ -422,8 +426,8 @@ def fig_architecture(registry: dict) -> None:
             arrow(ax, (x0 + w0 / 2, bottom + step_h + gap), (x0 + w0 / 2, bottom + step_h))
     last_bottom = first_top - step_h - (len(steps) - 1) * (step_h + gap)
     writes_y = top3 - h3 / 2
-    arrow(ax, (x0, writes_y), (7.45, writes_y))
-    ax.text(9.6, writes_y + 0.08, "writes", fontsize=SMALL_PT, style="italic", color=INK_SOFT, va="bottom", ha="center")
+    arrow(ax, (x0, writes_y), (9.9, writes_y))
+    ax.text(10.65, writes_y + 0.08, "writes", fontsize=SMALL_PT, style="italic", color=INK_SOFT, va="bottom", ha="center")
     ax.text(16.75, 0.2, "uses the same engine/ code as the API", fontsize=SMALL_PT, style="italic", color=INK_SOFT,
             ha="right", va="bottom")
     if last_bottom < 0.55:

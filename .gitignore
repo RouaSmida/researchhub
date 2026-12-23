@@ -234,6 +234,9 @@ data/processed/*
 # Frozen evaluation splits (rebuilt by pipeline/split.py)
 data/splits/*
 !data/splits/.gitkeep
+# External venue rankings (CORE, SCImago): redistribution is not clearly allowed and the SJR file is 11 MB.
+# They travel in the Drive data zip (scripts/package_submission.sh); data/external/README.md says how to download them.
+data/external/*.csv
 
 # Demo video: rendered MP4s and raw recordings (regenerate with npm run demo:record + scripts/demo_video.py)
 docs/demo/video/*.mp4

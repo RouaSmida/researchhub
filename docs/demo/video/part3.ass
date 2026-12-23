@@ -13,20 +13,19 @@ Style: Top,TeX Gyre Pagella,44,&H00EAF1F4,&H00EAF1F4,&HFF000000,&H331D1816,0,0,0
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 Dialogue: 0,0:00:00.10,0:00:05.93,Bottom,,0,0,0,,Part 3: the advanced strategies, which re-rank\Nthe same candidates for a different goal.
-Dialogue: 0,0:00:08.38,0:00:14.21,Bottom,,0,0,0,,Diversity mode uses MMR, maximal marginal\Nrelevance, with at most 3 papers per subfield.
-Dialogue: 0,0:00:16.66,0:00:23.33,Bottom,,0,0,0,,The Explore slider sets the trade-off: at\N45%, variety counts for 45% and match for 55%.
-Dialogue: 0,0:00:23.63,0:00:28.21,Bottom,,0,0,0,,On validation, diversity mode raises list diversity from 0.108 to 0.128.
-Dialogue: 0,0:00:29.68,0:00:36.77,Bottom,,0,0,0,,Discovery mode leaves her main topics on purpose,\Nand looks in sibling subfields of the same field.
-Dialogue: 0,0:00:38.24,0:00:46.16,Bottom,,0,0,0,,Each paper says so: a new topic for her, outside\Nher usual topics but close to one she reads.
-Dialogue: 0,0:00:46.46,0:00:51.46,Bottom,,0,0,0,,On validation, 96.8% of discovery papers fall outside the user’s top topics.
-Dialogue: 0,0:00:54.59,0:01:03.76,Bottom,,0,0,0,,Explore trades accuracy for diversity, yet at 30%, the value tuned\Non validation, it costs none: NDCG at 10 0.1459 against 0.1457.
-Dialogue: 0,0:01:04.06,0:01:11.98,Bottom,,0,0,0,,The cost of diversity mode comes from its cap of 3\Npapers per subfield, so Interest stays the default.
-Dialogue: 0,0:01:13.83,0:01:20.08,Bottom,,0,0,0,,Trend mode moves rising subfields up, with a weight of 0.20 set on this slider.
-Dialogue: 0,0:01:20.38,0:01:27.05,Bottom,,0,0,0,,It is opt-in and never the default, because\Nour backtest shows the trend signal is weak.
-Dialogue: 0,0:01:29.79,0:01:37.29,Bottom,,0,0,0,,Now Salma, a cold start: she chose 3 topics\Nwhen she signed up, and has saved no papers.
-Dialogue: 0,0:01:39.03,0:01:45.28,Bottom,,0,0,0,,With an empty library, her feed can only use those topics, and it says so.
-Dialogue: 0,0:01:46.70,0:01:53.36,Bottom,,0,0,0,,Onboarding therefore asks for three papers first,\Nwith popular papers from her topics to choose from.
-Dialogue: 0,0:01:53.66,0:02:00.33,Bottom,,0,0,0,,On validation, topics alone give an NDCG at\N10 of only 0.010, no better than popularity.
-Dialogue: 0,0:02:00.63,0:02:05.21,Bottom,,0,0,0,,She picks three papers she knows; they also start her library.
-Dialogue: 0,0:02:08.91,0:02:15.16,Bottom,,0,0,0,,Three clicks later, she gets the full hybrid,\Nwith every method and mode switched on.
-Dialogue: 0,0:02:16.72,0:02:25.89,Bottom,,0,0,0,,Each paper is explained from the start: 24 researchers with libraries\Nlike hers saved this one, and it is in Artificial Intelligence.
+Dialogue: 0,0:00:08.40,0:00:14.24,Bottom,,0,0,0,,Diversity mode uses MMR, maximal marginal\Nrelevance, with at most 3 papers per subfield.
+Dialogue: 0,0:00:16.68,0:00:23.34,Bottom,,0,0,0,,The Explore slider sets the trade-off: at\N45%, variety counts for 45% and match for 55%.
+Dialogue: 0,0:00:23.64,0:00:28.23,Bottom,,0,0,0,,On validation, diversity mode raises list diversity from 0.108 to 0.128.
+Dialogue: 0,0:00:29.69,0:00:36.77,Bottom,,0,0,0,,Discovery mode leaves her main topics on purpose,\Nand looks in sibling subfields of the same field.
+Dialogue: 0,0:00:38.21,0:00:46.12,Bottom,,0,0,0,,Each paper says so: a new topic for her, outside\Nher usual topics but close to one she reads.
+Dialogue: 0,0:00:46.42,0:00:51.42,Bottom,,0,0,0,,On validation, 96.8% of discovery papers fall outside the user’s top topics.
+Dialogue: 0,0:00:54.63,0:01:03.80,Bottom,,0,0,0,,Explore trades accuracy for diversity, yet at 30%, the value tuned\Non validation, it costs none: NDCG at 10 0.1459 against 0.1457.
+Dialogue: 0,0:01:05.65,0:01:11.90,Bottom,,0,0,0,,Trend mode moves rising subfields up, with a weight of 0.20 set on this slider.
+Dialogue: 0,0:01:12.20,0:01:18.87,Bottom,,0,0,0,,It is opt-in and never the default, because\Nour backtest shows the trend signal is weak.
+Dialogue: 0,0:01:21.60,0:01:29.10,Bottom,,0,0,0,,Now Salma, a cold start: she chose 3 topics\Nwhen she signed up, and has saved no papers.
+Dialogue: 0,0:01:30.87,0:01:37.12,Bottom,,0,0,0,,With an empty library, her feed can only use those topics, and it says so.
+Dialogue: 0,0:01:38.48,0:01:45.15,Bottom,,0,0,0,,Onboarding therefore asks for three papers first,\Nwith popular papers from her topics to choose from.
+Dialogue: 0,0:01:45.45,0:01:52.12,Bottom,,0,0,0,,On validation, topics alone give an NDCG at\N10 of only 0.010, no better than popularity.
+Dialogue: 0,0:01:52.42,0:01:57.00,Bottom,,0,0,0,,She picks three papers she knows; they also start her library.
+Dialogue: 0,0:02:00.69,0:02:06.94,Bottom,,0,0,0,,Three clicks later, she gets the full hybrid,\Nwith every method and mode switched on.
+Dialogue: 0,0:02:08.48,0:02:17.64,Bottom,,0,0,0,,Each paper is explained from the start: 6 researchers with libraries\Nlike hers saved this one, and it is in Artificial Intelligence.

@@ -28,7 +28,7 @@ ResearchHub is a research paper recommender that tells researchers what to read,
 
 ## Assignment alignment
 
-`docs/assignment.pdf` is the official brief and takes priority over this plan. Status on 21 December 2026:
+`docs/assignment.pdf` is the official brief and takes priority over this plan. Status on 23 December 2026:
 **done** = implemented and tested, **partial** = the part named is missing, **planned** = not built yet.
 
 **Individual project.** The professor confirmed that ResearchHub is individual work: one student
@@ -52,22 +52,31 @@ covers every part of the brief, and no team or role split applies.
 | --- | --- | --- | --- |
 | 2 | Files, attributes, counts, distribution of papers across users | Notebook 01, sections a-g | done |
 | 2 | Frequent topics and keywords | Notebook 01, sections d and l | done |
-| 2 | Missing values, duplicates, quality issues; justified preprocessing | Notebook 01, sections h-k; `load_raw.py` (HTML cleanup), `flag_duplicates.py` (confirmed twins) | partial: OpenAlex coverage (stage 6b) |
+| 2 | Missing values, duplicates, quality issues; justified preprocessing | Notebook 01, sections h-k; `load_raw.py` (HTML cleanup), `flag_duplicates.py` (confirmed twins); OpenAlex coverage in `data/enriched/` | done |
 | 3.1 | Register, log in, profile, stored papers | `/auth`, `/me`, `/library`; login, register, Library and Profile pages | done |
 | 3.2 | Profile from selected papers: keywords, topics, semantic representation | `engine/profile.py`, `GET /me/interest-profile`; Profile page | done |
 | 3.2 | Inspect and update interests | `/profile/interests`: add, boost, mute; Profile page | done |
-| 3.3 | Search and browse, filters, publication information | `/papers/search` (text, tag, keyword, topic), `/papers/{id}` | partial: search page built; the author, year, type and retraction filters need OpenAlex (6b) |
+| 3.3 | Search and browse, filters, publication information | `/papers/search` (text, tag, keyword, topic, year, type, venue type, author, exclude retracted), `/papers/{id}`; venue rank badges (CORE/SJR, 79% of papers) | done |
 | 3.4 | Top-10 with content-based, collaborative and hybrid approaches, compared | `engine/`, notebook 02, `/recommendations`; side by side in the XAI Lab (`/xai`) | done |
 | 3.4 | Previously selected papers never appear | `tests/test_never_recommend_library.py` and its API version | done |
-| 3.5, 5 | Human-readable, rule-based explanation in 4 steps | `engine/explainer.py`: keywords, similar paper, community, similar researchers' topic, citation | partial: shared authors need OpenAlex (6b) |
+| 3.5, 5 | Human-readable, rule-based explanation in 4 steps | `engine/explainer.py`: keywords, similar paper, community, similar researchers' topic, citation, shared author, venue rank; word attribution with Integrated Gradients (`engine/attribution.py`, deletion test 0.126 vs 0.010 random) | done |
 | 4.1, 4.3, 4.4, 4.5 | Interest, discovery, cold-start, diversity (at least two required) | Modes of `engine/reranker.py`; onboarding and feed controls | done |
-| 4.2 | Trend-based; explain the missing temporal information | `trend` mode; publication years from OpenAlex as the alternative | partial: real trend scores (6b) |
-| 6 | Frontend, backend API, data layer | `frontend/`, `backend/`, PostgreSQL | partial: shell, auth, onboarding, feed, paper page, search, library, profile and XAI Lab done; Insights planned |
+| 4.2 | Trend-based; explain the missing temporal information | `trend` mode; trend scores from OpenAlex publication years, with a backtest | done |
+| 6 | Frontend, backend API, data layer | `frontend/`, `backend/`, PostgreSQL | done: every screen, including Insights and the Assistant (RAG + 5-tool agent, cited answers) |
 | 7.1 | Precision, Recall, NDCG, MAP@K, MRR at the same K; per-user holdout (no timestamps) | `engine/metrics.py`, `pipeline/evaluate.py`, `pipeline/final_test.py`, `reports/metrics_test.*`, notebook 04 | done: validation, then one locked run on test with bootstrap intervals and significance tests |
 | 7.2 | Coverage, intra-list diversity, novelty, response time | `reports/metrics_val.*`, `reports/metrics_test.*`, `reports/performance.json` (p50/p95/p99, engine stages), `/metrics/live` | done |
 | 7.2 | Throughput, memory, scalability | `loadtest/locustfile.py`, `pipeline/benchmark.py`, `reports/performance.json`, notebook 04 | done |
-| 8 | Report, source code, demonstration, presentation | Deliverables section | planned (code in progress) |
-| 10 | Cite datasets, libraries, algorithms; separate implemented from future work | Report; the status column above | planned |
+| 8 | Report, source code, demonstration, presentation | `docs/report/ResearchHub_Report.pdf` (15-page body), `docs/slides/` (15 slides), demo video 9:45 on Drive | done |
+| 10 | Cite datasets, libraries, algorithms; separate implemented from future work | Report references and §11 (implemented vs future work); `data/external/README.md` | done |
+
+**Built beyond the brief (stages A and B).** Each item is tested and shown in the report (§8.6–8.8) and the demo video (Part 2).
+
+| Feature | Result | Screenshots (`docs/screenshots/`) |
+| --- | --- | --- |
+| Assistant: BM25 + SPECTER2 (adhoc_query adapter) with RRF, Gemini agent with 5 tools, citation check | 0 uncited answers out of 40, 5/5 refusals, paraphrased R@8 hybrid 0.60 vs BM25 0.40, p50 4.2 s | `assistant_search.png`, `assistant_explain.png`, `assistant_paper.png` |
+| Token attribution (Integrated Gradients, Captum) | Deleting the top-10 words lowers similarity by 0.126, random words by 0.010 (13×) | `attribution_paper.png`, `attribution_10428.png` |
+| Venue quality (CORE 2026, SJR 2025) and retraction flag | 79% of papers ranked; 0 of 16,493 matched papers retracted | `venue_paper.png`, `venue_search.png`, `venue_feed_filter.png` |
+| Fallback fonts for non-Latin venue names (Noto Sans JP/KR/Thai/Hebrew, Cyrillic serif) | No empty boxes | `fonts_6648.png`, `fonts_12605.png`, `fonts_2858.png` |
 
 ## Requirements map
 

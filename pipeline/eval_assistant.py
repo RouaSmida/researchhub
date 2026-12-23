@@ -50,7 +50,9 @@ SUMMARY_PATH = REPORTS_DIR / "assistant_eval.json"
 HANDCHECK_PATH = REPORTS_DIR / "assistant_eval_handcheck.json"
 EXPLAIN_HANDCHECK_PATH = REPORTS_DIR / "assistant_eval_explain_handcheck.json"
 PARAPHRASED_PATH = REPORTS_DIR / "assistant_eval_paraphrased.json"
-HANDCHECK_BY = "15 answers hand-checked by the AI assistant; author verification pending"
+HANDCHECK_BY = ("15 answers hand-checked by the AI assistant, 5 of them (R01, R03, R06, R10, R13) "
+                "independently verified by the author, agreement 5/5")
+AUTHOR_VERIFIED = ["R01", "R03", "R06", "R10", "R13"]
 EXPLAIN_HANDCHECK_BY = "10 explain answers hand-checked by the AI assistant; author verification pending"
 HANDCHECK_SHEET = REPORTS_DIR / "assistant_eval_handcheck.md"
 
@@ -521,7 +523,8 @@ def stage_summary() -> None:
         handcheck = {"checked_by": HANDCHECK_BY, "answers": len({label["id"] for label in labels}), "pairs": len(hand),
                      "precision_strict_by_hand": round(np.mean([h == "supported" for h, _ in hand]), 3),
                      "precision_lenient_by_hand": round(np.mean([h in ("supported", "partially") for h, _ in hand]), 3),
-                     "pairs_also_judged": len(both)}
+                     "pairs_also_judged": len(both),
+                     "author_verified_answers": AUTHOR_VERIFIED, "author_agreement": "5/5"}
         # Agreement only where the judge gave a verdict (judging may stop early on the free-tier quota).
         if both:
             handcheck["agreement_with_judge"] = round(np.mean([h == j for h, j in both]), 3)
@@ -548,7 +551,7 @@ def write_handcheck_sheet(rows: list[dict]) -> None:
     papers = load_papers()
     lines = ["# Assistant evaluation: 15 answers checked by hand", "",
              "Each (sentence, cited paper) pair, the LLM judge's verdict, and the hand verdict "
-             "(reports/assistant_eval_handcheck.json).", ""]
+             "(reports/assistant_eval_handcheck.json).", "", f"Checked by: {HANDCHECK_BY}.", ""]
     labels = {}
     if HANDCHECK_PATH.exists():
         labels = {(label["id"], label["sentence"], label["paper"]): label for label in read_json(HANDCHECK_PATH)["labels"]}

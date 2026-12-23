@@ -12,7 +12,7 @@ Personas (password = DEMO_PASSWORD from .env, the same as the 5,551 dataset demo
     salma.demo@researchhub.local    Salma, cold start: picked 3 topics at onboarding, no saves.
 
 Idempotent: every run puts the three accounts back in exactly this state. It deletes their saves,
-removals, votes, tags, explanation ratings and interests, then writes the persona state again. The
+removals, votes, tags, explanation ratings, interests and Assistant conversations, then writes the persona state again. The
 account ids stay the same, and no other account is touched.
 """
 
@@ -32,7 +32,8 @@ sys.path.insert(0, str(ROOT))
 
 from backend.app.core.security import hash_password  # noqa: E402
 from backend.app.db.models import (  # noqa: E402
-    ExplanationRating, Feedback, InteractionOriginal, InteractionPortal, TaxonomyNode, User, UserInterest, UserTag,
+    ChatMessage, ExplanationRating, Feedback, InteractionOriginal, InteractionPortal, TaxonomyNode, User, UserInterest,
+    UserTag,
 )
 
 SOURCE_USER = 503  # the dataset researcher whose train library Amira copies
@@ -104,7 +105,7 @@ def reset_persona(db: Session, persona: Persona, password_hash: str) -> tuple[Us
     user.name = persona.name
     user.institution = persona.institution
     user.research_statement = persona.statement
-    for table in (InteractionPortal, Feedback, ExplanationRating, UserTag, UserInterest):
+    for table in (InteractionPortal, Feedback, ExplanationRating, UserTag, UserInterest, ChatMessage):
         db.execute(delete(table).where(table.user_id == user.id))
 
     papers = library_of(db, persona)

@@ -13,13 +13,13 @@ The interactions in CiteULike-a are implicit: a bookmark means interest, and the
 \item A documented exploration and cleaning of CiteULike-a, including issues not usually reported (text corruption, duplicate papers, tag leakage, undirected citations).
 \item Five recommendation approaches implemented and compared: two content-based, two collaborative, one hybrid, plus two baselines.
 \item A leakage-free evaluation protocol: frozen per-user split, tuning on validation only, a single locked test run, confidence intervals and significance tests.
-\item Rule-based explanations following the four-step workflow, with measured firing rates, and a dedicated XAI interface comparing strategies.
+\item Rule-based explanations following the four-step workflow, with measured firing rates, a dedicated XAI interface, word attribution with a faithfulness test, venue ranks, and an Assistant whose answers cite their sources.
 \item Five advanced strategies built on top of the core engine.
 \item A complete application (API, database, interface, containers, CI) with measured response time, throughput, memory and scalability.
 \end{enumerate}
 
 \subsection{Business perspective}\label{sec:1.4}
-Beyond the academic exercise, ResearchHub is framed as a product for the Tunisian research community: PhD students, supervisors and laboratories. Its value proposition is transparency (each suggestion justified) and openness (built on open data and open APIs, unlike closed platforms such as ResearchGate, which offers no public API). Suggested model: free for researchers, an institutional plan for universities (laboratory analytics, trend reports). Key indicators: save rate, explanation helpfulness, reading diversity (Bubble Meter) and weekly active researchers.
+ResearchHub is framed as a product for Tunisian PhD students, supervisors and laboratories: transparent (each suggestion justified) and open (open data and APIs, unlike ResearchGate). Model: free for researchers, an institutional plan for universities. Key indicators: save rate, explanation helpfulness, reading diversity and weekly active researchers.
 
 
 
@@ -38,7 +38,7 @@ Semantic Scholar & Card layout; SPECTER model family & Strategy comparison, mode
 ResearchGate & Profile and community ideas & Transparency \\
 Connected Papers & Related papers via citations & Personalization \\
 arXiv-sanity & TF-IDF baseline & Hybrid and deep models \\
-Elicit, Consensus & Answers grounded in papers (planned, \S\ref{sec:11}) & Grounding in the recommender's evidence \\
+Elicit, Consensus & Answers grounded in papers & Grounding in the recommender's evidence (\S\ref{sec:8.8}) \\
 Mendeley & Library-first profile & Discovery, diversity modes \\
 \bottomrule
 \end{tabularx}
@@ -56,6 +56,7 @@ The gap: none of them lets a researcher compare recommendation strategies with t
 \item \textbf{Diversity.} Maximal Marginal Relevance \cite{mmr}.
 \item \textbf{Two-stage architecture.} Candidate generation followed by ranking, as in large-scale industrial recommenders \cite{covington}.
 \item \textbf{Open scholarly metadata.} OpenAlex~\cite{openalex}.
+\item \textbf{Grounded answers and attribution.} Retrieval-augmented generation~\cite{rag}; Integrated Gradients~\cite{ig}.
 \end{itemize}
 
 \subsection{What I reused}\label{sec:2.3}
@@ -70,23 +71,7 @@ The gap: none of them lets a researcher compare recommendation strategies with t
 \section{Dataset description and exploratory analysis}\label{sec:3}
 
 \subsection{Files and structure}\label{sec:3.1}
-\begin{table}[tbp]
-\centering\tablefont
-\caption{Files of CiteULike-a (all .dat files: ASCII, CRLF line endings, no final newline)}\label{tab:2}
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{2.2cm}L@{}}
-\toprule
-\thead{File} & \thead{Content and format} \\
-\midrule
-users.dat & Library of each user (line i = user i): a count, then that many 0-based paper ids \\
-raw-data.csv & Title and abstract; doc.id is 1-based (paper\_id = doc.id \textminus{} 1); overlong NUL bytes, invalid bytes and mojibake \\
-tags.dat & Tag vocabulary, tag\_id = 0-based line number \\
-item-tag.dat & Count-prefixed tag ids per paper, aggregated over all users \\
-citations.dat & Count-prefixed, symmetric (listed from both ends), 96 self-loops: undirected \\
-mult.dat, vocabulary.dat & Bag of words; not used (own features from raw text) \\
-\bottomrule
-\end{tabularx}
-\end{table}
-
+CiteULike-a ships as count-prefixed ASCII files: \code{users.dat} (each user's library as 0-based paper ids), \code{raw-data.csv} (title and abstract, 1-based ids, with NUL bytes, invalid bytes and mojibake), \code{tags.dat} and \code{item-tag.dat} (tags aggregated over all users) and \code{citations.dat} (symmetric, with self-loops: undirected). The bag-of-words files are not used.
 
 \subsection{Size and sparsity}\label{sec:3.2}
 \begin{table}[tbp]
@@ -147,20 +132,12 @@ The top 1\% of papers (170) hold 7.4\% of all saves, the top 10\% (1,698) hold 3
 \toprule
 \thead{Field} & \thead{Papers missing} & \thead{\% missing} \\
 \midrule
-Title & 0 & 0.00 \\
-Abstract & 0 & 0.00 \\
+Title, abstract, readers & 0 & 0.00 \\
 Tags (at least one) & 3,461 & 20.38 \\
 Citations (at least one link) & 5,299 & 31.21 \\
-Readers (at least one) & 0 & 0.00 \\
-Year, authors, venue, document type & 16,980 & 100.00 (absent from CiteULike-a) \\
-OpenAlex match (\S\ref{sec:4.3}) & 487 & 2.87 \\
-Publication year (OpenAlex) & 508 & 2.99 \\
-Authors (OpenAlex) & 606 & 3.57 \\
-Venue and venue type (OpenAlex) & 1,032 & 6.08 \\
-Document type (OpenAlex) & 487 & 2.87 \\
-Subfield (OpenAlex) & 496 & 2.92 \\
-DOI (OpenAlex) & 1,571 & 9.25 \\
-References (OpenAlex) & 1,901 & 11.20 \\
+Year, authors, venue, type (CiteULike-a) & 16,980 & 100.00 \\
+OpenAlex match / year / authors (\S\ref{sec:4.3}) & 487 / 508 / 606 & 2.9 / 3.0 / 3.6 \\
+OpenAlex venue / subfield / DOI & 1,032 / 496 / 1,571 & 6.1 / 2.9 / 9.3 \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -169,7 +146,7 @@ Findings:
 \begin{itemize}
 \item \textbf{No year, author, venue or timestamp} in any file (confirmed). This blocks a temporal split and true trend analysis, and motivates enrichment (\S\ref{sec:4.3}).
 \item \textbf{Corrupted text:} 40,984 overlong NUL byte pairs were removed from \code{raw-data.csv}, ftfy~\cite{ftfy} repaired the encoding of 1,160 papers, and HTML tags or entities were removed from 848 papers.
-\item \textbf{Duplicates:} 69 pairs covering 138 papers are flagged (8 with the same title, 27 with the same abstract, 58 near-duplicates with centred SPECTER2 cosine $\geq$ 0.95; a pair can carry several signals). 20 pairs (40 papers) are confirmed (title token\_sort\_ratio $\geq$ 90 and cosine $\geq$ 0.95). There are 0 duplicate user–paper interactions. A true duplicate: ``A scalable content-addressable network'' / ``A Scalable Content Addressable Network'' (title ratio 100, cosine 0.978, confirmed). False alarms: ``Measuring online information seeking context, Part 1'' / ``Part 2'' (cosine 0.958, title ratio 73, not confirmed), and papers 1280 and 10537, two different papers that carry the same abstract by mistake (title ratio 42). 
+\item \textbf{Duplicates:} 69 pairs covering 138 papers are flagged (8 with the same title, 27 with the same abstract, 58 near-duplicates with centred SPECTER2 cosine $\geq$ 0.95; a pair can carry several signals). 20 pairs (40 papers) are confirmed (title token\_sort\_ratio $\geq$ 90 and cosine $\geq$ 0.95). There are 0 duplicate user–paper interactions. A false alarm: ``Measuring online information seeking context, Part 1'' / ``Part 2'' (cosine 0.958, title ratio 73, not confirmed).
 \item \textbf{Tag leakage:} tags are aggregated over all users, including those who will hold the test interactions, and tag count correlates with popularity (Spearman 0.20).
 \end{itemize}
 
@@ -196,7 +173,7 @@ Duplicate papers & Keep and flag; never recommend the confirmed twin of a saved 
 \end{table}
 
 \subsection{Enrichment with OpenAlex}\label{sec:4.3}
-Each paper is matched to OpenAlex by title (batched title search, fuzzy matching with token\_sort\_ratio $\geq$ 90 or a strict subtitle rule), within the free daily budget of the API key. A second pass retried the 498 titles still unmatched (11 recovered). Final result: 16,493 of 16,980 papers matched (97.1\%): 15,698 by the main fuzzy rule, 36 by the subtitle rule and 759 by a per-title fallback search; 487 (2.9\%) stay unmatched. Matched papers bring a publication year (16,472 papers; 1748–2026, median 2005), authors (16,374 papers, 41,122 distinct OpenAlex authors), a venue (15,948), a document type (articles 10,852, conference papers 2,375, reviews 1,659, books 877) and a primary topic (16,484) in the OpenAlex taxonomy; the data covers 4 domains, 24 fields, 197 subfields and 1,189 topics. No paper is retracted. 41 OpenAlex works are matched by more than one CiteULike-a paper, in line with the duplicates of \S\ref{sec:3.6}.
+Each paper is matched to OpenAlex by title (fuzzy token\_sort\_ratio $\geq$ 90 or a strict subtitle rule, then a per-title fallback search): 16,493 of 16,980 papers (97.1\%) match. Matched papers bring a publication year (16,472 papers; 1748–2026, median 2005), authors (16,374 papers, 41,122 distinct OpenAlex authors), a venue (15,948), a document type (articles 10,852, conference papers 2,375, reviews 1,659, books 877) and a primary topic (16,484) in the OpenAlex taxonomy; the data covers 4 domains, 24 fields, 197 subfields and 1,189 topics.
 
 \textbf{Topics.} A paper's topic is its OpenAlex subfield (197) and the topic's parent is the field (24). The 496 papers without an OpenAlex topic take the most common subfield of their 10 nearest centred-SPECTER2 neighbours (marked \emph{inferred}; this rule recovers the true subfield of 77.1\% of papers that have one, leave-one-out). OpenAlex is the default topic provider; the k-means topics (60 topics in 12 groups, built on SPECTER2) remain selectable. \code{seed\_db.py} loads all of this into PostgreSQL (Alembic migration, idempotent): metadata columns, the authors with their order, the domain $\rightarrow$ field $\rightarrow$ subfield $\rightarrow$ topic tree and the directed citations.
 
@@ -405,12 +382,12 @@ Cold start A (picked topics): NDCG@10 / coverage & 0.0102 / 0.035 & 0.0089 / 0.0
 \end{tabularx}
 \end{table}
 
-The two taxonomies give almost the same trade-off: NDCG@10 differs by at most 0.002 along the whole MMR curve, and k-means keeps a slightly higher coverage (0.739 vs 0.716 at $\lambda$ = 0.7). Discovery with OpenAlex gives slightly less accuracy but more novelty and diversity. I still make OpenAlex the default, because its topics have human names that explanations can quote, it is external to the models (k-means topics are fitted on the same SPECTER2 vectors that the MMR uses), and it carries the publication years needed for trends. The k-means values of this table reproduce the earlier validation numbers exactly, which shows that only the topic assignment changed. Notebook \code{03\_taxonomy\_trends.ipynb} plots both MMR curves.
+The two taxonomies give almost the same trade-off (NDCG@10 within 0.002 along the MMR curve; k-means keeps slightly more coverage). OpenAlex is the default because its topics have human names that explanations can quote, it is external to the models (k-means topics are fitted on the SPECTER2 vectors the MMR uses), and it carries the years needed for trends.
 
 \subsection{System performance}\label{sec:7.7}
 Over the interest, diversity and discovery modes, the engine answers in 18–23 ms at the median (p95 35–38 ms) and the HTTP API in 46 ms (p95 75–79 ms, one worker; Table~\ref{tab:20}, Appendix C).
 
-Under a Locust load test (Table~\ref{tab:21}, Appendix C), the single-worker configuration collapses at 100 concurrent users (requests hold database connections while waiting for the CPU until the pool times out); four workers with a bounded connection budget serve 87.5 requests per second at 100 users in Docker (89.0 on the development server) with no errors. The loaded model artifacts take 274 MB and an API worker 721 MB of resident memory at start-up (Table~\ref{tab:22}, Appendix C).
+Under a Locust load test (Table~\ref{tab:21}, Appendix C), the single-worker configuration collapses at 100 concurrent users (requests hold database connections while waiting for the CPU until the pool times out); four workers with a bounded connection budget serve 87.5 requests per second at 100 users in Docker (89.0 on the development server) with no errors. The loaded model artifacts take 274 MB; an API worker holds 721 MB at start-up before the Assistant and 807–832 MB in Docker with it, plus 365 MB for the query encoder and 130 MB for the attribution model, each loaded on first use only (Table~\ref{tab:22}, Appendix C).
 
 \begin{figure*}[tp]
 \centering
@@ -470,7 +447,7 @@ Speed & ItemKNN & 0.27 ms / user vs 1.2 (ALS), 1.9 (TF-IDF), 7.8 (SPECTER2) \\
 \end{tabularx}
 \end{table}
 
-Only 0.3\% of recommendations receive no rule at all. With OpenAlex the citation rule fires far more often than with CiteULike-a links alone (32.9\% before), and 55.0\% of recommendations now get a directed sentence. In discovery mode the rules that rely on closeness fire less (keywords 66.7\%, similar\_paper 19.6\%, citation 23.6\%, same\_author 11.3\%), as expected for papers chosen outside the usual topics; in trend mode ($\beta$ = 0.2) trending rises from 15.4\% to 17.2\%. The \code{similar\_researchers\_topic} rule fires on 85.5\% of recommendations but only 26.8\% of random unread papers, so it is selective rather than decorative. It was more selective with the 60 k-means topics (90.1\% vs 8.5\%), because OpenAlex subfields are very unequal in size (Molecular Biology alone holds 3,930 papers).
+Only 0.3\% of recommendations receive no rule at all. With OpenAlex the citation rule fires far more often than with CiteULike-a links alone (32.9\% before), and 55.0\% of recommendations now get a directed sentence. In discovery mode the rules that rely on closeness fire less (keywords 66.7\%, similar\_paper 19.6\%, citation 23.6\%, same\_author 11.3\%), as expected for papers chosen outside the usual topics; in trend mode ($\beta$ = 0.2) trending rises from 15.4\% to 17.2\%. The \code{similar\_researchers\_topic} rule fires on 85.5\% of recommendations but only 26.8\% of random unread papers, so it is selective rather than decorative.
 
 \subsection{Why the explanations are truthful}\label{sec:8.3}
 Every sentence comes from evidence computed on the user's own training library; the contribution bar is literally the terms of the hybrid score; no text is generated freely. ALS's latent factors cannot be put into words, so its sentence is presented as the closest observable evidence, not as the model's reasoning.
@@ -508,6 +485,42 @@ Five strategies side by side for the same researcher (Figure~\ref{fig:9}), overl
 \includegraphics[width=\linewidth]{../../figures/report/screens/xai_lab.png}
 \caption{XAI Lab for researcher 503: the top 4 of TF-IDF, SPECTER2, ALS and the hybrid (the ItemKNN column, between them in the app, is left out at the dashed line); the badge counts the lists that hold the paper}\label{fig:9}
 \end{figure*}
+
+\subsection{Which words drove the semantic match}\label{sec:8.6}
+The similar\_paper rule names the closest library paper but not \emph{why} SPECTER2 finds the two close. On the paper page, a toggle highlights the words of the recommended paper that raised that similarity, in ink red (the yellow marker stays for shared keywords). I attribute the exact number the rule prints, the centred cosine, to the input tokens with Integrated Gradients~\cite{ig} (Captum~\cite{captum}, embedding layer, 32 steps, baseline [PAD] everywhere except [CLS] and [SEP]), then sum sub-words into words. \textbf{Faithfulness} (200 validation pairs): deleting the 10 top-attributed words lowers the similarity by 0.126 [95\% CI 0.109, 0.143], deleting 10 random content words by 0.010 [0.008, 0.012], 13$\times$ less; the top words win in 88.5\% of pairs (Wilcoxon p = 4e-30). 39\% of the top-10 words are shared TF-IDF terms and 56\% of the keyword rule's words are among them: the attribution confirms the keyword rule and adds related words it cannot see. Torch loads on the first request only (5.5 s, +130 MB in one worker); a pair takes 10.5 s at the median (p95 24 s), then 0.05 s from the database cache. A test checks that the recommendation path never imports torch.
+
+\subsection{Venue quality, an external signal}\label{sec:8.7}
+OpenAlex venues are matched to the CORE ICORE2026 conference ranking~\cite{core} (A*–C) and to the SCImago Journal Rank 2025~\cite{sjr} (Q1–Q4): journals by ISSN or exact normalised title, conferences by acronym and name with strict fuzzy rules, against every CORE venue, ranked or not, so a near miss cannot borrow another venue's rank. 13,419 of 16,980 papers (79\%) get a rank (76\% of conference papers, 93\% of journal papers); the largest venues were checked by hand. The rank appears as a small badge, a ``venue rank at least'' filter and one explanation line for the top tier (``Published in an A* conference''), always labelled as a rating of the venue, not of the paper; unranked papers show nothing. Caveat: 2026 rankings applied to papers from the 2000s. The OpenAlex retraction flag is kept: 0 of the 16,493 matched papers is retracted.
+
+\subsection{The Assistant: answers with sources}\label{sec:8.8}
+A chat drawer answers questions about the recommendations (``why was this recommended?'') and about the literature (``what do the papers say about X?''), with every claim cited. Design (Figure~\ref{fig:agent}):
+\begin{itemize}
+\item \textbf{Retrieval:} one chunk per paper (cleaned title + abstract); BM25~\cite{bm25} and SPECTER2 lists fused by reciprocal rank fusion~\cite{rrf} (k = 60), top 8, with year, subfield and library filters. Papers keep their proximity vectors; the question is encoded with SPECTER2's \code{adhoc\_query} adapter, trained on short queries against proximity-encoded papers, so the corpus is not re-encoded.
+\item \textbf{Agent:} Gemini 3.5 Flash-Lite~\cite{gemini} with five tools over the live engine (search\_papers, recommend, explain, get\_profile, get\_trends), at most 4 calls per turn.
+\item \textbf{Grounding:} the model sees only tool results and must cite each claim as [P\textit{id}]; a post-check keeps only papers a tool returned in this turn and flags uncited answers. Without an LLM (no key, quota, error), an extractive mode quotes the best-matching sentences with their citations.
+\end{itemize}
+
+\begin{figure*}[tp]
+\centering
+\includegraphics[width=\linewidth]{../../figures/report/agent.pdf}
+\caption{One turn of the Assistant: the LLM calls tools over the live engine, a post-check keeps only citations of returned papers, and an extractive mode answers when no LLM is available}\label{fig:agent}
+\end{figure*}
+
+\begin{table}[tbp]
+\centering\tablefont
+\caption{Assistant retrieval, Recall@8 / MRR: 40 LLM-written questions vs 20 paraphrased ones that avoid the abstract's words (validation; \code{pipeline/eval\_assistant.py})}\label{tab:rag}
+\begin{tabularx}{\linewidth}{@{}Lrr@{}}
+\toprule
+\thead{Retriever} & \thead{Original} & \thead{Paraphrased} \\
+\midrule
+BM25 & 1.00 / 0.975 & 0.40 / 0.274 \\
+SPECTER2 (dense) & 0.90 / 0.720 & 0.50 / 0.277 \\
+\textbf{Hybrid (RRF)} & 0.95 / 0.919 & 0.60 / 0.400 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Evaluation} (validation users, 55 turns). The original questions reuse the abstracts' words and flatter BM25; reworded, the hybrid is best (Table~\ref{tab:rag}), which justifies the fusion. None of the 40 research answers is uncited, and 39 cite the source paper. An LLM judge (Gemini 3.8 Flash) covered only 7 of 40 answers because of free-tier errors (13 citation pairs, all supported). By hand: 15 answers hand-checked by the AI assistant, 5 of them (R01, R03, R06, R10, R13) independently verified by the author, agreement 5/5; 29 of 31 citation pairs are fully supported and the other 2 partially. All 10 ``why'' answers used the explain tool, and their 55 claims all match the rule evidence. 5 of 5 out-of-scope questions were refused (2 false refusals among the 40 research questions). A turn takes 4.2 s at the median (p95 7.3 s, 2 LLM calls); the extractive mode 0.1 s.
 
 
 
@@ -551,7 +564,7 @@ Reference: full train library & 0.167 & 0.219 & 0.660 \\
 \end{tabularx}
 \end{table}
 
-Three saved papers already recover 70\% of the full-library NDCG@10, since the collaborative generators already work from a 3-paper library (ALS folds the user in, item-KNN sums the neighbours of the 3 papers). Picked topics are hardly better than popularity: a topic centroid is shared by every user who picks that topic, so all of them get the same few papers (coverage 3.5\%). Rerun with OpenAlex subfields (A$'$), topic picks stay just as weak (NDCG@10 0.009): a finer, human-named taxonomy does not fix topic-only cold start. So for a new user, a handful of saved papers is worth far more than a topic choice: topic picks are only a starting point. This result changed the onboarding: it now leads with “pick 3 papers you like” (search, optionally restricted to the chosen topics, plus the most saved papers of each chosen topic), and tells the user why; topics alone and a one-sentence description remain as fallbacks.
+Three saved papers already recover 70\% of the full-library NDCG@10, since the collaborative generators already work from a 3-paper library (ALS folds the user in, item-KNN sums the neighbours of the 3 papers). Picked topics are hardly better than popularity: a topic centroid is shared by every user who picks that topic, so all of them get the same few papers (coverage 3.5\%). Rerun with OpenAlex subfields (A$'$), topic picks stay just as weak (NDCG@10 0.009): a finer, human-named taxonomy does not fix topic-only cold start. This result changed the onboarding: it now leads with “pick 3 papers you like” and says why; topics alone and a one-sentence description remain as fallbacks.
 
 \subsection{Trend-based recommendation and its limitation}\label{sec:9.2}
 CiteULike-a has no save timestamps, so ``trending among users'' and a temporal split are impossible. As the alternative, I use OpenAlex publication years as the temporal signal for topics: a trend here means \emph{more papers of this subfield were published in recent years}, not \emph{more researchers saved it recently}.
@@ -562,7 +575,7 @@ CiteULike-a has no save timestamps, so ``trending among users'' and a temporal s
 
 \begin{table}[tbp]
 \centering\tablefont
-\caption{Top 10 subfields by trend score, 2005–2009, with their field ($^{*}$ = emerging; growth = fitted change from the first to the last window year, undefined when the fitted start is $\leq$ 0)}\label{tab:16}
+\caption{Top 5 subfields by trend score, 2005–2009, with their field ($^{*}$ = emerging; growth = fitted change from the first to the last window year, undefined when the fitted start is $\leq$ 0)}\label{tab:16}
 \begin{tabularx}{\linewidth}{@{}Lrrr@{}}
 \toprule
 \thead{Subfield} & \thead{Papers} & \thead{Score} & \thead{Growth} \\
@@ -572,11 +585,6 @@ Spectroscopy$^{*}$\newline{\scriptsize\color{inksoft}Chemistry} & 27 & 0.204 & +
 Cancer Research$^{*}$\newline{\scriptsize\color{inksoft}Biochem., Genetics, Mol. Biology} & 233 & 0.187 & +119\% \\
 Molecular Biology$^{*}$\newline{\scriptsize\color{inksoft}Biochem., Genetics, Mol. Biology} & 2,400 & 0.126 & +67\% \\
 Atomic, Molecular Physics, Optics\newline{\scriptsize\color{inksoft}Physics and Astronomy} & 74 & 0.122 & +64\% \\
-Health Informatics\newline{\scriptsize\color{inksoft}Medicine} & 182 & 0.069 & +32\% \\
-Education\newline{\scriptsize\color{inksoft}Social Sciences} & 94 & 0.064 & +29\% \\
-Drug Discovery\newline{\scriptsize\color{inksoft}Pharmacology, Toxicology, Pharmaceutics} & 82 & 0.061 & +28\% \\
-Genetics\newline{\scriptsize\color{inksoft}Biochem., Genetics, Mol. Biology} & 585 & 0.053 & +24\% \\
-Statistics and Probability\newline{\scriptsize\color{inksoft}Mathematics} & 40 & 0.037 & +16\% \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -607,7 +615,7 @@ Mean precision is 0.46 against a base rate of 0.41. The flags beat the base rate
 \textbf{Trend mode on validation.} Score = hybrid relevance + $\beta$ $\cdot$ trend score. For $\beta$ = 0.1 / 0.2 / 0.3, NDCG@10 is 0.1602 / 0.1587 / 0.1563 ($\beta$ = 0: 0.1614) and the share of recommendations from emerging subfields is 20.3\% / 21.3\% / 22.4\% ($\beta$ = 0: 19.3\%). $\beta$ = 0.2 is the feed's default: it moves emerging papers up at a cost of 1.7\% of NDCG@10. The year filter works end to end: with year $\geq$ 2005 for 500 users, none of the 4,621 recommendations with a known year is older, and the 379 with an unknown year are kept, as filters keep papers whose metadata is missing.
 
 \subsection{Bubble Meter}\label{sec:9.3}
-1 \textminus{} normalized entropy of a library over research fields. Over the 5,551 researchers and the 24 OpenAlex fields (the default), the median Bubble score is 0.77 (mean 0.76, 5th–95th percentile 0.47–1.00); the median researcher covers 3 fields, 814 researchers read in a single field, and the score decreases with library size (Spearman -0.23). Over the 12 k-means groups the median was 0.67 (571 researchers in a single group, Spearman \textminus{}0.28): scores are higher over OpenAlex fields because these are less balanced (two fields hold about 60\% of the papers), so the same library looks more concentrated. Limit: it measures spread over a taxonomy, not true intellectual diversity, and depends on topic assignment quality.
+1 \textminus{} normalized entropy of a library over research fields. Over the 5,551 researchers and the 24 OpenAlex fields (the default), the median Bubble score is 0.77 (mean 0.76, 5th–95th percentile 0.47–1.00); the median researcher covers 3 fields, 814 researchers read in a single field, and the score decreases with library size (Spearman -0.23). Limit: it measures spread over a taxonomy, not true intellectual diversity, and depends on topic assignment quality.
 
 
 
@@ -617,17 +625,17 @@ Figure~\ref{fig:10} shows the components and the offline pipeline that builds th
 \begin{figure*}[tp]
 \centering
 \includegraphics[width=\linewidth]{../../figures/report/architecture.pdf}
-\caption{Component architecture: frontend, FastAPI gateway, two-stage engine, data layer and the offline pipeline}\label{fig:10}
+\caption{Component architecture: frontend, FastAPI gateway, two-stage engine with the Assistant, the external LLM API, data layer and the offline pipeline}\label{fig:10}
 \end{figure*}
 
 
 \begin{itemize}
-\item \textbf{Data layer:} PostgreSQL (14 tables, Alembic migrations), with original CiteULike-a interactions and portal interactions in separate tables; model artifacts loaded once in memory at startup (0.9 s to load the engine; the API answers 7.1 s after launch).
-\item \textbf{API:} FastAPI, 36 REST operations on 31 paths documented with Swagger. The API runs the same \code{engine/} code that was evaluated; demo user 503 receives exactly the offline top-10.
+\item \textbf{Data layer:} PostgreSQL (16 tables, Alembic migrations), with original CiteULike-a interactions and portal interactions in separate tables; model artifacts loaded once in memory at startup (0.9 s to load the engine; the API answers 7.1 s after launch).
+\item \textbf{API:} FastAPI, 41 REST operations on 35 paths documented with Swagger. The API runs the same \code{engine/} code that was evaluated; demo user 503 receives exactly the offline top-10.
 \item \textbf{Security:} bcrypt password hashing, 15-minute access and 7-day refresh JWTs with typed tokens, role-based access (admin routes return 403), per-user rate limiting (60/min, 10/min on login), Pydantic validation, parameterized queries, secrets only in \code{.env}, database bound to localhost. python-jose and passlib were replaced by PyJWT and bcrypt because of known vulnerabilities and incompatibilities.
-\item \textbf{Frontend:} React + TypeScript, typed API client generated from the OpenAPI schema; pages: onboarding, feed with strategy/mode/explore controls, paper page, search with filters, profile with editable interests and Bubble Meter, library, XAI Lab, and Insights (dataset overview, papers per year and field trends, emerging subfields with the backtest, an OpenAlex taxonomy sunburst, a WebGL research map of all 16,980 papers with the user's library and recommendations marked (Figure~\ref{fig:12}), the Bubble Meter distribution and the test results). ``Annotated preprint'' design: explanations as footnotes and margin notes; contrast and colour-blind checks measured.
+\item \textbf{Frontend:} React + TypeScript, typed API client generated from the OpenAPI schema; pages: onboarding, feed with strategy/mode/explore controls, paper page, search with filters, profile with editable interests and Bubble Meter, library, XAI Lab, the Assistant, and Insights (trends, emerging subfields, a taxonomy sunburst and a WebGL research map of all 16,980 papers placed by their SPECTER2 vectors with UMAP~\cite{umap}). ``Annotated preprint'' design: explanations as footnotes and margin notes; contrast and colour-blind checks measured.
 \item \textbf{Living dataset:} saves, votes, tags and explanation ratings are stored with timestamps, which adds the time dimension CiteULike-a lacks; downvoted papers are excluded immediately.
-\item \textbf{Deployment and quality:} Docker Compose (db, api with 4 workers and a connection budget check, web on nginx), GitHub Actions CI (lint, tests, build), 191 automated tests (145 Python, 46 frontend).
+\item \textbf{Deployment and quality:} Docker Compose (db, api with 4 workers and a connection budget check, web on nginx), GitHub Actions CI (lint, tests, build), 267 automated tests (210 Python, 57 frontend); the api image takes 2.8 GB on disk (Python packages 1.1 GB, of which PyTorch 0.8 GB; the models are mounted, not copied).
 \end{itemize}
 
 \begin{figure*}[tp]
@@ -636,11 +644,7 @@ Figure~\ref{fig:10} shows the components and the offline pipeline that builds th
 \caption{A feed card (researcher 503): numbered footnotes with the evidence of each rule, and the contribution bar (TF-IDF, SPECTER2, ItemKNN and ALS shares of the score)}\label{fig:11}
 \end{figure*}
 
-\begin{figure*}[tp]
-\centering
-\includegraphics[width=\linewidth]{../../figures/report/research_map.pdf}
-\caption{Research Map of the Insights page, drawn from the same coordinates: every paper placed by its SPECTER2 vector (UMAP), coloured by OpenAlex field; in the app the user's library and recommendations are marked on top}\label{fig:12}
-\end{figure*}
+
 
 
 
@@ -653,22 +657,24 @@ Figure~\ref{fig:10} shows the components and the offline pipeline that builds th
 \item Offline evaluation rewards staying inside known topics, so diversity and discovery look costly offline even when useful.
 \item SPECTER2 is used off the shelf, without fine-tuning on CiteULike-a.
 \item ALS explanations are approximations of a latent model.
+\item The Assistant depends on a free-tier LLM (judge coverage 7 of 40 answers); venue ranks are 2026 editions applied to older papers.
 \item Duplicate detection is threshold-based and can miss or over-flag.
 \item Topic quality depends on OpenAlex coverage (2.9\% of papers unmatched, 2.9\% with an inferred subfield).
 \item The trend signal is weak (backtest precision never above random chance at the 95\% level) and reflects publication years, not reading activity.
 \end{itemize}
 
+\textbf{Implemented since the plan:} the RAG Assistant (\S\ref{sec:8.8}), token attribution (\S\ref{sec:8.6}) and venue quality (\S\ref{sec:8.7}).
+
 \textbf{Future work (not implemented)}
 \begin{itemize}
 \item Learning-to-rank (LightGBM) with SHAP explanations; fine-tuning SPECTER2 on co-saved pairs; graph-based recommendation on citations.
-\item RAG assistant answering questions over abstracts with cited papers.
-\item Online A/B evaluation of explanation helpfulness using the collected ratings.
-\item Venue quality signals (CORE rankings), plagiarism and retraction-risk indicators; links to Tunisian laboratories and grant calls.
+\item Online A/B evaluation of explanation helpfulness using the collected ratings; a full author check of the Assistant's answers.
+\item Plagiarism and retraction-risk indicators beyond the OpenAlex flag; links to Tunisian laboratories and grant calls.
 \end{itemize}
 
 
 
 \section{Conclusion}\label{sec:12}
-I built ResearchHub, an explainable research paper recommender on CiteULike-a, from data cleaning to a containerized web application. On a test set used once, the hybrid of TF-IDF, SPECTER2, item-KNN and ALS reaches NDCG@10 = 0.263 (95\% CI 0.255–0.271), a significant +8\% over ALS, the best single model. The key insight is that the two families are complementary: collaborative filtering needs a community (ALS falls from 0.165 to 0.075 validation NDCG@10 with a quarter of the users) and leans towards popular papers, while content-based filtering is the only way to rank new papers (hybrid 0.383 NDCG@10 on cold papers) and is stronger on the long tail; the hybrid keeps the best of both. Every recommendation comes with rule-based evidence (only 0.3\% receive no rule) and a contribution bar, and the researcher can steer the list towards diversity or discovery and edit their interests, which makes the system something to question and correct rather than an opaque list.
+I built ResearchHub, an explainable research paper recommender on CiteULike-a, from data cleaning to a containerized web application. On a test set used once, the hybrid of TF-IDF, SPECTER2, item-KNN and ALS reaches NDCG@10 = 0.263 (95\% CI 0.255–0.271), a significant +8\% over ALS, the best single model. The key insight is that the two families are complementary: collaborative filtering needs a community (ALS falls from 0.165 to 0.075 validation NDCG@10 with a quarter of the users) and leans towards popular papers, while content-based filtering is the only way to rank new papers (hybrid 0.383 NDCG@10 on cold papers) and is stronger on the long tail; the hybrid keeps the best of both. Every recommendation comes with rule-based evidence (only 0.3\% receive no rule) and a contribution bar, and the researcher can steer the list towards diversity or discovery and edit their interests, which makes the system something to question and correct rather than an opaque list. Integrated Gradients shows which words drove a semantic match, with a deletion test as evidence (0.126 vs 0.010), and the Assistant answers with a source for every claim.
 
 

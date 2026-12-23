@@ -4,81 +4,76 @@ Part 3: the advanced strategies, which re-rank
 the same candidates for a different goal.
 
 2
-00:00:08,377 --> 00:00:14,210
+00:00:08,403 --> 00:00:14,236
 Diversity mode uses MMR, maximal marginal
 relevance, with at most 3 papers per subfield.
 
 3
-00:00:16,663 --> 00:00:23,330
+00:00:16,678 --> 00:00:23,345
 The Explore slider sets the trade-off: at
 45%, variety counts for 45% and match for 55%.
 
 4
-00:00:23,630 --> 00:00:28,213
+00:00:23,645 --> 00:00:28,228
 On validation, diversity mode raises list diversity from 0.108 to 0.128.
 
 5
-00:00:29,684 --> 00:00:36,767
+00:00:29,687 --> 00:00:36,770
 Discovery mode leaves her main topics on purpose,
 and looks in sibling subfields of the same field.
 
 6
-00:00:38,239 --> 00:00:46,156
+00:00:38,208 --> 00:00:46,125
 Each paper says so: a new topic for her, outside
 her usual topics but close to one she reads.
 
 7
-00:00:46,456 --> 00:00:51,456
+00:00:46,425 --> 00:00:51,425
 On validation, 96.8% of discovery papers fall outside the user’s top topics.
 
 8
-00:00:54,595 --> 00:01:03,762
+00:00:54,634 --> 00:01:03,801
 Explore trades accuracy for diversity, yet at 30%, the value tuned
 on validation, it costs none: NDCG at 10 0.1459 against 0.1457.
 
 9
-00:01:04,062 --> 00:01:11,978
-The cost of diversity mode comes from its cap of 3
-papers per subfield, so Interest stays the default.
-
-10
-00:01:13,829 --> 00:01:20,079
+00:01:05,652 --> 00:01:11,902
 Trend mode moves rising subfields up, with a weight of 0.20 set on this slider.
 
-11
-00:01:20,379 --> 00:01:27,046
+10
+00:01:12,202 --> 00:01:18,869
 It is opt-in and never the default, because
 our backtest shows the trend signal is weak.
 
-12
-00:01:29,788 --> 00:01:37,288
+11
+00:01:21,599 --> 00:01:29,099
 Now Salma, a cold start: she chose 3 topics
 when she signed up, and has saved no papers.
 
-13
-00:01:39,034 --> 00:01:45,284
+12
+00:01:30,871 --> 00:01:37,121
 With an empty library, her feed can only use those topics, and it says so.
 
-14
-00:01:46,697 --> 00:01:53,364
+13
+00:01:38,484 --> 00:01:45,151
 Onboarding therefore asks for three papers first,
 with popular papers from her topics to choose from.
 
-15
-00:01:53,664 --> 00:02:00,330
+14
+00:01:45,451 --> 00:01:52,117
 On validation, topics alone give an NDCG at
 10 of only 0.010, no better than popularity.
 
-16
-00:02:00,631 --> 00:02:05,214
+15
+00:01:52,418 --> 00:01:57,001
 She picks three papers she knows; they also start her library.
 
-17
-00:02:08,910 --> 00:02:15,160
+16
+00:02:00,691 --> 00:02:06,941
 Three clicks later, she gets the full hybrid,
 with every method and mode switched on.
 
-18
-00:02:16,722 --> 00:02:25,889
-Each paper is explained from the start: 24 researchers with libraries
+17
+00:02:08,477 --> 00:02:17,644
+Each paper is explained from the start: 6 researchers with libraries
 like hers saved this one, and it is in Artificial Intelligence.

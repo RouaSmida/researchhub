@@ -3,7 +3,8 @@
 #
 #   bash scripts/package_submission.sh        (from anywhere; paths are relative to the repository root)
 #
-# Included : data/processed, data/splits, data/enriched (without the API cache), artifacts.
+# Included : data/processed, data/splits, data/enriched (without the API cache), artifacts, and the two venue
+#            rankings in data/external (CORE, SCImago; not in git: redistribution is not clearly allowed).
 # Excluded : .env and any other secret file; data/raw (CiteULike-a can be cloned again from GitHub);
 #            data/enriched/openalex_raw.jsonl (the raw OpenAlex API responses: a download checkpoint that nothing
 #            downstream reads; openalex.parquet holds everything the pipeline and the API use);
@@ -13,7 +14,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OUT="$ROOT/dist/researchhub_data_artifacts.zip"
-INCLUDED=(data/processed data/splits data/enriched artifacts)
+INCLUDED=(data/processed data/splits data/enriched data/external artifacts)
 
 cd "$ROOT"
 for folder in "${INCLUDED[@]}"; do
@@ -24,7 +25,7 @@ mkdir -p dist
 rm -f "$OUT"
 zip -q -r -X "$OUT" "${INCLUDED[@]}" \
   -x 'data/enriched/openalex_raw.jsonl' \
-  -x '*/.gitkeep' -x '*.env' -x '*/.env*' -x '*__pycache__*' -x '*.DS_Store'
+  -x '*/.gitkeep' -x 'data/external/README.md' -x '*.env' -x '*/.env*' -x '*__pycache__*' -x '*.DS_Store'
 
 # Refuse to ship an archive that contains a secret file.
 if unzip -Z1 "$OUT" | grep -E '(^|/)\.env|secret|credential' >/dev/null; then

@@ -23,10 +23,10 @@ git clone https://github.com/js05212/citeulike-a data/raw/citeulike-a
 docker compose up -d                                  # db, api (4 workers) and web
 \end{codeblock}
 
-\code{.env} must hold the keys listed in \code{.env.example}. Data and artifacts download: the Google Drive folder \url{https://drive.google.com/drive/folders/1bwNkHnQgcj-W2iAzXcVHCR0A95QeQsR6?usp=drive_link} holds \code{researchhub\_data\_artifacts.zip} (unzip it at the repository root) and the demo video \code{ResearchHub\_Demo\_RouaSmida.mp4} (9:46).
+\code{.env} must hold the keys listed in \code{.env.example}. Data and artifacts download: the Google Drive folder \url{https://drive.google.com/drive/folders/1bwNkHnQgcj-W2iAzXcVHCR0A95QeQsR6?usp=drive_link} holds \code{researchhub\_data\_artifacts.zip} (unzip it at the repository root) and the demo video \code{ResearchHub\_Demo\_RouaSmida.mp4} (9:45).
 
 \section*{Appendix B — Use of AI assistance}\addcontentsline{toc}{section}{Appendix B — Use of AI assistance}
-This project was developed with the help of an AI assistant (Claude) for planning, code generation and documentation, as encouraged in the course. Every component was reviewed, run and tested by me: 191 automated tests, a single locked test-set run, and every reported number comes from the scripts in the repository. Design decisions (data handling, evaluation protocol, thresholds) are justified in this report from measured evidence.
+This project was developed with the help of an AI assistant (Claude) for planning, code generation and documentation, as encouraged in the course. Every component was reviewed, run and tested by me: 267 automated tests, a single locked test-set run, and every reported number comes from the scripts in the repository. Design decisions (data handling, evaluation protocol, thresholds) are justified in this report from measured evidence.
 
 \section*{Appendix C — Detailed results tables}\addcontentsline{toc}{section}{Appendix C — Detailed results tables}
 \setcounter{table}{0}\renewcommand{\thetable}{C.\arabic{table}}
@@ -122,7 +122,7 @@ Docker Compose, 4 workers & 100 & 87.5 & 410 & 0 of 3,437 \\
 
 \begin{table}[!htb]
 \centering\tablefont
-\caption{Memory: in-memory size of each loaded artifact and resident memory (RSS) of the API, in MB}\label{tab:22}
+\caption{Memory: in-memory size of each loaded artifact and resident memory (RSS) of the API, in MB (the last three rows measured after the Assistant was added)}\label{tab:22}
 \begin{tabularx}{\linewidth}{@{}LL@{}}
 \toprule
 \thead{Item} & \thead{MB} \\
@@ -140,6 +140,9 @@ API worker after 600 requests & 737 \\
 API, 1 worker, peak under load & 832 \\
 API, 4 workers, peak under load & 2,939 \\
 Docker api container, 4 workers, under load & 2,703 (2.64 GiB) \\
+API worker in Docker with the Assistant, at startup & 807–832 \\
+\quad + Assistant query encoder (first question) & +365 \\
+\quad + attribution model (first attribution request) & +130 \\
 \bottomrule
 \end{tabularx}
 \end{table}

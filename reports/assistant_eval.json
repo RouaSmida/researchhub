@@ -49,12 +49,20 @@
     "citations_removed_by_post_check": 0
   },
   "citations_hand_check": {
-    "checked_by": "15 answers hand-checked by the AI assistant; author verification pending",
+    "checked_by": "15 answers hand-checked by the AI assistant, 5 of them (R01, R03, R06, R10, R13) independently verified by the author, agreement 5/5",
     "answers": 15,
     "pairs": 31,
     "precision_strict_by_hand": 0.935,
     "precision_lenient_by_hand": 1.0,
     "pairs_also_judged": 13,
+    "author_verified_answers": [
+      "R01",
+      "R03",
+      "R06",
+      "R10",
+      "R13"
+    ],
+    "author_agreement": "5/5",
     "agreement_with_judge": 0.923,
     "agreement_supported_or_not": 1.0
   },

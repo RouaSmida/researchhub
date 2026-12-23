@@ -2,6 +2,8 @@
 
 Each (sentence, cited paper) pair, the LLM judge's verdict, and the hand verdict (reports/assistant_eval_handcheck.json).
 
+Checked by: 15 answers hand-checked by the AI assistant, 5 of them (R01, R03, R06, R10, R13) independently verified by the author, agreement 5/5.
+
 ## R01: Which specific management approach and case studies are discussed alongside landscape ecology principles in natural resource management?
 
 Source paper P11477: Tactical monitoring of landscapes.

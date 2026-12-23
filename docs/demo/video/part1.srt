@@ -8,88 +8,75 @@ Amira is an established researcher. Her library
 copies the 22 papers of CiteULike researcher 503.
 
 3
-00:00:12,375 --> 00:00:17,792
+00:00:12,389 --> 00:00:17,806
 Her profile shows what the system reads from her library, in three ways.
 
 4
-00:00:18,687 --> 00:00:25,770
+00:00:18,700 --> 00:00:25,783
 First, TF-IDF keywords: the most distinctive words
 of her 22 papers, such as design, games and HCI.
 
 5
-00:00:26,585 --> 00:00:32,835
+00:00:26,594 --> 00:00:32,844
 Second, OpenAlex topics: Human-Computer Interaction
 comes first, with 8 papers, or 36% of her library.
 
 6
-00:00:33,842 --> 00:00:39,675
+00:00:33,862 --> 00:00:39,695
 The Bubble Meter measures how concentrated
 her reading is over the 24 OpenAlex fields.
 
 7
-00:00:39,975 --> 00:00:49,559
+00:00:39,995 --> 00:00:49,579
 She scores 62 out of 100: she reads in 5 of 24 research
 areas, and 78% of researchers read in a tighter bubble.
 
 8
-00:00:51,668 --> 00:00:54,585
+00:00:51,712 --> 00:00:54,629
 Third, SPECTER2 groups her papers by meaning.
 
 9
-00:00:54,885 --> 00:01:02,385
+00:00:54,929 --> 00:01:02,429
 She has two interest groups: games and design, with 17
 papers, and stereotypes and affective taste, with 5.
 
 10
-00:01:02,685 --> 00:01:08,518
-Each group keeps its own centroid, so a single average never blurs two subjects.
-
-11
-00:01:10,060 --> 00:01:15,893
+00:01:04,024 --> 00:01:09,857
 She can correct the profile herself: Human-Computer
 Interaction is boosted and Education is muted.
 
-12
-00:01:18,266 --> 00:01:24,516
+11
+00:01:12,113 --> 00:01:18,363
 Recommendations come from four generators, TF-IDF, SPECTER2,
 item-KNN and ALS, which each propose 200 candidates.
 
-13
-00:01:24,816 --> 00:01:30,233
+12
+00:01:18,663 --> 00:01:24,080
 The hybrid blends their normalized scores,
 then a re-ranker applies the chosen mode.
 
-14
-00:01:32,418 --> 00:01:37,418
+13
+00:01:26,234 --> 00:01:31,234
 With ALS, the list comes from the reading patterns of 5,551 researchers.
 
-15
-00:01:37,718 --> 00:01:41,885
+14
+00:01:31,534 --> 00:01:35,701
 The first paper stays, but the papers below it change.
 
-16
-00:01:44,054 --> 00:01:49,887
-TF-IDF matches distinctive words instead, so
-Heuristic evaluation for games moves to the top.
-
-17
-00:01:51,361 --> 00:01:56,778
+15
+00:01:37,348 --> 00:01:42,765
 The hybrid is the default, because it scored best on the test set.
 
-18
-00:01:59,268 --> 00:02:06,351
+16
+00:01:45,190 --> 00:01:52,273
 She can retune her profile at any time: here she mutes
 Human-Computer Interaction and boosts Artificial Intelligence.
 
-19
-00:02:09,285 --> 00:02:17,202
+17
+00:01:55,172 --> 00:02:03,089
 Her feed changes at once: no Human-Computer Interaction
 paper is left, and all 10 are now in Artificial Intelligence.
 
-20
-00:02:17,502 --> 00:02:22,085
+18
+00:02:03,389 --> 00:02:07,972
 Muting a topic removes its papers before ranking, in every mode.
-
-21
-00:02:24,924 --> 00:02:29,507
-She puts her profile back as it was before Part 2.

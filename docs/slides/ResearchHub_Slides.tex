@@ -276,51 +276,39 @@ Duplicate papers & 20 confirmed twins: kept, never recommended next to their cop
 \note{Collaborative filtering needs a community; content does not. That is the case for the hybrid.}
 \end{frame}
 
-% ===================== 9. Explanations =====================
+% ===================== 9. Explanations (footnotes, attribution, venue) =====================
 \begin{frame}{Every recommendation carries footnotes you can check}
-\framesubtitle{Explainability: the four-step workflow}
+\framesubtitle{Explainability: rules, word attribution, venue rank}
 \begin{columns}[T,onlytextwidth]
-\column{0.40\textwidth}
-\begin{enumerate}\setlength\itemsep{1.5mm}
-\item \textbf{Generate} the ranked list.
-\item \textbf{Find shared evidence} with the library: keywords, nearest paper, co-savers, citations, authors, topic.
-\item \textbf{Apply rules} to write sentences.
-\item \textbf{Display} them as footnotes + a contribution bar.
-\end{enumerate}
-\vspace{2mm}
-{\small\color{inkmuted} Only 0.3\% of recommendations get no rule; the “similar researchers” rule fires on 85.5\% of them but only 26.8\% of random papers.}
-\column{0.57\textwidth}
+\column{0.47\textwidth}
+{\small\color{inkmuted} Generate $\rightarrow$ find shared evidence $\rightarrow$ apply rules $\rightarrow$ display. Only 0.3\% get no rule.}\\[1.5mm]
 \begin{sheet}
 {\color{inkmuted}\scshape\footnotesize recommendation 1}\\
-{\large Mediating intimacy: designing technologies to support strong-tie relationships}\fn{1,2}\\[0.5mm]
-{\small\itshape\color{inkmuted} Vetere et al. \textperiodcentered{} 2005 \textperiodcentered{} CHI}\\[1mm]
+{\normalsize Mediating intimacy: designing technologies to support strong-tie relationships}\fn{1,2}\\[0.5mm]
+{\setlength{\fboxsep}{1pt}\fcolorbox{inkred}{sheet}{\footnotesize\color{inkred}\,A*\,}}\;{\small\itshape\color{inkmuted} Vetere et al. \textperiodcentered{} 2005 \textperiodcentered{} CHI}\\[1mm]
 {\color{rulegray}\rule{0.3\linewidth}{0.4pt}}\\
-{\small \fn{1} Shares the keywords \mk{relationships}, \mk{interactive} with 4 papers in your library}\\
-{\small \fn{2} 8 researchers with libraries like yours saved it}\\[1.5mm]
+{\footnotesize \fn{1} Shares the keywords \mk{relationships}, \mk{interactive} with 4 papers in your library}\\
+{\footnotesize \fn{2} 8 researchers with libraries like yours saved it}\\[1.5mm]
 {\footnotesize\color{inkmuted} match:}\,%
-\tikz[baseline=-0.6ex]{\fill[mTFIDF](0,0) rectangle (0.15,0.18);\fill[mSPECTER](0.15,0) rectangle (0.55,0.18);\fill[mKNN](0.55,0) rectangle (0.95,0.18);\fill[mALS](0.95,0) rectangle (4.6,0.18);}
+\tikz[baseline=-0.6ex]{\fill[mTFIDF](0,0) rectangle (0.12,0.16);\fill[mSPECTER](0.12,0) rectangle (0.45,0.16);\fill[mKNN](0.45,0) rectangle (0.8,0.16);\fill[mALS](0.8,0) rectangle (3.9,0.16);}
 \end{sheet}
-\begin{margnote}No free text: each sentence is computed from the user’s own training library.\end{margnote}
-\end{columns}
-\note{The professor’s four-step workflow, implemented exactly. Footnotes, like in a paper.}
-\end{frame}
-
-% ===================== 10. Paper page =====================
-\begin{frame}{The paper page shows the evidence in the margin}
-\framesubtitle{Explainability in the interface}
+\begin{margnote}\small A* = CORE rank of the venue, not a judgement of the paper (79\% of papers ranked; unranked: no badge).\end{margnote}
+\column{0.5\textwidth}
+\begin{sheet}[left=1.5mm,right=1.5mm,top=1mm,bottom=1mm]
+\centering\includegraphics[height=0.46\textheight,width=\linewidth,keepaspectratio]{fig/s09_attribution.png}
+\end{sheet}
+\vspace{-1mm}
 \begin{columns}[T,onlytextwidth]
-\column{0.66\textwidth}
-\includegraphics[width=\linewidth,height=0.74\textheight,keepaspectratio]{fig/s04_paper.png}
-\column{0.31\textwidth}
-\begin{margnote}Keywords highlighted in the abstract.\end{margnote}\vspace{2mm}
-\begin{margnote}The library paper it resembles, as a link.\end{margnote}\vspace{2mm}
-\begin{margnote}Co-savers counted from real users.\end{margnote}\vspace{2mm}
-{\small\color{inkmuted} ALS factors cannot be put into words: its sentence is labelled as the closest observable evidence.}
+\column{0.3\textwidth}
+\bignum{13$\times$}{larger drop}
+\column{0.68\textwidth}
+{\footnotesize\color{inkmuted} Ink red = words that drove the SPECTER2 match (Integrated Gradients). Deleting the top 10 drops the similarity by 0.126; 10 random words, by 0.010 (200 pairs).}
 \end{columns}
-\note{Ink red always means: the system explains. Journal blue means: you can click.}
+\end{columns}
+\note{The four-step workflow gives footnotes. The ink-red highlights show which words drove the SPECTER2 match, and the deletion test shows they matter. The badge rates the venue, not the paper.}
 \end{frame}
 
-% ===================== 11. XAI Lab =====================
+% ===================== 10. XAI Lab =====================
 \begin{frame}{Five methods side by side: 38 papers, 28 found by one method only}
 \framesubtitle{XAI Lab: comparing the approaches}
 \begin{columns}[T,onlytextwidth]
@@ -336,6 +324,35 @@ Duplicate papers & 20 confirmed twins: kept, never recommended next to their cop
 {\color{inkmuted} Per-paper reasons for each method, the Jaccard overlap matrix and the test metrics table sit on the same page.}
 \end{columns}
 \note{For researcher 503, the five lists share little. Combining them is what wins.}
+\end{frame}
+
+% ===================== 11. Assistant =====================
+\begin{frame}{An assistant that answers with sources}
+\framesubtitle{Retrieval-augmented answers, every claim cited}
+\begin{columns}[T,onlytextwidth]
+\column{0.46\textwidth}
+\begin{sheet}[left=1.5mm,right=1.5mm,top=1.5mm,bottom=1.5mm]
+\centering\includegraphics[width=\linewidth,height=0.66\textheight,keepaspectratio]{fig/s11_assistant.png}
+\end{sheet}
+\column{0.51\textwidth}
+\begin{columns}[T,onlytextwidth]
+\column{0.32\textwidth}
+\bignum{0}{uncited answers (of 40)}
+\column{0.32\textwidth}
+\bignum{5/5}{out-of-scope questions refused}
+\column{0.32\textwidth}
+\bignum{0.60}{R@8, hybrid retrieval on reworded questions (BM25 0.40)}
+\end{columns}
+\vspace{3mm}
+{\small
+\begin{itemize}\setlength\itemsep{1mm}
+\item \textbf{Retrieval:} BM25 + SPECTER2 (\texttt{adhoc\_query} adapter), fused by reciprocal rank, top 8.
+\item \textbf{Agent:} Gemini with 5 tools over the live engine: search, recommend, explain, profile, trends.
+\item \textbf{Grounding:} a post-check keeps only citations of papers a tool returned; no LLM $\rightarrow$ extractive answers.
+\end{itemize}}
+\begin{margnote}\small 15 answers hand-checked, 5 verified by the author (5/5 agree); 29 of 31 citations fully supported.\end{margnote}
+\end{columns}
+\note{The assistant reads only what the tools return and cites every claim. On reworded questions the hybrid retrieval beats keyword search, 0.60 against 0.40.}
 \end{frame}
 
 % ===================== 12. Modes =====================
@@ -405,7 +422,7 @@ full library (reference) & 0.167\\
 {\color{journalblue}\scshape finding}\quad one worker collapsed at 100 users (3 req/s); four workers with a connection budget check fixed it.
 \end{sheet}
 \vspace{1mm}
-{\small\color{inkmuted} Scoring time is flat in the number of users and linear in the catalogue, as the complexity analysis predicts; 191 automated tests.}
+{\small\color{inkmuted} Scoring time is flat in the number of users and linear in the catalogue, as the complexity analysis predicts; 267 automated tests. Torch (Assistant, attribution) loads on first use only.}
 \end{columns}
 \note{The load test found a real bottleneck, and the fix is checked at start-up.}
 \end{frame}
@@ -426,8 +443,8 @@ full library (reference) & 0.167\\
 {\color{inkred}\scshape future work}
 \begin{itemize}\small\setlength\itemsep{1mm}
 \item learning-to-rank with SHAP; fine-tuned embeddings
-\item RAG assistant over abstracts, with citations
 \item online test of explanation helpfulness
+\item author check of all Assistant answers (free-tier judge: 7 of 40)
 \end{itemize}
 \column{0.48\textwidth}
 \begin{sheet}

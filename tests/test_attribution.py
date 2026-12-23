@@ -55,6 +55,7 @@ def test_api_import_loads_neither_torch_nor_captum():
     """The model is imported inside the attribution call only: the recommendation path never pays for it."""
     code = ("import sys, backend.app.main; "
             "print('torch' in sys.modules, 'captum' in sys.modules)")
-    result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True,
-                            env={"DATABASE_URL": "postgresql+psycopg://x/x", "PATH": ""})
+    # Dummy settings so that the import works on a clean machine without .env (as in the CI).
+    env = {"DATABASE_URL": "postgresql+psycopg://x/x", "JWT_SECRET": "test-only-not-a-secret", "PATH": ""}
+    result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True, env=env)
     assert result.stdout.split()[-2:] == ["False", "False"]

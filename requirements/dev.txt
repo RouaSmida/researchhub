@@ -1,3 +1,6 @@
 # Developer tools (also used by the CI). Install with: uv pip install -r requirements/dev.txt
 # Linter; its rules are in ruff.toml
 ruff==0.17.8
+# Venue-name matching (engine/venues.py, used by pipeline/build_venue_ranks.py), so that tests/test_venues.py
+# runs in the CI too; the API never calls it (the ranks are precomputed in data/processed/venue_ranks.parquet)
+rapidfuzz==3.14.7

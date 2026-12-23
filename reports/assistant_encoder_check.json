@@ -1,0 +1,57 @@
+{
+  "n_queries": 300,
+  "paper_vectors": "artifacts/specter2_embeddings.npy (proximity adapter, title [SEP] abstract)",
+  "results": {
+    "title|adhoc_query|raw": {
+      "recall_at_8": 0.993,
+      "mrr": 0.959,
+      "median_rank": 1,
+      "n": 300
+    },
+    "title|adhoc_query|centred": {
+      "recall_at_8": 0.983,
+      "mrr": 0.9,
+      "median_rank": 1,
+      "n": 300
+    },
+    "title|proximity|raw": {
+      "recall_at_8": 0.973,
+      "mrr": 0.929,
+      "median_rank": 1,
+      "n": 300
+    },
+    "title|proximity|centred": {
+      "recall_at_8": 0.923,
+      "mrr": 0.749,
+      "median_rank": 1,
+      "n": 300
+    },
+    "abstract_sentence|adhoc_query|raw": {
+      "recall_at_8": 0.74,
+      "mrr": 0.633,
+      "median_rank": 1,
+      "n": 300
+    },
+    "abstract_sentence|adhoc_query|centred": {
+      "recall_at_8": 0.66,
+      "mrr": 0.531,
+      "median_rank": 2,
+      "n": 300
+    },
+    "abstract_sentence|proximity|raw": {
+      "recall_at_8": 0.717,
+      "mrr": 0.627,
+      "median_rank": 1,
+      "n": 300
+    },
+    "abstract_sentence|proximity|centred": {
+      "recall_at_8": 0.59,
+      "mrr": 0.425,
+      "median_rank": 4,
+      "n": 300
+    }
+  },
+  "encoder_memory_mb": 374,
+  "encoder_first_call_seconds": 4.65,
+  "encoder_warm_query_ms": 24.2
+}

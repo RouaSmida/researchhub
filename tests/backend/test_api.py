@@ -333,8 +333,7 @@ def test_library_tags_ratings_and_live_counters(client, new_user, admin_headers)
 
 def test_not_implemented_yet(client, new_user):
     headers, _, _ = new_user
-    assert client.post(f"{API}/chat", headers=headers).status_code == 501
-    assert client.post(f"{API}/papers/import", headers=headers).status_code == 501
+    assert client.post(f"{API}/papers/import", headers=headers).status_code == 501   # /chat: test_chat_api.py
 
 
 # ------------------------------------------------------------- rate limiting

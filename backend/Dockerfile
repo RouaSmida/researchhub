@@ -5,8 +5,9 @@
 # --- Stage 1: install the locked Python packages into a virtual environment -------------------
 FROM python:3.11-slim AS packages
 COPY --from=ghcr.io/astral-sh/uv:0.13 /uv /usr/local/bin/uv
-# The API only scores saved vectors, so it does not need torch. If a later stage adds torch to
-# requirements/backend.txt, UV_TORCH_BACKEND=cpu makes uv take the CPU-only build (no CUDA).
+# Recommendations only score saved vectors; torch is there for the Assistant's query encoder, which
+# loads lazily on the first /chat question. UV_TORCH_BACKEND=cpu makes uv take the CPU-only build (no CUDA).
+# Its weights are not in the image: they are read offline from artifacts/hf (pipeline/fetch_assistant_models.py).
 ENV UV_TORCH_BACKEND=cpu UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy
 RUN uv venv /opt/venv
 COPY requirements/backend.lock.txt /tmp/backend.lock.txt

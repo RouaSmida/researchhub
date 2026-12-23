@@ -19,6 +19,10 @@ export type Comparison = Schemas['CompareOut']
 export type PaperComparison = Schemas['PaperComparisonOut']
 export type Strategy = Recommendations['strategy']
 export type Mode = Recommendations['mode']
+export type ChatAnswer = Schemas['ChatOut']
+export type ChatMessage = Schemas['HistoryMessage']
+export type CitedPaper = Schemas['CitedPaper']
+export type ToolStep = Schemas['ToolStepOut']
 
 /** GET /me/interest-profile (backend/app/services/engine.py, interest_profile). */
 export interface InterestProfile {

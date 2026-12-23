@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 import { toApiQuery, type FeedParams } from '@/lib/feed-params'
 import { api, ApiError, unwrap } from './client'
 import { toSearchQuery, type SearchParams } from '@/lib/search-params'
-import type { Explanation, InsightName, InterestProfile, Library, Mode, OfflineMetrics, Paper, PaperDetail, Recommendations, Strategy } from './types'
+import type { ChatAnswer, ChatMessage, Explanation, InsightName, InterestProfile, Library, Mode, OfflineMetrics, Paper, PaperDetail, Recommendations, Strategy } from './types'
 
 const keys = {
   me: ['me'] as const,
@@ -15,6 +15,7 @@ const keys = {
   explanations: ['explanation'] as const,
   contributions: ['contributions'] as const,
   xai: ['xai'] as const,
+  chat: ['chat-history'] as const,
 }
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : 'Something went wrong.')
@@ -367,3 +368,51 @@ export function useCompleteOnboarding() {
     onError: (error) => toast.error('Your answers were not saved', { description: errorText(error) }),
   })
 }
+
+// ---------------------------------------------------------------------- assistant
+export const useChatHistory = (enabled: boolean) =>
+  useQuery({
+    queryKey: keys.chat,
+    queryFn: () => unwrap(api.GET('/api/v1/chat/history', { params: { query: { limit: 60 } } })),
+    enabled,
+  })
+
+/** Ask the Assistant. The question shows at once; the answer is appended when it arrives. */
+export function useAskAssistant() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: ({ message, paperId }: { message: string; paperId: number | null }) =>
+      unwrap(api.POST('/api/v1/chat', { body: { message, paper_id: paperId } })),
+    onMutate: async ({ message }) => {
+      await client.cancelQueries({ queryKey: keys.chat })
+      const before = client.getQueryData<ChatMessage[]>(keys.chat)
+      const pending: ChatMessage = { id: -Date.now(), role: 'user', content: message, cited: [], steps: [], mode: null,
+                                     created_at: new Date().toISOString() }
+      client.setQueryData<ChatMessage[]>(keys.chat, (messages) => [...(messages ?? []), pending])
+      return { before }
+    },
+    onSuccess: (answer: ChatAnswer) => {
+      client.setQueryData<ChatMessage[]>(keys.chat, (messages) => [...(messages ?? []), {
+        id: answer.message_id, role: 'assistant', content: answer.answer, cited: answer.cited, steps: answer.steps,
+        mode: answer.mode, created_at: answer.created_at,
+      }])
+    },
+    onError: (error, _, context) => {
+      if (context?.before) client.setQueryData(keys.chat, context.before)
+      toast.error('The Assistant could not answer', { description: errorText(error) })
+    },
+  })
+}
+
+export function useClearChat() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: () => unwrap(api.DELETE('/api/v1/chat/history')),
+    onSuccess: () => {
+      client.setQueryData<ChatMessage[]>(keys.chat, [])
+      toast('Conversation deleted')
+    },
+    onError: (error) => toast.error('The conversation was not deleted', { description: errorText(error) }),
+  })
+}
+

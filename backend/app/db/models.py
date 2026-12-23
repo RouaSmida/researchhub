@@ -3,8 +3,8 @@
 Two kinds of interaction data are kept apart on purpose:
 - interactions_original: the frozen CiteULike-a data with its split label (train/val/test/cold_test).
   It is never written by the API, so offline evaluation stays reproducible and leak-free.
-- interactions_portal, feedback, explanation_ratings, user_tags, user_interests: the living
-  dataset, written by the portal with a timestamp on every row.
+- interactions_portal, feedback, explanation_ratings, user_tags, user_interests, chat_messages:
+  the living dataset, written by the portal with a timestamp on every row.
 Metadata columns (year, venue, doc_type, is_retracted, cited_by, doi, taxonomy) are nullable:
 pipeline/seed_db.py fills them from the OpenAlex enrichment, and a paper OpenAlex did not match
 keeps NULL ("unknown"), never a guessed value.
@@ -18,12 +18,13 @@ from sqlalchemy import (
     Boolean, CheckConstraint, Computed, DateTime, Float, ForeignKey, Identity, Index, Integer, SmallInteger, String, Text,
     UniqueConstraint, func,
 )
-from sqlalchemy.dialects.postgresql import TSVECTOR
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB, TSVECTOR
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 ROLES = ("researcher", "admin")
 SPLITS = ("train", "val", "test", "cold_test")
 PORTAL_ACTIONS = ("save", "remove", "click")
+CHAT_ROLES = ("user", "assistant")
 TAXONOMY_LEVELS = ("domain", "field", "subfield", "topic")
 
 
@@ -212,3 +213,23 @@ class UserInterest(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
     taxonomy_node_id: Mapped[int] = mapped_column(ForeignKey("taxonomy_nodes.id", ondelete="CASCADE"), primary_key=True)
     weight: Mapped[float] = mapped_column(Float, nullable=False, server_default="1.0")
+
+
+class ChatMessage(Base):
+    """One message of a user's conversation with the Assistant (living dataset; the user can delete it).
+
+    cited_ids: the papers the answer cites (after the citation post-check); tools_used: the tool calls
+    of the turn (name, arguments, summary, duration); mode: "llm" or "extractive" for assistant rows.
+    """
+
+    __tablename__ = "chat_messages"
+    __table_args__ = (one_of("role", CHAT_ROLES), Index("chat_messages_user_created", "user_id", "created_at"))
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    role: Mapped[str] = mapped_column(String(10), nullable=False)
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    cited_ids: Mapped[list[int]] = mapped_column(ARRAY(Integer), nullable=False, server_default="{}")
+    tools_used: Mapped[list[dict]] = mapped_column(JSONB, nullable=False, server_default="[]")
+    mode: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    created_at: Mapped[datetime] = created_at_column()

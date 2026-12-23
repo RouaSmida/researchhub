@@ -1,9 +1,10 @@
-import { ExternalLink, FileQuestion } from 'lucide-react'
+import { ExternalLink, FileQuestion, MessagesSquare } from 'lucide-react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { ApiError } from '@/api/client'
 import { useCitationLinks, useExplanation, usePaper, useSimilarPapers } from '@/api/queries'
 import type { Mode, PaperDetail, Strategy } from '@/api/types'
 import { AddTagForm } from '@/components/AddTagForm'
+import { useAssistant } from '@/components/assistant/context'
 import { Highlighted } from '@/components/Highlighted'
 import { PaperList } from '@/components/paper/PaperList'
 import { VoteButtons } from '@/components/paper/VoteButtons'
@@ -24,6 +25,16 @@ const MAX_TAGS = 12
 function useEvidenceKeywords(paperId: number, strategy: Strategy, mode: Mode): string[] {
   const { data } = useExplanation(paperId, strategy, mode)
   return [...new Set((data?.rules ?? []).flatMap((rule) => (rule.evidence?.keywords as string[] | undefined) ?? []))]
+}
+
+/** Opens the Assistant with this paper as the subject of the questions. */
+function AskAboutPaper({ paper }: { paper: PaperDetail }) {
+  const assistant = useAssistant()
+  return (
+    <Button variant="outline" className="font-sans" onClick={() => assistant.open({ paper: { id: paper.id, title: paper.title } })}>
+      <MessagesSquare aria-hidden className="text-annotation" /> Ask about this paper
+    </Button>
+  )
 }
 
 function Tags({ paper }: { paper: PaperDetail }) {
@@ -96,6 +107,7 @@ function PaperContent({ paper, strategy, mode }: { paper: PaperDetail; strategy:
           <div className="flex items-center gap-2 pt-1">
             <SaveButton paper={paper} size="default" prominent />
             <VoteButtons paperId={paper.id} vote={paper.my_vote} strategy={strategy} mode={mode} />
+            <AskAboutPaper paper={paper} />
           </div>
         </header>
         {/* The text on the left, the notes in its margin on the right; below 1024 px the notes come after the text. */}

@@ -1,0 +1,66 @@
+{
+ "checked_by": "Claude (to be confirmed by Roua)",
+ "method": "each claim (a restated rule, or the contribution shares) compared with the evidence JSON of engine.explain_paper",
+ "labels": [
+  {
+   "id": "E01",
+   "claims": 4,
+   "unsupported": 0,
+   "note": ""
+  },
+  {
+   "id": "E02",
+   "claims": 4,
+   "unsupported": 0,
+   "note": "contribution shares not mentioned"
+  },
+  {
+   "id": "E03",
+   "claims": 4,
+   "unsupported": 0,
+   "note": ""
+  },
+  {
+   "id": "E04",
+   "claims": 6,
+   "unsupported": 0,
+   "note": "topic rule not mentioned; full library-paper title taken from evidence_papers"
+  },
+  {
+   "id": "E05",
+   "claims": 7,
+   "unsupported": 0,
+   "note": ""
+  },
+  {
+   "id": "E06",
+   "claims": 5,
+   "unsupported": 0,
+   "note": ""
+  },
+  {
+   "id": "E07",
+   "claims": 7,
+   "unsupported": 0,
+   "note": "citation rule summarised as 'cites and is cited by several of your papers'"
+  },
+  {
+   "id": "E08",
+   "claims": 7,
+   "unsupported": 0,
+   "note": ""
+  },
+  {
+   "id": "E09",
+   "claims": 6,
+   "unsupported": 0,
+   "note": "'read 1 time' given as 'an author you have read before'"
+  },
+  {
+   "id": "E10",
+   "claims": 5,
+   "unsupported": 0,
+   "note": "ALS 0.796 rounded to 'approx. 80%'"
+  }
+ ]
+}

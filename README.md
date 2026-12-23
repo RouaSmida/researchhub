@@ -32,7 +32,7 @@ researchers and 16,980 papers, for the IT430 Machine Learning course at Tunis Bu
 - **Portal:** accounts, paper search with filters, a personal library, votes and tags, all stored with timestamps (a living dataset).
 - **Insights:** the dataset, OpenAlex topics and field trends with a backtest, the Research Map of all papers, and the final test results.
 
-Future work (not implemented): a research assistant that answers questions from the recommender's own evidence (see the report, §11).
+- **Assistant (Ctrl+J):** answers research questions only from the papers' abstracts, citing each claim, and explains recommendations from the recommender's own evidence. It uses retrieval (BM25 + SPECTER2) and a tool-calling agent on Gemini; without an API key it quotes the most relevant sentences instead. Evaluation: `reports/assistant_eval.json`.
 
 ### Final test results
 

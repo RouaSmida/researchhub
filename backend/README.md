@@ -30,7 +30,7 @@ docker compose ps                # wait for "(healthy)"
 ## 3. Migrate and seed
 
 ```bash
-.venv/bin/alembic -c backend/alembic.ini upgrade head     # 13 tables; rerun after pulling new migrations
+.venv/bin/alembic -c backend/alembic.ini upgrade head     # 15 tables; rerun after pulling new migrations
 .venv/bin/python pipeline/seed_db.py                      # ~15 s, safe to rerun
 ```
 
@@ -55,6 +55,15 @@ OPENBLAS_NUM_THREADS=1 .venv/bin/uvicorn backend.app.main:app --port 8001 --relo
 - Health check: `curl localhost:8001/api/v1/health`.
 
 Every response carries an `X-Response-Time` header. Per-endpoint p50/p95 latency is visible to admins in `GET /api/v1/metrics/live`.
+
+### The Assistant (`/api/v1/chat`)
+
+- `GEMINI_API_KEY` in `.env` turns on LLM answers; without it, answers are extractive (quoted sentences with their citations). Provider and model: `LLM_PROVIDER`, `LLM_MODEL` (default `gemini-3.5-flash-lite`); `groq` and `ollama` work through their OpenAI-compatible API.
+- Dense retrieval needs the SPECTER2 query encoder: `.venv/bin/python -m pipeline.fetch_assistant_models` (about 425 MB, into `artifacts/hf/`, read offline by the Docker API). Each API worker loads it on its first question (about 370 MB and 2-3 s once; with the chunks and BM25 index a worker that has answered grows by about 700 MB in total); without it, retrieval is BM25 only.
+- `GET /api/v1/chat/status` shows the provider, the model and the encoder's load cost of the worker that answers. The key is never returned.
+- Evaluation, validation users only: `.venv/bin/python -m pipeline.eval_assistant questions|run|judge|summary`.
+  The `judge` stage skips answers already judged, so it can be rerun after a free-tier quota reset; hand labels live in
+  `reports/assistant_eval_handcheck.json` (citations, 15 answers) and `reports/assistant_eval_explain_handcheck.json` (explain faithfulness).
 
 ## 5. Test
 
@@ -84,7 +93,9 @@ backend/app/
   main.py            app, middleware, engine lifespan, routers under /api/v1
   core/              config (.env), security (bcrypt, JWT, roles), limiter (slowapi), latency middleware
   db/                SQLAlchemy models, session, Alembic migrations
-  services/          EngineService (artifacts loaded once), the user's library and preferences
+  services/          EngineService (artifacts loaded once), the user's library and preferences,
+                     ChatService (the Assistant: RAG chunks, lazy query encoder, LLM provider, agent tools)
   api/               auth, users (me, interests, library), papers, recommendations (+ explanations,
-                     xai/compare, xai/papers), living (feedback, ratings, tags), taxonomy (+ trends), metrics, system
+                     xai/compare, xai/papers), living (feedback, ratings, tags), taxonomy (+ trends), metrics, system,
+                     chat (POST /chat, GET and DELETE /chat/history, GET /chat/status)
 ```

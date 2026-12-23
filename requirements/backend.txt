@@ -13,7 +13,7 @@ email-validator
 pyjwt
 bcrypt
 slowapi
-# Engine runtime (the shared engine/ package; no torch needed online)
+# Engine runtime (the shared engine/ package; the recommendation path needs no torch)
 numpy
 scipy
 pandas
@@ -23,6 +23,13 @@ implicit
 faiss-cpu
 joblib
 threadpoolctl
+# Assistant (/chat): the SPECTER2 adhoc_query query encoder, loaded lazily on the first question,
+# and the process-memory probe. torch is the CPU-only build (backend/Dockerfile sets UV_TORCH_BACKEND=cpu;
+# locally: uv pip install --torch-backend cpu -r requirements/backend.txt). The LLM is called over REST (httpx).
+torch
+transformers
+adapters
+psutil
 # Tests (TestClient) and the curl/latency proof
 pytest
 httpx

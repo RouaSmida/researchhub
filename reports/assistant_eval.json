@@ -1,0 +1,82 @@
+{
+  "split": "validation users only (test split locked)",
+  "agent_model": "gemini-3.5-flash-lite",
+  "judge_model": "gemini-3.8-flash",
+  "n_questions": {
+    "research": 40,
+    "explain": 10,
+    "unanswerable": 5
+  },
+  "retrieval": {
+    "bm25": {
+      "recall_at_8": 1.0,
+      "mrr": 0.975
+    },
+    "dense": {
+      "recall_at_8": 0.9,
+      "mrr": 0.72
+    },
+    "hybrid": {
+      "recall_at_8": 0.95,
+      "mrr": 0.919
+    }
+  },
+  "citations": {
+    "answers": 40,
+    "answers_judged": 6,
+    "pairs": 93,
+    "judged": 12,
+    "precision_strict": 1.0,
+    "precision_lenient": 1.0,
+    "source_paper_retrieved": 0.975,
+    "source_paper_cited": 0.975,
+    "answers_uncited": 0,
+    "citations_removed_by_post_check": 0
+  },
+  "citations_hand_check": {
+    "answers": 15,
+    "pairs": 31,
+    "precision_strict_by_hand": 0.935,
+    "precision_lenient_by_hand": 1.0,
+    "pairs_also_judged": 12,
+    "agreement_with_judge": 0.917,
+    "agreement_supported_or_not": 1.0
+  },
+  "explain_faithfulness": {
+    "answers": 10,
+    "answers_judged": 0,
+    "used_explain_tool": 10,
+    "claims": 0,
+    "faithfulness": null,
+    "answers_all_numbers_in_evidence": 10,
+    "by_hand": {
+      "answers": 10,
+      "claims": 55,
+      "faithfulness": 1.0
+    }
+  },
+  "refusal": {
+    "questions": 5,
+    "llm_refused": 5,
+    "llm_refusals_citing_related_papers": 3,
+    "extractive_refused": 2,
+    "llm_refusal_rate": 1.0,
+    "extractive_refusal_rate": 0.4
+  },
+  "false_refusals_on_research": 2,
+  "latency": {
+    "llm_turn_p50_s": 4.15,
+    "llm_turn_p95_s": 7.33,
+    "llm_calls_per_turn_mean": 2.0,
+    "tool_calls_per_turn_mean": 1.0,
+    "turns_with_429_or_503_retry": 5,
+    "extractive_turn_p50_s": 0.1,
+    "extractive_turn_p95_s": 0.13,
+    "turns": 55
+  },
+  "encoder": {
+    "first_query_seconds": 5.34,
+    "load_seconds": 1.8543425489988294,
+    "memory_mb": 364.765625
+  }
+}

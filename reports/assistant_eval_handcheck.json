@@ -1,0 +1,252 @@
+{
+ "labels": [
+  {
+   "id": "R01",
+   "sentence": 1,
+   "paper": 11477,
+   "verdict": "supported",
+   "note": "'adaptive management' is a key phrase of the text",
+   "checked_by": "Claude (to be confirmed by Roua)"
+  },
+  {
+   "id": "R01",
+   "sentence": 2,
+   "paper": 11477,
+   "verdict": "partially",
+   "note": "the names are key words; the abstract does not say they are case studies",
+   "checked_by": "Claude (to be confirmed by Roua)"
+  },
+  {
+   "id": "R02",
+   "sentence": 1,
+   "paper": 4852,
+   "verdict": "supported",
+   "note": "",
+   "checked_by": "Claude (to be confirmed by Roua)"
+  },
+  {
+   "id": "R03",
+   "sentence": 1,
+   "paper": 2808,
+   "verdict": "supported",
+   "note": "same Viola-Jones sentence in all three abstracts",
+   "checked_by": "Claude (to be confirmed by Roua)"
+  },
+  {
+   "id": "R03",
+   "sentence": 1,
+   "paper": 8196,
+   "verdict": "supported",
+   "note": "same Viola-Jones sentence in all three abstracts",
+   "checked_by": "Claude (to be confirmed by Roua)"
+  },
+  {
+   "id": "R03",
+   "sentence": 1,
+   "paper": 988,
+   "verdict": "supported",
+   "note": "same Viola-Jones sentence in all three abstracts",
+   "checked_by": "Claude (to be confirmed by Roua)"
+  },
+  {
+   "id": "R03",
+   "sentence": 2,
+   "paper": 2808,
+   "verdict": "supported",
+   "note": "same Viola-Jones sentence in all three abstracts",
+   "checked_by": "Claude (to be confirmed by Roua)"
+  },
+  {
+   "id": "R03",
+   "sentence": 2,
+   "paper": 8196,
+   "verdict": "supported",
+   "note": "same Viola-Jones sentence in all three abstracts",
+   "checked_by": "Claude (to be confirmed by Roua)"
+  },
+  {
+   "id": "R03",
+   "sentence": 2,
+   "paper": 988,
+   "verdict": "supported",
+   "note": "same Viola-Jones sentence in all three abstracts",
+   "checked_by": "Claude (to be confirmed by Roua)"
+  },
+  {
+   "id": "R04",
+   "sentence": 1,
+   "paper": 8712,
+   "verdict": "supported",
+   "note": "",
+   "checked_by": "Claude (to be confirmed by Roua)"
+  },
+  {
+   "id": "R05",
+   "sentence": 1,
+   "paper": 12005,
+   "verdict": "supported",
+   "note": "",
+   "checked_by": "Claude (to be confirmed by Roua)"
+  },
+  {
+   "id": "R06",
+   "sentence": 1,
+   "paper": 9063,
+   "verdict": "supported",
+   "note": "",
+   "checked_by": "Claude (to be confirmed by Roua)"
+  },
+  {
+   "id": "R07",
+   "sentence": 1,
+   "paper": 7770,
+   "verdict": "supported",
+   "note": "",
+   "checked_by": "Claude (to be confirmed by Roua)"
+  },
+  {
+   "id": "R08",
+   "sentence": 1,
+   "paper": 6652,
+   "verdict": "supported",
+   "note": "0-0.1 Hz is stated near the end of the abstract",
+   "checked_by": "Claude (to be confirmed by Roua)"
+  },
+  {
+   "id": "R09",
+   "sentence": 1,
+   "paper": 10218,
+   "verdict": "supported",
+   "note": "",
+   "checked_by": "Claude (to be confirmed by Roua)"
+  },
+  {
+   "id": "R10",
+   "sentence": 1,
+   "paper": 2216,
+   "verdict": "partially",
+   "note": "P2216 says new IR books exist but this one takes the CS view; 'systems and algorithms' is not in P2216",
+   "checked_by": "Claude (to be confirmed by Roua)"
+  },
+  {
+   "id": "R10",
+   "sentence": 1,
+   "paper": 5267,
+   "verdict": "supported",
+   "note": "review: computer science tradition, system and algorithms, less user-centred",
+   "checked_by": "Claude (to be confirmed by Roua)"
+  },
+  {
+   "id": "R11",
+   "sentence": 2,
+   "paper": 6584,
+   "verdict": "supported",
+   "note": "",
+   "checked_by": "Claude (to be confirmed by Roua)"
+  },
+  {
+   "id": "R11",
+   "sentence": 3,
+   "paper": 6584,
+   "verdict": "supported",
+   "note": "",
+   "checked_by": "Claude (to be confirmed by Roua)"
+  },
+  {
+   "id": "R11",
+   "sentence": 4,
+   "paper": 6584,
+   "verdict": "supported",
+   "note": "",
+   "checked_by": "Claude (to be confirmed by Roua)"
+  },
+  {
+   "id": "R12",
+   "sentence": 1,
+   "paper": 13714,
+   "verdict": "supported",
+   "note": "source is a book blurb; 70% and Harry's Rules are stated",
+   "checked_by": "Claude (to be confirmed by Roua)"
+  },
+  {
+   "id": "R13",
+   "sentence": 1,
+   "paper": 3772,
+   "verdict": "supported",
+   "note": "72 = 52 + 13 + 7, all stated",
+   "checked_by": "Claude (to be confirmed by Roua)"
+  },
+  {
+   "id": "R14",
+   "sentence": 1,
+   "paper": 6317,
+   "verdict": "supported",
+   "note": "both abstracts give the same model",
+   "checked_by": "Claude (to be confirmed by Roua)"
+  },
+  {
+   "id": "R14",
+   "sentence": 1,
+   "paper": 10857,
+   "verdict": "supported",
+   "note": "both abstracts give the same model",
+   "checked_by": "Claude (to be confirmed by Roua)"
+  },
+  {
+   "id": "R14",
+   "sentence": 3,
+   "paper": 6317,
+   "verdict": "supported",
+   "note": "both abstracts give the same model",
+   "checked_by": "Claude (to be confirmed by Roua)"
+  },
+  {
+   "id": "R14",
+   "sentence": 3,
+   "paper": 10857,
+   "verdict": "supported",
+   "note": "both abstracts give the same model",
+   "checked_by": "Claude (to be confirmed by Roua)"
+  },
+  {
+   "id": "R14",
+   "sentence": 4,
+   "paper": 6317,
+   "verdict": "supported",
+   "note": "both abstracts give the same model",
+   "checked_by": "Claude (to be confirmed by Roua)"
+  },
+  {
+   "id": "R14",
+   "sentence": 4,
+   "paper": 10857,
+   "verdict": "supported",
+   "note": "both abstracts give the same model",
+   "checked_by": "Claude (to be confirmed by Roua)"
+  },
+  {
+   "id": "R14",
+   "sentence": 5,
+   "paper": 6317,
+   "verdict": "supported",
+   "note": "both abstracts give the same model",
+   "checked_by": "Claude (to be confirmed by Roua)"
+  },
+  {
+   "id": "R14",
+   "sentence": 5,
+   "paper": 10857,
+   "verdict": "supported",
+   "note": "both abstracts give the same model",
+   "checked_by": "Claude (to be confirmed by Roua)"
+  },
+  {
+   "id": "R15",
+   "sentence": 1,
+   "paper": 880,
+   "verdict": "supported",
+   "note": "",
+   "checked_by": "Claude (to be confirmed by Roua)"
+  }
+ ]
+}

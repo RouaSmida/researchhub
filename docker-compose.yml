@@ -51,6 +51,16 @@ services:
       DEMO_PASSWORD: ${DEMO_PASSWORD:?set DEMO_PASSWORD in .env}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@researchhub.local}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}
+      # Assistant: LLM key and model (empty key -> extractive answers); the key never reaches the browser.
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      LLM_PROVIDER: ${LLM_PROVIDER:-gemini}
+      LLM_MODEL: ${LLM_MODEL:-gemini-3.5-flash-lite}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      # SPECTER2 query encoder, read offline from the mounted artifacts (pipeline/fetch_assistant_models.py)
+      HF_HUB_CACHE: /app/artifacts/hf
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_VERBOSITY: error
     ports:
       - "127.0.0.1:${API_PORT:-8001}:8000"
     volumes:   # built by pipeline/, read-only here

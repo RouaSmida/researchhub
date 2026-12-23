@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { LogOut, Search, UserRound } from 'lucide-react'
+import { LogOut, MessagesSquare, Search, UserRound } from 'lucide-react'
 import { cn } from 'cn'
 import { Link, NavLink, Outlet, useLocation, useNavigate, useNavigationType, useSearchParams } from 'react-router'
 import { useMe } from '@/api/queries'
 import { endSession } from '@/api/session'
+import { AssistantProvider } from '@/components/assistant/AssistantProvider'
+import { useAssistant } from '@/components/assistant/context'
 import { CommandPalette } from '@/components/layout/CommandPalette'
 import { Logo } from '@/components/layout/Logo'
 import { PAGES } from '@/components/layout/navigation'
@@ -62,6 +64,17 @@ function UserMenu() {
   )
 }
 
+/** Opens the Assistant drawer; Ctrl+J does the same from any page. */
+function AssistantButton() {
+  const assistant = useAssistant()
+  return (
+    <Button variant="outline" className="gap-2 font-sans" onClick={() => assistant.open()} aria-keyshortcuts="Control+J">
+      <MessagesSquare aria-hidden className="text-annotation" /> <span className="hidden md:inline">Assistant</span>
+      <kbd className="hidden rounded-sm border px-1.5 py-0.5 font-sans text-xs text-muted-foreground lg:inline">Ctrl J</kbd>
+    </Button>
+  )
+}
+
 export function AppShell() {
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [search, setSearch] = useSearchParams()
@@ -98,6 +111,7 @@ export function AppShell() {
   }, [])
 
   return (
+    <AssistantProvider>
     <div className="flex min-h-dvh">
       <a href="#content" className="sr-only z-50 rounded-md bg-primary px-4 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:top-2 focus:left-2">Skip to content</a>
       <Sidebar />
@@ -110,7 +124,7 @@ export function AppShell() {
             <Search aria-hidden className="size-4 shrink-0" /> <span className="min-w-0 truncate">Search papers or jump to…</span>
             <kbd className="ml-auto hidden rounded-sm border px-1.5 py-0.5 font-sans text-xs sm:inline">Ctrl K</kbd>
           </button>
-          <div className="ml-auto flex items-center gap-1"><ThemeToggle /><UserMenu /></div>
+          <div className="ml-auto flex items-center gap-1"><AssistantButton /><ThemeToggle /><UserMenu /></div>
         </header>
         <main id="content" tabIndex={-1} className={cn('mx-auto px-4 py-8 outline-none sm:px-8', pathname === '/xai' ? 'max-w-7xl' : 'max-w-5xl')}>
           <PageBoundary><Outlet context={{ openPaper: showPaper }} /></PageBoundary>
@@ -119,5 +133,6 @@ export function AppShell() {
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
       <PaperPanel paperId={paperId} onClose={() => showPaper(null)} />
     </div>
+    </AssistantProvider>
   )
 }

@@ -28,6 +28,8 @@ jobs:
           enable-cache: true
           cache-dependency-glob: requirements/*.txt
       - name: Install the locked packages
+        env:
+          UV_TORCH_BACKEND: cpu   # the lock pins torch==...+cpu (Assistant query encoder): CPU-only wheels
         run: |
           uv venv --python 3.11 .venv
           uv pip install -r requirements/backend.lock.txt -r requirements/dev.txt

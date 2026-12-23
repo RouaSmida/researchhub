@@ -21,7 +21,8 @@ ENV = dotenv_values(REPO_ROOT / ".env")
 TEST_DATABASE_URL = ENV.get("TEST_DATABASE_URL")
 os.environ["DATABASE_URL"] = TEST_DATABASE_URL or "postgresql+psycopg://missing/missing"
 
-PORTAL_TABLES = "interactions_portal, feedback, explanation_ratings, user_tags, user_interests, chat_messages"
+PORTAL_TABLES = ("interactions_portal, feedback, explanation_ratings, user_tags, user_interests, chat_messages, "
+                 "token_attributions")
 
 
 def database_reachable() -> bool:

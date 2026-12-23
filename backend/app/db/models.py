@@ -5,6 +5,7 @@ Two kinds of interaction data are kept apart on purpose:
   It is never written by the API, so offline evaluation stays reproducible and leak-free.
 - interactions_portal, feedback, explanation_ratings, user_tags, user_interests, chat_messages:
   the living dataset, written by the portal with a timestamp on every row.
+token_attributions is a cache (Integrated Gradients per paper pair); deleting it loses nothing.
 Metadata columns (year, venue, doc_type, is_retracted, cited_by, doi, taxonomy) are nullable:
 pipeline/seed_db.py fills them from the OpenAlex enrichment, and a paper OpenAlex did not match
 keeps NULL ("unknown"), never a guessed value.
@@ -87,6 +88,10 @@ class Paper(Base):
     openalex_id: Mapped[str | None] = mapped_column(String(40))
     doi: Mapped[str | None] = mapped_column(String(200))
     venue_type: Mapped[str | None] = mapped_column(String(50))
+    # External venue quality (pipeline/build_venue_ranks.py): CORE A*/A/B/C or SJR Q1-Q4, and which edition.
+    # A signal about the venue, not the paper; NULL = no rank found (shown as nothing).
+    venue_rank: Mapped[str | None] = mapped_column(String(4))
+    venue_rank_source: Mapped[str | None] = mapped_column(String(40))
     # The engine topic (a subfield node of the current source) and where it comes from:
     # "openalex" (given by OpenAlex), "inferred" (SPECTER2 neighbours) or "kmeans".
     taxonomy_topic_id: Mapped[int | None] = mapped_column(ForeignKey("taxonomy_nodes.id", ondelete="SET NULL"))
@@ -232,4 +237,21 @@ class ChatMessage(Base):
     cited_ids: Mapped[list[int]] = mapped_column(ARRAY(Integer), nullable=False, server_default="{}")
     tools_used: Mapped[list[dict]] = mapped_column(JSONB, nullable=False, server_default="[]")
     mode: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    created_at: Mapped[datetime] = created_at_column()
+
+
+class TokenAttribution(Base):
+    """Cached Integrated Gradients result for one (paper, library paper) pair (engine/attribution.py).
+
+    The attribution depends only on the two papers, not on the user, so it is shared by every user
+    whose closest library paper is the same. result: similarity, baseline, IG delta and the
+    attribution of every content word with its character offsets.
+    """
+
+    __tablename__ = "token_attributions"
+
+    paper_id: Mapped[int] = mapped_column(ForeignKey("papers.id", ondelete="CASCADE"), primary_key=True)
+    library_paper_id: Mapped[int] = mapped_column(ForeignKey("papers.id", ondelete="CASCADE"), primary_key=True)
+    result: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    seconds: Mapped[float] = mapped_column(Float, nullable=False)
     created_at: Mapped[datetime] = created_at_column()

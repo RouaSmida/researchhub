@@ -6,6 +6,7 @@ import type { Mode, PaperDetail, Strategy } from '@/api/types'
 import { AddTagForm } from '@/components/AddTagForm'
 import { useAssistant } from '@/components/assistant/context'
 import { Highlighted } from '@/components/Highlighted'
+import { AttributedAbstract } from '@/components/paper/AttributedAbstract'
 import { PaperList } from '@/components/paper/PaperList'
 import { VoteButtons } from '@/components/paper/VoteButtons'
 import { WhyPanel } from '@/components/paper/WhyPanel'
@@ -115,10 +116,7 @@ function PaperContent({ paper, strategy, mode }: { paper: PaperDetail; strategy:
           <div className="min-w-0 space-y-10">
             <section>
               <h2 className="section-label border-b pb-1.5 text-xl">Abstract</h2>
-              <p data-annotated-text className="mt-3 text-[1.2rem] leading-8 whitespace-pre-line">
-                {paper.abstract ? <Highlighted text={paper.abstract} keywords={keywords} /> : 'No abstract in the dataset for this paper.'}
-              </p>
-              {keywords.length > 0 && <p className="mt-3 text-muted-foreground italic">Marked words are the ones behind the explanation.</p>}
+              <AttributedAbstract paper={paper} keywords={keywords} />
             </section>
             <Tags paper={paper} />
           </div>

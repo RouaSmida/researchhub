@@ -13,6 +13,7 @@ from backend.app.api.deps import DbSession, Engine, get_paper_or_404, paper_brie
 from backend.app.api.schemas import CitationLink, CitationsOut, PaperDetail, SearchOut, SimilarOut, SimilarPaper, TagCount
 from backend.app.core.security import CurrentUser
 from backend.app.db.models import Author, InteractionOriginal, Paper, PaperAuthor, PaperTag, Tag, TaxonomyNode, UserTag
+from engine.venues import TIER
 from backend.app.services.library import latest_votes, library_ids
 
 Keyword = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
@@ -57,6 +58,8 @@ def search(
     title: Annotated[str | None, Query(max_length=200, description="every word must be part of the title")] = None,
     author: Annotated[str | None, Query(max_length=200, description="part of an author name (OpenAlex)")] = None,
     exclude_retracted: bool = False,
+    venue_tier: Annotated[int | None, Query(ge=1, le=4, description="venue rank at least: 1 = A*/Q1 ... 4 = C/Q4 "
+                                                                     "(unranked papers are left out)")] = None,
     sort: Annotated[Literal["relevance", "popular"], Query(description="popular: most saved in TRAIN first")] = "relevance",
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
     offset: Annotated[int, Query(ge=0)] = 0,
@@ -100,6 +103,8 @@ def search(
         query = query.where(Paper.id.in_(written_by.where(Author.name.icontains(author.strip(), autoescape=True))))
     if exclude_retracted:
         query = query.where(Paper.is_retracted.is_not(True))      # unknown is kept
+    if venue_tier is not None:
+        query = query.where(Paper.venue_rank.in_([rank for rank, tier in TIER.items() if tier <= venue_tier]))
 
     total = db.scalar(select(func.count()).select_from(query.subquery()))
     if sort == "popular":

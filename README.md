@@ -33,6 +33,8 @@ researchers and 16,980 papers, for the IT430 Machine Learning course at Tunis Bu
 - **Insights:** the dataset, OpenAlex topics and field trends with a backtest, the Research Map of all papers, and the final test results.
 
 - **Assistant (Ctrl+J):** answers research questions only from the papers' abstracts, citing each claim, and explains recommendations from the recommender's own evidence. It uses retrieval (BM25 + SPECTER2) and a tool-calling agent on Gemini; without an API key it quotes the most relevant sentences instead. Evaluation: `reports/assistant_eval.json`.
+- **Words that drove the match:** on a paper page, a toggle shades the abstract's words by how much they raised the SPECTER2 similarity to your closest library paper (Integrated Gradients, deep learning used for explainability). Checked by a deletion test: `reports/token_attribution_eval.json`.
+- **Venue rank:** a small badge with the venue's CORE (A* to C, conferences) or SCImago (Q1 to Q4, journals) rank, a "venue rank at least" filter, and a line in the explanation for top-tier venues. It rates the venue, not the paper; unranked papers show nothing. Sources and coverage: `data/external/README.md`, `reports/venue_ranks.json`.
 
 ### Final test results
 

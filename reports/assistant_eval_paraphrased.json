@@ -1,0 +1,260 @@
+{
+  "written_by": "Claude (AI assistant), from the source abstracts; author review pending",
+  "rule": "each question targets one known source paper (the source papers of R02-R40 in assistant_eval_questions.json) and avoids the title's words and the abstract's distinctive terms (synonyms, the idea described)",
+  "questions": [
+    {
+      "id": "Q01",
+      "source_paper_id": 4852,
+      "question": "Which article lists the open challenges that could hold back the field of turning abstract, non-numeric data into pictures, grouped into human-oriented, engineering and discipline-wide ones?",
+      "retrieval_rank": {
+        "bm25": 4,
+        "dense": 9,
+        "hybrid": 1
+      },
+      "term_overlap_title": 0.0,
+      "term_overlap_text": 0.312
+    },
+    {
+      "id": "Q02",
+      "source_paper_id": 2808,
+      "question": "How can a vision system find things like people in photographs extremely fast by summing rectangles of pixels in constant time and chaining ever stricter boosted detectors?",
+      "retrieval_rank": {
+        "bm25": null,
+        "dense": 7,
+        "hybrid": 23
+      },
+      "term_overlap_title": 0.0,
+      "term_overlap_text": 0.062
+    },
+    {
+      "id": "Q03",
+      "source_paper_id": 8712,
+      "question": "Which method trains a many-layered generative model one stage at a time and then fine-tunes it, reaching better accuracy on handwritten numerals than discriminative approaches?",
+      "retrieval_rank": {
+        "bm25": 1,
+        "dense": 5,
+        "hybrid": 2
+      },
+      "term_overlap_title": 0.0,
+      "term_overlap_text": 0.467
+    },
+    {
+      "id": "Q04",
+      "source_paper_id": 12005,
+      "question": "In a computer model of monkey brain wiring, does the pattern of statistical dependence between areas mirror the anatomical connections when measured over minutes?",
+      "retrieval_rank": {
+        "bm25": 37,
+        "dense": 1,
+        "hybrid": 7
+      },
+      "term_overlap_title": 0.0,
+      "term_overlap_text": 0.267
+    },
+    {
+      "id": "Q05",
+      "source_paper_id": 9063,
+      "question": "Can modelling how tags co-occur, instead of predicting each tag on its own, reduce errors when documents carry several categories at once?",
+      "retrieval_rank": {
+        "bm25": null,
+        "dense": 18,
+        "hybrid": 44
+      },
+      "term_overlap_title": 0.0,
+      "term_overlap_text": 0.091
+    },
+    {
+      "id": "Q06",
+      "source_paper_id": 7770,
+      "question": "How can coevolving residue changes across aligned families reveal which two proteins physically bind each other?",
+      "retrieval_rank": {
+        "bm25": 51,
+        "dense": null,
+        "hybrid": 98
+      },
+      "term_overlap_title": 0.111,
+      "term_overlap_text": 0.222
+    },
+    {
+      "id": "Q07",
+      "source_paper_id": 6652,
+      "question": "Which technique discovers groups of brain regions that work together from scanner recordings, and found a circuit resembling the resting-state one with slow oscillations?",
+      "retrieval_rank": {
+        "bm25": 26,
+        "dense": 6,
+        "hybrid": 4
+      },
+      "term_overlap_title": 0.077,
+      "term_overlap_text": 0.231
+    },
+    {
+      "id": "Q08",
+      "source_paper_id": 6584,
+      "question": "When picking someone to talk to on the internet, what kinds of trust signals do people value most, such as likeness to themselves or endorsements from friends?",
+      "retrieval_rank": {
+        "bm25": null,
+        "dense": 34,
+        "hybrid": 66
+      },
+      "term_overlap_title": 0.0,
+      "term_overlap_text": 0.091
+    },
+    {
+      "id": "Q09",
+      "source_paper_id": 3772,
+      "question": "Is there an updated test set of complexes for assessing methods that predict how two proteins fit together, with cases graded by difficulty?",
+      "retrieval_rank": {
+        "bm25": 1,
+        "dense": 1,
+        "hybrid": 1
+      },
+      "term_overlap_title": 0.0,
+      "term_overlap_text": 0.417
+    },
+    {
+      "id": "Q10",
+      "source_paper_id": 880,
+      "question": "Does stronger editorial oversight in openly edited online reference works make their writing style more formal?",
+      "retrieval_rank": {
+        "bm25": 16,
+        "dense": 5,
+        "hybrid": 1
+      },
+      "term_overlap_title": 0.077,
+      "term_overlap_text": 0.231
+    },
+    {
+      "id": "Q11",
+      "source_paper_id": 3825,
+      "question": "Can the firing of one place-coding neuron in rats be better predicted from its simultaneously recorded neighbours than from the animal's position alone?",
+      "retrieval_rank": {
+        "bm25": 12,
+        "dense": 11,
+        "hybrid": 6
+      },
+      "term_overlap_title": 0.0,
+      "term_overlap_text": 0.364
+    },
+    {
+      "id": "Q12",
+      "source_paper_id": 11740,
+      "question": "Beyond the short complementary region, which features of the surrounding sequence make small regulatory RNAs more effective at silencing their targets in mammals?",
+      "retrieval_rank": {
+        "bm25": null,
+        "dense": 6,
+        "hybrid": 24
+      },
+      "term_overlap_title": 0.071,
+      "term_overlap_text": 0.286
+    },
+    {
+      "id": "Q13",
+      "source_paper_id": 5466,
+      "question": "What is the recursive table-filling technique behind popular biological sequence comparison software, explained for beginners?",
+      "retrieval_rank": {
+        "bm25": null,
+        "dense": 30,
+        "hybrid": 59
+      },
+      "term_overlap_title": 0.0,
+      "term_overlap_text": 0.2
+    },
+    {
+      "id": "Q14",
+      "source_paper_id": 10509,
+      "question": "How well do link-analysis ranking methods identify the most knowledgeable members of a large programming help board?",
+      "retrieval_rank": {
+        "bm25": 6,
+        "dense": 1,
+        "hybrid": 1
+      },
+      "term_overlap_title": 0.0,
+      "term_overlap_text": 0.4
+    },
+    {
+      "id": "Q15",
+      "source_paper_id": 8442,
+      "question": "How does the frontal lobe direct the temporal lobe when a monkey voluntarily recalls a visual memory?",
+      "retrieval_rank": {
+        "bm25": 2,
+        "dense": 6,
+        "hybrid": 1
+      },
+      "term_overlap_title": 0.1,
+      "term_overlap_text": 0.4
+    },
+    {
+      "id": "Q16",
+      "source_paper_id": 13741,
+      "question": "Which online service, given an illness, lists every related hereditary factor, drug or small molecule mentioned in scientific texts?",
+      "retrieval_rank": {
+        "bm25": null,
+        "dense": 17,
+        "hybrid": 35
+      },
+      "term_overlap_title": 0.0,
+      "term_overlap_text": 0.143
+    },
+    {
+      "id": "Q17",
+      "source_paper_id": 8543,
+      "question": "Which software quickly groups millions of amino-acid or DNA strings by similarity and compares two such collections?",
+      "retrieval_rank": {
+        "bm25": 1,
+        "dense": 95,
+        "hybrid": 4
+      },
+      "term_overlap_title": 0.0,
+      "term_overlap_text": 0.3
+    },
+    {
+      "id": "Q18",
+      "source_paper_id": 14547,
+      "question": "Which circuit motifs linking small silencing RNAs and gene regulators are overrepresented, and what does that say about their roles?",
+      "retrieval_rank": {
+        "bm25": null,
+        "dense": 47,
+        "hybrid": 91
+      },
+      "term_overlap_title": 0.0,
+      "term_overlap_text": 0.083
+    },
+    {
+      "id": "Q19",
+      "source_paper_id": 16231,
+      "question": "How do cells choose responses when their environment and internal chemistry are noisy, and why must such choices be probabilistic?",
+      "retrieval_rank": {
+        "bm25": 1,
+        "dense": 1,
+        "hybrid": 1
+      },
+      "term_overlap_title": 0.0,
+      "term_overlap_text": 0.556
+    },
+    {
+      "id": "Q20",
+      "source_paper_id": 7573,
+      "question": "Which random process describes the ancestry of a sample of genes traced back in time to common ancestors in a large population?",
+      "retrieval_rank": {
+        "bm25": 3,
+        "dense": 13,
+        "hybrid": 2
+      },
+      "term_overlap_title": 0.0,
+      "term_overlap_text": 0.417
+    }
+  ],
+  "retrieval": {
+    "bm25": {
+      "recall_at_8": 0.4,
+      "mrr": 0.274
+    },
+    "dense": {
+      "recall_at_8": 0.5,
+      "mrr": 0.277
+    },
+    "hybrid": {
+      "recall_at_8": 0.6,
+      "mrr": 0.4
+    }
+  }
+}

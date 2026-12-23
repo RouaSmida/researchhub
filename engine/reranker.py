@@ -31,6 +31,7 @@ from engine.base import top_k
 from engine.content_semantic import center_embeddings
 from engine.hybrid import COMPONENT_KEYS, CandidateTable
 from engine.topics import NO_TOPIC, TopicAssignment
+from engine.venues import TIER
 
 MODES = ("interest", "diversity", "discovery", "trend", "cold_start")
 DEFAULT_POOL_SIZE = 100     # MMR re-ranks the best 100 hybrid candidates (discovery uses all of them)
@@ -65,12 +66,14 @@ class ColdStartProfile:
 
 @dataclass
 class Filters:
-    """Optional metadata filters; each is skipped for papers whose metadata is missing."""
+    """Optional metadata filters; each is skipped for papers whose metadata is missing,
+    except the venue tier, which keeps only papers with a known rank at or above it."""
 
     year_min: int | None = None
     year_max: int | None = None
     doc_types: list[str] | None = None
     exclude_retracted: bool = False
+    max_venue_tier: int | None = None   # "venue rank >= ...": 1 = A*/Q1 ... 4 = C/Q4 (engine/venues.py TIER)
 
     def keep_mask(self, paper_ids: np.ndarray, metadata: pd.DataFrame | None) -> np.ndarray:
         """True for papers to keep. metadata is indexed by paper_id (columns optional)."""
@@ -89,6 +92,10 @@ class Filters:
             keep &= ~known | rows["doc_type"].isin(self.doc_types).to_numpy()
         if self.exclude_retracted and "is_retracted" in rows:
             keep &= ~rows["is_retracted"].astype("boolean").fillna(False).to_numpy(dtype=bool)
+        if self.max_venue_tier is not None:
+            # Unlike the other filters, an unknown rank is dropped: the reader asked for ranked venues.
+            tiers = rows["venue_rank"].map(TIER) if "venue_rank" in rows else pd.Series(np.nan, index=rows.index)
+            keep &= (tiers <= self.max_venue_tier).fillna(False).to_numpy(dtype=bool)
         return keep
 
 

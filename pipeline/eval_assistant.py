@@ -49,6 +49,9 @@ ANSWERS_PATH = REPORTS_DIR / "assistant_eval_answers.json"
 SUMMARY_PATH = REPORTS_DIR / "assistant_eval.json"
 HANDCHECK_PATH = REPORTS_DIR / "assistant_eval_handcheck.json"
 EXPLAIN_HANDCHECK_PATH = REPORTS_DIR / "assistant_eval_explain_handcheck.json"
+PARAPHRASED_PATH = REPORTS_DIR / "assistant_eval_paraphrased.json"
+HANDCHECK_BY = "15 answers hand-checked by the AI assistant; author verification pending"
+EXPLAIN_HANDCHECK_BY = "10 explain answers hand-checked by the AI assistant; author verification pending"
 HANDCHECK_SHEET = REPORTS_DIR / "assistant_eval_handcheck.md"
 
 SEED = 2027
@@ -356,6 +359,40 @@ def stage_run() -> None:
         write_json(ANSWERS_PATH, {"agent_model": llm.model, "encoder": encoder, "rows": rows})
 
 
+# --------------------------------------------------------------------------- stage 2b
+def retrieval_summary(ranks: list[dict]) -> dict:
+    """Recall@8 and MRR of the source paper for each retrieval method."""
+    return {method: {"recall_at_8": round(float(np.mean([r[method] is not None and r[method] <= 8 for r in ranks])), 3),
+                     "mrr": round(float(np.mean([1 / r[method] if r[method] else 0.0 for r in ranks])), 3)}
+            for method in ("bm25", "dense", "hybrid")}
+
+
+def stage_paraphrased() -> None:
+    """Retrieval only (no LLM): the reworded questions written by hand in assistant_eval_paraphrased.json.
+
+    Also records each question's word overlap with its source paper (share of the question's
+    BM25 terms found in the title, and in the title + abstract), to show the wording was avoided.
+    """
+    payload = read_json(PARAPHRASED_PATH)
+    _, service = load_services()
+    analyzer = service.retriever.bm25.vectorizer.build_analyzer()
+    for question in payload["questions"]:
+        ranks = {}
+        for method in ("bm25", "dense", "hybrid"):
+            hits = service.retriever.retrieve(question["question"], RetrievalFilters(), k=100, method=method)
+            ids = [hit.chunk.paper_id for hit in hits]
+            ranks[method] = ids.index(question["source_paper_id"]) + 1 if question["source_paper_id"] in ids else None
+        chunk = service.chunks[question["source_paper_id"]]
+        terms = set(analyzer(question["question"]))
+        question["retrieval_rank"] = ranks
+        question["term_overlap_title"] = round(len(terms & set(analyzer(chunk.title))) / max(len(terms), 1), 3)
+        question["term_overlap_text"] = round(len(terms & set(analyzer(chunk.text))) / max(len(terms), 1), 3)
+        print(question["id"], ranks, question["term_overlap_title"], question["term_overlap_text"])
+    payload["retrieval"] = retrieval_summary([q["retrieval_rank"] for q in payload["questions"]])
+    write_json(PARAPHRASED_PATH, payload)
+    print(json.dumps(payload["retrieval"], indent=2))
+
+
 # --------------------------------------------------------------------------- stage 3
 def stage_judge() -> None:
     from engine.data import load_papers
@@ -411,11 +448,15 @@ def stage_summary() -> None:
     unanswerable = [r for r in rows if r["kind"] == "unanswerable"]
     llm_rows = [r for r in rows if r.get("llm", {}).get("mode") == "llm"]
 
-    retrieval = {}
-    for method in ("bm25", "dense", "hybrid"):
-        ranks = [r["retrieval_rank"][method] for r in research]
-        retrieval[method] = {"recall_at_8": round(float(np.mean([rank is not None and rank <= 8 for rank in ranks])), 3),
-                             "mrr": round(float(np.mean([1 / rank if rank else 0.0 for rank in ranks])), 3)}
+    retrieval = retrieval_summary([r["retrieval_rank"] for r in research])
+    paraphrased = read_json(PARAPHRASED_PATH).get("retrieval") if PARAPHRASED_PATH.exists() else None
+    retrieval_interpretation = None
+    if paraphrased:
+        retrieval_interpretation = (
+            f"The 40 LLM-written questions reuse the abstracts' words, so BM25 leads there (R@8 {retrieval['bm25']['recall_at_8']}); "
+            f"on 20 hand-paraphrased questions BM25 falls to {paraphrased['bm25']['recall_at_8']}, dense gets "
+            f"{paraphrased['dense']['recall_at_8']} and the hybrid {paraphrased['hybrid']['recall_at_8']}, "
+            "so fusing both lists is the safer choice when users do not know the paper's wording.")
 
     pairs = [pair for r in research if r.get("llm", {}).get("mode") == "llm" for pair in citation_pairs(r)]
     judged = [p for p in pairs if p["verdict"] in ("supported", "partially", "not_supported")]
@@ -448,7 +489,7 @@ def stage_summary() -> None:
     if EXPLAIN_HANDCHECK_PATH.exists():
         labels = read_json(EXPLAIN_HANDCHECK_PATH)["labels"]
         claims_by_hand = sum(label["claims"] for label in labels)
-        faithfulness["by_hand"] = {"answers": len(labels), "claims": claims_by_hand,
+        faithfulness["by_hand"] = {"checked_by": EXPLAIN_HANDCHECK_BY, "answers": len(labels), "claims": claims_by_hand,
                                    "faithfulness": round(1 - sum(label["unsupported"] for label in labels) / claims_by_hand, 3)}
 
     # A refusal may name the closest papers ("the papers cover X [P1]"), which the system prompt allows.
@@ -477,7 +518,7 @@ def stage_summary() -> None:
                         for p in citation_pairs(r)}
         hand = [(label["verdict"], pairs_by_key.get((label["id"], label["sentence"], label["paper"]))) for label in labels]
         both = [(h, j) for h, j in hand if j is not None]
-        handcheck = {"answers": len({label["id"] for label in labels}), "pairs": len(hand),
+        handcheck = {"checked_by": HANDCHECK_BY, "answers": len({label["id"] for label in labels}), "pairs": len(hand),
                      "precision_strict_by_hand": round(np.mean([h == "supported" for h, _ in hand]), 3),
                      "precision_lenient_by_hand": round(np.mean([h in ("supported", "partially") for h, _ in hand]), 3),
                      "pairs_also_judged": len(both)}
@@ -490,7 +531,9 @@ def stage_summary() -> None:
     summary = {"split": "validation users only (test split locked)", "agent_model": payload["agent_model"],
                "judge_model": payload.get("judge_model"), "n_questions": {"research": len(research), "explain": len(explain),
                                                                          "unanswerable": len(unanswerable)},
-               "retrieval": retrieval, "citations": citation, "citations_hand_check": handcheck,
+               "retrieval": retrieval, "retrieval_paraphrased": paraphrased,
+               "retrieval_interpretation": retrieval_interpretation,
+               "citations": citation, "citations_hand_check": handcheck,
                "explain_faithfulness": faithfulness, "refusal": refusal, "false_refusals_on_research": false_refusals,
                "latency": latency, "encoder": payload["encoder"]}
     write_json(SUMMARY_PATH, summary)
@@ -527,7 +570,7 @@ def write_handcheck_sheet(rows: list[dict]) -> None:
     HANDCHECK_SHEET.write_text("\n".join(lines))
 
 
-STAGES = {"questions": stage_questions, "run": stage_run, "judge": stage_judge, "summary": stage_summary}
+STAGES = {"questions": stage_questions, "run": stage_run, "paraphrased": stage_paraphrased, "judge": stage_judge, "summary": stage_summary}
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")

@@ -30,6 +30,8 @@ torch
 transformers
 adapters
 psutil
+# Token attribution (GET /explanations/{id}/attribution): Integrated Gradients on SPECTER2, loaded lazily too
+captum
 # Tests (TestClient) and the curl/latency proof
 pytest
 httpx

@@ -35,6 +35,8 @@ def recommendations(
     year_to: int | None = None,
     type: str | None = None,
     exclude_retracted: bool = False,
+    venue_tier: Annotated[int | None, Query(ge=1, le=4, description="venue rank at least: 1 = A*/Q1, 2 = A/Q2, "
+                                                                     "3 = B/Q3, 4 = C/Q4 (unranked papers are left out)")] = None,
     k: Annotated[int, Query(ge=1, le=50)] = 10,
 ):
     """Top-k papers, each with its contribution bar (components) and the rule sentences explaining it.
@@ -43,7 +45,7 @@ def recommendations(
     """
     context = user_context(db, user, engine)
     filters = Filters(year_min=year_from, year_max=year_to, doc_types=[type] if type else None,
-                      exclude_retracted=exclude_retracted)
+                      exclude_retracted=exclude_retracted, max_venue_tier=venue_tier)
     items, used_mode = engine.recommend(context, k=k, strategy=strategy, mode=mode, explore_lambda=1.0 - explore,
                                         trend_beta=trend, filters=filters)
     briefs = paper_briefs(db, engine, [item.paper_id for item in items])

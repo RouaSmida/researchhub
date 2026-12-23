@@ -111,6 +111,9 @@ class PaperBrief(BaseModel):
     venue: str | None = None
     doc_type: str | None = None
     is_retracted: bool | None = None
+    # External venue quality (CORE A*-C / SJR Q1-Q4) and its edition; None = no rank (show nothing).
+    venue_rank: str | None = None
+    venue_rank_source: str | None = None
     topic: TopicOut | None = None
     topic_inferred: bool = False   # True: the subfield was guessed from SPECTER2 neighbours (no OpenAlex topic)
     authors: list[str] = []        # in author order (OpenAlex); empty when the paper was not matched
@@ -214,6 +217,8 @@ class MetadataStatus(BaseModel):
     venue_types: list[str] = []
     retractions: bool
     n_retracted: int = 0
+    venue_ranks: bool = False      # the "venue rank >= ..." filter works (ranks loaded in the engine)
+    n_venue_ranked: int = 0
     trends: bool
 
 

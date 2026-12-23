@@ -128,6 +128,17 @@ export const useExplanation = (paperId: number, strategy: Strategy, mode: Mode) 
     })),
   })
 
+/** Integrated Gradients word attributions; fetched only when the reader turns the view on (heavy on first use). */
+export const useAttribution = (paperId: number, enabled: boolean) =>
+  useQuery({
+    queryKey: [...keys.explanations, 'attribution', paperId],
+    queryFn: () => unwrap(api.GET('/api/v1/explanations/{paper_id}/attribution', {
+      params: { path: { paper_id: paperId } },
+    })),
+    enabled,
+    staleTime: 10 * 60_000,
+  })
+
 export const useSimilarPapers = (paperId: number) =>
   useQuery({
     queryKey: ['similar', paperId],

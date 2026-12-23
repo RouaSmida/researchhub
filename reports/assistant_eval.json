@@ -21,11 +21,26 @@
       "mrr": 0.919
     }
   },
+  "retrieval_paraphrased": {
+    "bm25": {
+      "recall_at_8": 0.4,
+      "mrr": 0.274
+    },
+    "dense": {
+      "recall_at_8": 0.5,
+      "mrr": 0.277
+    },
+    "hybrid": {
+      "recall_at_8": 0.6,
+      "mrr": 0.4
+    }
+  },
+  "retrieval_interpretation": "The 40 LLM-written questions reuse the abstracts' words, so BM25 leads there (R@8 1.0); on 20 hand-paraphrased questions BM25 falls to 0.4, dense gets 0.5 and the hybrid 0.6, so fusing both lists is the safer choice when users do not know the paper's wording.",
   "citations": {
     "answers": 40,
-    "answers_judged": 6,
+    "answers_judged": 7,
     "pairs": 93,
-    "judged": 12,
+    "judged": 13,
     "precision_strict": 1.0,
     "precision_lenient": 1.0,
     "source_paper_retrieved": 0.975,
@@ -34,12 +49,13 @@
     "citations_removed_by_post_check": 0
   },
   "citations_hand_check": {
+    "checked_by": "15 answers hand-checked by the AI assistant; author verification pending",
     "answers": 15,
     "pairs": 31,
     "precision_strict_by_hand": 0.935,
     "precision_lenient_by_hand": 1.0,
-    "pairs_also_judged": 12,
-    "agreement_with_judge": 0.917,
+    "pairs_also_judged": 13,
+    "agreement_with_judge": 0.923,
     "agreement_supported_or_not": 1.0
   },
   "explain_faithfulness": {
@@ -50,6 +66,7 @@
     "faithfulness": null,
     "answers_all_numbers_in_evidence": 10,
     "by_hand": {
+      "checked_by": "10 explain answers hand-checked by the AI assistant; author verification pending",
       "answers": 10,
       "claims": 55,
       "faithfulness": 1.0

@@ -6,12 +6,14 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
+import { VENUE_TIERS } from '@/lib/venue-rank'
 
 export interface FilterValues {
   yearFrom?: number
   yearTo?: number
   type?: string
   excludeRetracted: boolean
+  venueTier?: number
 }
 
 interface MetadataFilterProps {
@@ -107,6 +109,27 @@ export function VenueTypeFilter({ value, metadata, onChange }: VenueTypeFilterPr
           </SelectContent>
         </Select>
       </DisabledHint>
+    </div>
+  )
+}
+
+/** "Venue rank at least ...": CORE A*-C conferences and SCImago Q1-Q4 journals on one 4-tier scale. */
+export function VenueRankFilter({ values, metadata, onChange }: MetadataFilterProps) {
+  const available = Boolean(metadata?.venue_ranks)
+  return (
+    <div className="space-y-2">
+      <p className="font-sans text-sm font-medium">Venue rank at least</p>
+      <DisabledHint reason={available ? undefined : 'Available once the venue rankings are loaded.'} className={BLOCK}>
+        <Select value={values.venueTier?.toString() ?? ANY_TYPE} disabled={!available}
+          onValueChange={(tier) => onChange({ venueTier: tier === ANY_TYPE ? undefined : Number(tier) })}>
+          <SelectTrigger className="w-full" aria-label="Venue rank at least"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ANY_TYPE}>Any venue, ranked or not</SelectItem>
+            {VENUE_TIERS.map((option) => <SelectItem key={option.tier} value={option.tier.toString()}>{option.label}</SelectItem>)}
+          </SelectContent>
+        </Select>
+      </DisabledHint>
+      <p className="text-xs text-muted-foreground">CORE (conferences) and SCImago (journals) rate the venue, not the paper.</p>
     </div>
   )
 }

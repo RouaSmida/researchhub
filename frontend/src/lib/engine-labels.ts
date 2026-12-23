@@ -1,6 +1,6 @@
 /** Plain-language names and descriptions of the ML parts the UI shows: strategies, modes, rules. */
 import {
-  Compass, Flame, Layers, Link2, Quote, Sparkles, Star, Tags, Target, Telescope, TrendingUp, UserRound, Users, UsersRound,
+  Award, Compass, Flame, Layers, Link2, Quote, Sparkles, Star, Tags, Target, Telescope, TrendingUp, UserRound, Users, UsersRound,
   type LucideIcon,
 } from 'lucide-react'
 import type { Mode, Strategy } from '@/api/types'
@@ -39,6 +39,7 @@ export const RULE_ICONS: Record<string, { icon: LucideIcon; label: string }> = {
   citation: { icon: Quote, label: 'Citation link' },
   same_author: { icon: UserRound, label: 'Same author' },
   trending: { icon: Flame, label: 'Trending topic' },
+  venue: { icon: Award, label: 'Venue rank' },
   discovery: { icon: Compass, label: 'New topic for you' },
   interest: { icon: Star, label: 'Your stated interests' },
   similar_researchers_topic: { icon: UsersRound, label: 'Topic read by similar researchers' },

@@ -121,7 +121,7 @@ Answer:
 
 | # | sentence | paper | judge | hand |
 |---|---|---|---|---|
-| 1 | The activity of the two main reproducible networks detected by the LSNI method was dominated by slow fluctuations in the frequency range of **0–0.1 Hz** [P6652]. | P6652 | None | supported - 0-0.1 Hz is stated near the end of the abstract |
+| 1 | The activity of the two main reproducible networks detected by the LSNI method was dominated by slow fluctuations in the frequency range of **0–0.1 Hz** [P6652]. | P6652 | supported | supported - 0-0.1 Hz is stated near the end of the abstract |
 
 P6652 abstract: Cognition is thought to result from interactions within large-scale networks of brain regions. Here, we propose a method to identify these large-scale networks using functional magnetic resonance imaging (fMRI). Regions belonging to such networks are defined as sets of strongly interacting regions, each of which showing a homogeneous temporal activity. Our method of large-scale network identification (LSNI) proceeds by first detecting functionally homogeneous regions. The networks of functional interconnections are then found by comparing the correlations among these regions against a model of the correlations in the noise.To test the LSNI method, we first evaluated its specificity and sensitivity on synthetic data sets. Then, the method was applied to four real data sets with a block-designed motor task. The LSNI method correctly recovered the regions whose temporal activity was locked 
 

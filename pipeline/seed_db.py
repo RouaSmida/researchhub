@@ -12,6 +12,8 @@ Fast: rows are streamed with COPY into temporary tables, then upserted in one st
                    OpenAlex metadata: year, venue, venue_type, doc_type, cited_by, is_retracted,
                    openalex_id, doi and the OpenAlex fine topic node (NULL when not matched).
 - authors, paper_authors : OpenAlex authors (unique openalex_id), author order kept in position.
+- papers.venue_rank, venue_rank_source : CORE / SCImago venue quality from
+                   data/processed/venue_ranks.parquet (pipeline/build_venue_ranks.py); NULL when unranked.
 - citations      : directed (citing -> cited) links between dataset papers, from
                    artifacts/citations_directed.parquet (pipeline/build_openalex.py).
 - users          : one demo account per dataset user, id = dataset user index,
@@ -46,6 +48,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # make `engine` im
 
 from engine.data import N_USERS, PROCESSED_DIR, REPO_ROOT, load_papers, load_split  # noqa: E402
 from engine.metadata import load_directed_citations  # noqa: E402
+from engine.venues import load_venue_ranks  # noqa: E402
 from engine.topics import KMEANS_PATH, NO_TOPIC, OPENALEX_PATH, TopicAssignment, load_topic_assignment  # noqa: E402
 
 SPLIT_NAMES = ("train", "val", "test", "cold_test")
@@ -168,6 +171,22 @@ def seed_papers(cursor: psycopg.Cursor, topic_node: dict[int, int], topics: Topi
     print(f"papers: {len(papers):,} upserted ({with_year:,} with an OpenAlex year)")
 
 
+def seed_venue_ranks(cursor: psycopg.Cursor) -> None:
+    """Set papers.venue_rank / venue_rank_source from the venue matching; every other paper gets NULL."""
+    ranks = load_venue_ranks()
+    if ranks is None:
+        print("data/processed/venue_ranks.parquet not found: venue ranks skipped")
+        return
+    cursor.execute("CREATE TEMP TABLE venue_ranks_in (id int, venue_rank text, venue_rank_source text) ON COMMIT DROP")
+    copy_rows(cursor, "venue_ranks_in", ["id", "venue_rank", "venue_rank_source"],
+              ((int(paper_id), row.venue_rank, row.venue_rank_source) for paper_id, row in ranks.iterrows()))
+    cursor.execute("UPDATE papers SET venue_rank = NULL, venue_rank_source = NULL")
+    cursor.execute("""
+        UPDATE papers SET venue_rank = v.venue_rank, venue_rank_source = v.venue_rank_source
+        FROM venue_ranks_in v WHERE papers.id = v.id""")
+    print(f"venue ranks: {cursor.rowcount:,} papers ranked")
+
+
 def seed_authors(cursor: psycopg.Cursor, enriched: pd.DataFrame) -> None:
     """authors (one row per OpenAlex author id) and paper_authors (position = author order, from 0)."""
     authors: dict[str, str] = {}
@@ -273,6 +292,7 @@ def main() -> None:
     with psycopg.connect(psycopg_url(args.database_url)) as connection, connection.cursor() as cursor:
         topic_node, topics, fine_nodes = seed_taxonomy(cursor, enriched)
         seed_papers(cursor, topic_node, topics, enriched, fine_nodes)
+        seed_venue_ranks(cursor)
         if enriched is not None:
             seed_authors(cursor, enriched)
             seed_citations(cursor)

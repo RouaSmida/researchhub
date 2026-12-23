@@ -60,6 +60,7 @@ def metadata_status(user: CurrentUser, db: DbSession, engine: Engine):
     venue_types = db.scalars(select(Paper.venue_type).where(Paper.venue_type.is_not(None))
                              .group_by(Paper.venue_type).order_by(func.count().desc())).all()
     n_retracted = db.scalar(select(func.count()).select_from(Paper).where(Paper.is_retracted.is_(True))) or 0
+    n_venue_ranked = db.scalar(select(func.count()).select_from(Paper).where(Paper.venue_rank.is_not(None))) or 0
     trend_range = engine.trend_payload["year_range"] if engine.trend_payload else None
     return MetadataStatus(
         authors=db.scalar(select(PaperAuthor.paper_id).limit(1)) is not None,
@@ -69,6 +70,7 @@ def metadata_status(user: CurrentUser, db: DbSession, engine: Engine):
         doc_types=list(doc_types) if "doc_type" in columns else [],
         venue_types=list(venue_types),
         retractions="is_retracted" in columns, n_retracted=int(n_retracted),
+        venue_ranks="venue_rank" in columns and n_venue_ranked > 0, n_venue_ranked=int(n_venue_ranked),
         trends=not isinstance(reranker.trend_provider, ZeroTrendProvider),
     )
 

@@ -65,6 +65,18 @@ Every response carries an `X-Response-Time` header. Per-endpoint p50/p95 latency
   The `judge` stage skips answers already judged, so it can be rerun after a free-tier quota reset; hand labels live in
   `reports/assistant_eval_handcheck.json` (citations, 15 answers) and `reports/assistant_eval_explain_handcheck.json` (explain faithfulness).
 
+### Word attribution (`/api/v1/explanations/{paper_id}/attribution`)
+
+- Integrated Gradients (Captum) over SPECTER2 with the proximity adapter, the model that encoded the papers: which words of a paper raised its similarity to the user's closest library paper. It needs the proximity adapter in `artifacts/hf/` (`pipeline.fetch_assistant_models` fetches it too).
+- Lazy: a worker loads the model on its first attribution request (about 130 MB and 5 s once); a new pair takes 10 to 25 s on CPU, then it is read from the `token_attributions` table (shared by all workers and users). The recommendation path never imports torch or captum.
+- `GET /api/v1/xai/attribution/status` shows whether this worker loaded the model, and its cost.
+- Faithfulness check on 200 validation pairs (deletion test, TF-IDF overlap): `PYTHONPATH=. .venv/bin/python -m pipeline.eval_attribution`, results in `reports/token_attribution_eval.json`.
+
+### Venue ranks
+
+- `PYTHONPATH=. .venv/bin/python -m pipeline.build_venue_ranks` matches the OpenAlex venues to `data/external/` (CORE ICORE2026, SCImago 2025; citations in its README) and writes `data/processed/venue_ranks.parquet` and `reports/venue_ranks.json` (coverage, sample matches, rejected candidates). `pipeline/seed_db.py` then copies the ranks to `papers.venue_rank`.
+- `venue_tier` (1 = A* or Q1 ... 4 = C or Q4) filters `/recommendations` and `/papers/search`; unranked papers are left out when it is set.
+
 ## 5. Test
 
 ```bash

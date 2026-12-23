@@ -5,8 +5,9 @@ nullable: a paper OpenAlex did not match keeps nulls, and every consumer treats 
 (filters keep it, rules stay silent), never as a value.
 
 - load_metadata()            : publication_year, doc_type, is_retracted, venue, venue_type,
-                               cited_by_count, author_ids / author_names (in author order), doi.
-                               Used by the re-ranker filters, the same_author rule and trends.
+                               cited_by_count, author_ids / author_names (in author order), doi, and
+                               venue_rank / venue_rank_source (engine/venues.py; null = no rank).
+                               Used by the re-ranker filters, the same_author and venue rules and trends.
 - directed_citations(table)  : (citing_id, cited_id) for every OpenAlex referenced_works link
                                between two dataset papers. CiteULike-a's citations.dat only says
                                that two papers are linked; this gives the direction where known.
@@ -21,6 +22,7 @@ import pandas as pd
 
 from engine.data import ARTIFACTS_DIR, N_PAPERS
 from engine.topics import OPENALEX_PATH
+from engine.venues import load_venue_ranks
 
 DIRECTED_CITATIONS_PATH = ARTIFACTS_DIR / "citations_directed.parquet"
 METADATA_COLUMNS = ["publication_year", "doc_type", "is_retracted", "venue", "venue_type", "cited_by_count",
@@ -34,6 +36,9 @@ def load_metadata(path: Path = OPENALEX_PATH) -> pd.DataFrame | None:
     table = pd.read_parquet(path, columns=["paper_id", *METADATA_COLUMNS]).set_index("paper_id")
     table = table.reindex(np.arange(N_PAPERS))
     table.index.name = "paper_id"
+    ranks = load_venue_ranks()
+    table["venue_rank"] = ranks["venue_rank"].reindex(table.index) if ranks is not None else None
+    table["venue_rank_source"] = ranks["venue_rank_source"].reindex(table.index) if ranks is not None else None
     return table
 
 

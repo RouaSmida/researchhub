@@ -15,6 +15,8 @@ export interface SearchParams {
   /** OpenAlex source type: journal, conference, repository... */
   venueType?: string
   excludeRetracted: boolean
+  /** Venue rank at least: 1 = A* or Q1 ... 4 = C or Q4 (unranked papers left out). */
+  venueTier?: number
   page: number
 }
 
@@ -32,6 +34,7 @@ export function readSearchParams(search: URLSearchParams): SearchParams {
     type: search.get('type') || undefined,
     venueType: search.get('venue_type') || undefined,
     excludeRetracted: search.get('exclude_retracted') === 'true',
+    venueTier: wholeNumber(search.get('venue_tier'), /^[1-4]$/),
     page: Math.max(1, wholeNumber(search.get('page')) ?? 1),
   }
 }
@@ -49,6 +52,7 @@ export function writeSearchParams(params: SearchParams): URLSearchParams {
   put('type', params.type)
   put('venue_type', params.venueType)
   if (params.excludeRetracted) search.set('exclude_retracted', 'true')
+  put('venue_tier', params.venueTier)
   if (params.page > 1) search.set('page', String(params.page))
   return search
 }
@@ -65,6 +69,7 @@ export function toSearchQuery(params: SearchParams) {
     type: params.type,
     venue_type: params.venueType,
     exclude_retracted: params.excludeRetracted || undefined,
+    venue_tier: params.venueTier,
     limit: PAGE_SIZE,
     offset: (params.page - 1) * PAGE_SIZE,
   }

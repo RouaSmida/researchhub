@@ -77,6 +77,8 @@ src/
     profile/     Bubble Meter gauge and interest editor
     xai/         XAI Lab: user picker, five columns, overlap matrix, paper drawer, metrics, mode playground
     assistant/   the Assistant drawer (top-bar button, Ctrl+J, "Ask about this paper"): cited answers, sources, tool steps
+    paper/AttributedAbstract.tsx   "Words that drove the semantic match": the abstract shaded by Integrated Gradients (lazy)
+    VenueBadge.tsx   the CORE / SCImago venue rank badge (lib/venue-rank.ts for its words and the filter tiers)
   App.tsx        routes; each page is a separate file, downloaded when it is first opened
   pages/         landing, login, register, onboarding, feed, paper, search, library, profile, XAI Lab, Insights, not found
 ```

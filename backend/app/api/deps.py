@@ -90,7 +90,8 @@ def paper_briefs(db: Session, engine: EngineService | None, paper_ids: list[int]
     """{paper_id: PaperBrief} for many papers in a fixed number of queries (topic from the engine)."""
     if not paper_ids:
         return {}
-    rows = db.execute(select(Paper.id, Paper.title, Paper.year, Paper.venue, Paper.doc_type, Paper.is_retracted)
+    rows = db.execute(select(Paper.id, Paper.title, Paper.year, Paper.venue, Paper.doc_type, Paper.is_retracted,
+                             Paper.venue_rank, Paper.venue_rank_source)
                       .where(Paper.id.in_(paper_ids))).all()
     authors = authors_of(db, paper_ids)
     tags = top_tags_of(db, paper_ids)
@@ -101,7 +102,8 @@ def paper_briefs(db: Session, engine: EngineService | None, paper_ids: list[int]
             topic = engine.topic_info(int(engine.topics.paper_topic[row.id]))
             inferred = engine.topics.inferred is not None and bool(engine.topics.inferred[row.id])
         briefs[row.id] = PaperBrief(id=row.id, title=row.title, year=row.year, venue=row.venue,
-                                    doc_type=row.doc_type, is_retracted=row.is_retracted, topic=topic,
+                                    doc_type=row.doc_type, is_retracted=row.is_retracted,
+                                    venue_rank=row.venue_rank, venue_rank_source=row.venue_rank_source, topic=topic,
                                     topic_inferred=inferred, authors=authors.get(row.id, []),
                                     top_tags=tags.get(row.id, []))
     return briefs

@@ -878,7 +878,20 @@
         "seconds": 2.056,
         "pacing_wait_seconds": 0.0,
         "retries": []
-      }
+      },
+      "judge": {
+        "verdicts": [
+          {
+            "sentence": 1,
+            "paper": "P6652",
+            "verdict": "supported",
+            "reason": "The abstract explicitly states the activity of the two main networks was dominated by 0-0.1 Hz fluctuations."
+          }
+        ]
+      },
+      "judge_sentences": [
+        "The activity of the two main reproducible networks detected by the LSNI method was dominated by slow fluctuations in the frequency range of **0–0.1 Hz** [P6652]."
+      ]
     },
     {
       "id": "R09",

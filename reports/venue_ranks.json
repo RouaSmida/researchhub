@@ -1,0 +1,281 @@
+{
+ "sources": {
+  "conferences": "CORE ICORE2026 (portal.core.edu.au/conf-ranks), 987 venues, 800 ranked A*-C",
+  "journals": "SJR 2025 (scimagojr.com), 31087 with a quartile"
+ },
+ "rules": {
+  "conference_name_min": 92,
+  "acronym_name_min": 80,
+  "conference_subset": "all >= 3 distinctive words of the OpenAlex name in the CORE name, >= 60% of it",
+  "excluded": "workshops, companions, extended abstracts, posters, demos",
+  "journals": "ISSN, else exact normalised title"
+ },
+ "papers": 16980,
+ "papers_with_openalex_venue": 15948,
+ "coverage": {
+  "all_papers": 0.79,
+  "papers_with_a_venue": 0.841,
+  "conference_papers": 0.758,
+  "journal_papers": 0.93,
+  "ranked_papers": 13419,
+  "conference_papers_total": 1993,
+  "journal_papers_total": 12807,
+  "conference_venues_matched": 145,
+  "conference_venues_total": 306,
+  "conference_venues_in_core_but_unranked": 15
+ },
+ "rank_counts": {
+  "Q1": 10421,
+  "Q2": 1165,
+  "A*": 1112,
+  "Q3": 288,
+  "A": 268,
+  "B": 99,
+  "Q4": 34,
+  "C": 32
+ },
+ "match_methods": {
+  "issn": 1211,
+  "acronym+name": 84,
+  "name": 54,
+  "title": 7,
+  "name-subset": 5,
+  "acronym": 2
+ },
+ "sample_matches": [
+  {
+   "openalex_name": "EAI International Conference on Mobile and Ubiquitous Systems: Computing, Networking and Services (MobiQuitous)",
+   "rank": "C",
+   "matched_title": "International Conference on Mobile and Ubiquitous Systems: Networks and Services",
+   "acronym": "MOBIQUITOUS",
+   "method": "acronym+name",
+   "score": 85.7,
+   "source": "CORE ICORE2026"
+  },
+  {
+   "openalex_name": "Principles of Knowledge Representation and Reasoning",
+   "rank": "A*",
+   "matched_title": "International Conference on the Principles of Knowledge Representation and Reasoning",
+   "acronym": "KR",
+   "method": "name",
+   "score": 100.0,
+   "source": "CORE ICORE2026"
+  },
+  {
+   "openalex_name": "Conference on Privacy, Security and Trust",
+   "rank": "C",
+   "matched_title": "Annual Conference on Privacy, Security and Trust",
+   "acronym": "PST",
+   "method": "name",
+   "score": 100.0,
+   "source": "CORE ICORE2026"
+  },
+  {
+   "openalex_name": "IEEE International Conference on Enabling Technologies: Infrastructure for Collaborative Enterprises (WETICE)",
+   "rank": "C",
+   "matched_title": "International Workshops on Enabling Technologies: Infrastructures for Collaborative Enterprises",
+   "acronym": "WETICE",
+   "method": "acronym+name",
+   "score": 91.9,
+   "source": "CORE ICORE2026"
+  },
+  {
+   "openalex_name": "International Conference for High Performance Computing, Networking, Storage and Analysis (SC)",
+   "rank": "A",
+   "matched_title": "International Conference for High Performance Computing, Networking, Storage and Analysis (was Supercomputing Conference)",
+   "acronym": "SC",
+   "method": "acronym+name",
+   "score": 100.0,
+   "source": "CORE ICORE2026"
+  },
+  {
+   "openalex_name": "Ecological Applications",
+   "rank": "Q1",
+   "matched_title": "Ecological Applications",
+   "acronym": "",
+   "method": "issn",
+   "score": 100.0,
+   "source": "SJR 2025"
+  },
+  {
+   "openalex_name": "Annual Review of Genomics and Human Genetics",
+   "rank": "Q1",
+   "matched_title": "Annual Review of Genomics and Human Genetics",
+   "acronym": "",
+   "method": "issn",
+   "score": 100.0,
+   "source": "SJR 2025"
+  },
+  {
+   "openalex_name": "Journal of Translational Medicine",
+   "rank": "Q1",
+   "matched_title": "Journal of Translational Medicine",
+   "acronym": "",
+   "method": "issn",
+   "score": 100.0,
+   "source": "SJR 2025"
+  },
+  {
+   "openalex_name": "Physics World",
+   "rank": "Q4",
+   "matched_title": "Physics World",
+   "acronym": "",
+   "method": "issn",
+   "score": 100.0,
+   "source": "SJR 2025"
+  },
+  {
+   "openalex_name": "Health Information & Libraries Journal",
+   "rank": "Q2",
+   "matched_title": "Health Information and Libraries Journal",
+   "acronym": "",
+   "method": "issn",
+   "score": 100.0,
+   "source": "SJR 2025"
+  }
+ ],
+ "closest_rejected_conferences": [
+  {
+   "openalex_name": "International Conference on Knowledge Capture",
+   "closest_core": "Knowledge capture",
+   "acronym": "K-CAP",
+   "score": 100.0
+  },
+  {
+   "openalex_name": "IEEE Symposium on Information Visualization",
+   "closest_core": "International Conference on Information Visualisation",
+   "acronym": "IV",
+   "score": 96.0
+  },
+  {
+   "openalex_name": "International Workshop on Network and Operating Systems Support for Digital Audio and Video (NOSSDAV)",
+   "closest_core": "Network and Operating System Support for Digital Audio and Video",
+   "acronym": "NOSSDAV",
+   "score": 91.2
+  },
+  {
+   "openalex_name": "Companion to the ACM SIGPLAN Conference on Object-Oriented Programming, Systems, Languages, and Applications (OOPSLA Companion)",
+   "closest_core": "ACM Conference on Object Oriented Programming Systems Languages and Applications",
+   "acronym": "OOPSLA",
+   "score": 89.9
+  },
+  {
+   "openalex_name": "International Conference on Scientific and Statistical Database Management",
+   "closest_core": "International Conference on Scientific and Statistical Data Base Management",
+   "acronym": "SSDBM",
+   "score": 89.4
+  },
+  {
+   "openalex_name": "International Conference on Weblogs and Social Media",
+   "closest_core": "International Conference on Web and Social Media",
+   "acronym": "ICWSM",
+   "score": 88.9
+  },
+  {
+   "openalex_name": "Research in Computational Molecular Biology",
+   "closest_core": "International Conference on Computational Molecular Biology",
+   "acronym": "RECOMB",
+   "score": 87.3
+  },
+  {
+   "openalex_name": "IEEE International Conference on Pervasive Computing and Communications Workshops (PerCom Workshops)",
+   "closest_core": "IEEE International Conference on Pervasive Computing and Communications",
+   "acronym": "PERCOM",
+   "score": 87.2
+  },
+  {
+   "openalex_name": "International Conference on Neural Networks and Brain",
+   "closest_core": "IEEE International Joint Conference on Neural Networks",
+   "acronym": "IJCNN",
+   "score": 85.7
+  },
+  {
+   "openalex_name": "International Symposium on Wikis and Open Collaboration (WikiSym)",
+   "closest_core": "International Symposium on Open Collaboration (was International Symposiums on Wikis)",
+   "acronym": "OPENSYM",
+   "score": 85.7
+  }
+ ],
+ "matched_to_unranked_core_venues": [
+  {
+   "openalex_name": "Pacific Symposium on Biocomputing (PSB)",
+   "core": "Pacific Symposium on Biocomputing",
+   "core_rank": "National: USA"
+  },
+  {
+   "openalex_name": "IEEE Workshop on Mobile Computing Systems and Applications (WMCSA)",
+   "core": "Workshop on Mobile Computing Systems and Applications",
+   "core_rank": "National: USA"
+  },
+  {
+   "openalex_name": "ACM SIGUCCS Conference on User Services (SIGUCCS)",
+   "core": "ACM SIGUCCS Conference on User Services",
+   "core_rank": "National: USA"
+  },
+  {
+   "openalex_name": "IEEE International Conference on Acoustics Speech and Signal Processing",
+   "core": "IEEE International Conference on Acoustics, Speech and Signal Processing",
+   "core_rank": "Multiconference"
+  },
+  {
+   "openalex_name": "International Symposium on Wearable Computers",
+   "core": "IEEE International Symposium on Wearable Computers",
+   "core_rank": "Journal Published"
+  },
+  {
+   "openalex_name": "International Conference on Machine Learning and Cybernetics",
+   "core": "International Conference on Machine Learning and Cybernetics",
+   "core_rank": "National: China"
+  },
+  {
+   "openalex_name": "Networked Systems Design and Implementation",
+   "core": "Symposium on Networked Systems, Design and Implementation",
+   "core_rank": "National: USA"
+  },
+  {
+   "openalex_name": "IEEE International Symposium on Field-Programmable Custom Computing Machines (FCCM)",
+   "core": "IEEE Symposium on Field Programmable Custom Computing Machines",
+   "core_rank": "National/Regional"
+  },
+  {
+   "openalex_name": "Winter Simulation Conference",
+   "core": "Winter Simulation Conference",
+   "core_rank": "National/Regional"
+  },
+  {
+   "openalex_name": "Portuguese Conference on Artificial Intelligence",
+   "core": "Portuguese Conference on Artificial Intelligence",
+   "core_rank": "National: Portugal"
+  },
+  {
+   "openalex_name": "ACM Symposium on Applied Computing",
+   "core": "ACM Symposium on Applied Computing",
+   "core_rank": "Multiconference"
+  },
+  {
+   "openalex_name": "ACM Conference on Embedded Networked Sensor Systems (SenSys)",
+   "core": "ACM Conference on Embedded Networked Sensor Systems",
+   "core_rank": "unranked: merged"
+  },
+  {
+   "openalex_name": "Australasian Database Conference",
+   "core": "Australasian Database Conference",
+   "core_rank": "Australasian B"
+  },
+  {
+   "openalex_name": "Australian Conference on Computer-Human Interaction (OzCHI)",
+   "core": "Australian Computer Human Interaction Conference",
+   "core_rank": "Australasian B"
+  },
+  {
+   "openalex_name": "Nordic Conference on Human-Computer Interaction",
+   "core": "Nordic Conference on Human-Computer Interaction",
+   "core_rank": "Regional:Scandinavia"
+  }
+ ],
+ "retraction": {
+  "flag": "papers.is_retracted from OpenAlex (badge and 'exclude retracted' filter kept)",
+  "retracted_papers": 0,
+  "papers_with_known_status": 16493
+ }
+}

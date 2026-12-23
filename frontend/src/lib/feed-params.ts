@@ -16,6 +16,8 @@ export interface FeedParams {
   yearTo?: number
   type?: string
   excludeRetracted: boolean
+  /** Venue rank at least: 1 = A* or Q1 ... 4 = C or Q4 (unranked papers left out). */
+  venueTier?: number
 }
 
 export const DEFAULT_FEED: FeedParams = {
@@ -46,6 +48,7 @@ export function readFeedParams(search: URLSearchParams): FeedParams {
     yearTo: year(search.get('year_to')),
     type: search.get('type') || undefined,
     excludeRetracted: search.get('exclude_retracted') === 'true',
+    venueTier: /^[1-4]$/.test(search.get('venue_tier') ?? '') ? Number(search.get('venue_tier')) : undefined,
   }
 }
 
@@ -64,6 +67,7 @@ export function writeFeedParams(current: URLSearchParams, params: FeedParams): U
   put('year_to', params.yearTo)
   put('type', params.type)
   put('exclude_retracted', params.excludeRetracted, false)
+  put('venue_tier', params.venueTier)
   return next
 }
 
@@ -78,6 +82,7 @@ export function toApiQuery(params: FeedParams) {
     year_to: params.yearTo,
     type: params.type,
     exclude_retracted: params.excludeRetracted || undefined,
+    venue_tier: params.venueTier,
     k: 10,
   }
 }

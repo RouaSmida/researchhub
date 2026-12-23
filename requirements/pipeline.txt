@@ -26,6 +26,8 @@ sentence-transformers
 adapters
 # Process memory of the query encoder (pipeline/check_rag_encoder.py)
 psutil
+# Token attribution, Integrated Gradients (engine/attribution.py, pipeline/eval_attribution.py)
+captum
 faiss-cpu
 # Stage 6b: 2D research map of the SPECTER2 embeddings (pipeline/build_insights.py)
 umap-learn

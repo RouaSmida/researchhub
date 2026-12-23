@@ -23,6 +23,9 @@
                    "By <author>, whom you have read N times" (the most read author)
      trending      the paper's subfield is emerging (engine/trends.py):
                    "Its subfield <name> grew X% over <first>-<last year of the window>"
+     venue         the paper appeared in a top-tier venue (A* conference or Q1 journal, engine/venues.py):
+                   "Published in an A* conference (CORE ICORE2026)". An external signal about the venue,
+                   not the paper; lower ranks and unranked venues add nothing.
 4. Return a structured Explanation: rules fired (id, sentence, evidence data) and the weighted
    components of the hybrid score (the contribution bar), ready for display.
 Every sentence is built only from evidence computed here, so an explanation cannot be invented.
@@ -39,6 +42,7 @@ from scipy import sparse
 from engine.content_semantic import center_embeddings
 from engine.reranker import BOOST_KEY, RecItem, TrendProvider, user_topic_profile
 from engine.topics import NO_TOPIC, TopicAssignment
+from engine.venues import TIER, rank_label
 
 N_PAPER_TERMS = 15          # look at the paper's 15 strongest TF-IDF terms
 MIN_LIBRARY_PAPERS_PER_KEYWORD = 2
@@ -166,6 +170,7 @@ class Explainer:
             self.rule_similar_researchers_topic(user_id, item, library),
             self.rule_same_author(item.paper_id, library),
             self.rule_trending(item),
+            self.rule_venue(item.paper_id),
         ]
         explanation.rules = [rule for rule in rules if rule is not None]
         return explanation
@@ -336,6 +341,19 @@ class Explainer:
             "topic_id": item.topic_id, "rank_among_neighbour_topics": list(top_topics).index(item.topic_id) + 1,
             "neighbours": int(len(neighbours)), "neighbours_reading_topic": n_reading,
             "mean_library_share": round(top_topics[item.topic_id], 3)})
+
+    def rule_venue(self, paper_id: int) -> RuleHit | None:
+        """Top-tier venue only (A* or Q1): the line is meant to inform, not to rank every paper."""
+        if self.metadata is None or "venue_rank" not in self.metadata:
+            return None
+        rank = self.metadata.at[paper_id, "venue_rank"]
+        if not isinstance(rank, str) or TIER.get(rank) != 1:
+            return None
+        source = self.metadata.at[paper_id, "venue_rank_source"]
+        venue = self.metadata.at[paper_id, "venue"]
+        sentence = f"Published in {rank_label(rank)} ({source})"
+        return RuleHit("venue", sentence, {"venue_rank": rank, "source": source,
+                                           "venue": venue if isinstance(venue, str) else None})
 
     def rule_same_author(self, paper_id: int, library: np.ndarray) -> RuleHit | None:
         """An author of the paper who also wrote library papers (matched on OpenAlex author ids)."""

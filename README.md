@@ -82,6 +82,10 @@ The processed data, splits, OpenAlex enrichment and fitted models (`data/process
 be downloaded again: `git clone https://github.com/js05212/citeulike-a data/raw/citeulike-a`.
 The CORE and SCImago venue-rank files (`data/external/*.csv`) are not in git either, because their sites do not clearly allow
 redistribution. They are in the same archive, and [data/external/README.md](data/external/README.md) explains how to download them.
+After unzipping, download the SPECTER2 weights that the Assistant and the word attribution load (about 430 MB, from
+Hugging Face, into `artifacts/hf/`; they are not in the archive because this command fetches them again):
+`.venv/bin/python -m pipeline.fetch_assistant_models`. Without them the Assistant searches with BM25 only and the word
+highlight is unavailable. The full list of what the archive leaves out is in [data/external/README.md](data/external/README.md).
 
 ## Reproduce the ML pipeline
 

@@ -22,6 +22,17 @@ Drive data zip (`scripts/package_submission.sh` adds `data/external/`). To downl
 
 Then run `python -m pipeline.build_venue_ranks` and `python -m pipeline.seed_db`.
 
+## What else the Drive zip leaves out
+
+To keep the archive small (149 MB), the zip leaves out files that a documented command re-downloads or rebuilds:
+
+| Left out | Size | Get it back with |
+| --- | --- | --- |
+| `artifacts/hf/` (SPECTER2 base weights, proximity and adhoc_query adapters, from Hugging Face) | about 430 MB | `python -m pipeline.fetch_assistant_models` (needed by the Assistant's dense retrieval and the word attribution) |
+| `artifacts/attribution_cache.jsonl` (cache of the attribution evaluation) | 2 MB | `python -m pipeline.eval_attribution` (results already in `reports/token_attribution_eval.json`) |
+| `data/enriched/openalex_raw.jsonl` (raw OpenAlex responses) | 144 MB | `python pipeline/enrich_openalex.py` (nothing downstream reads it) |
+| `data/raw/` (CiteULike-a) | | `git clone https://github.com/js05212/citeulike-a data/raw/citeulike-a` |
+
 ## How to cite
 
 - CORE: Computing Research and Education Association of Australasia (CORE). *ICORE2026 Conference Rankings*. CORE Conference Portal, <https://portal.core.edu.au/conf-ranks/>, accessed 23 December 2026.

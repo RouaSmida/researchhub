@@ -242,3 +242,15 @@ data/external/*.csv
 docs/demo/video/*.mp4
 docs/demo/video/raw/
 docs/demo/video/stills/
+
+# LaTeX build outputs (make report / make slides rebuild them); the final PDFs
+# docs/report/ResearchHub_Report.pdf and docs/slides/ResearchHub_Slides.pdf stay tracked.
+*.aux
+*.out
+*.toc
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.nav
+*.snm
+docs/report/latex/report.pdf

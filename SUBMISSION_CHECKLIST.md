@@ -14,7 +14,7 @@ This file maps every deliverable and every assessment criterion of [docs/assignm
 - [x] Drive folder linked in the report (Appendix A, p. 18) and in [README.md](README.md) (*Data and models*): https://drive.google.com/drive/folders/1bwNkHnQgcj-W2iAzXcVHCR0A95QeQsR6?usp=drive_link
 - [x] Demo video re-recorded with the Assistant, word attribution and venue badge: `docs/demo/video/demo_full.mp4` and `demo_full_subtitled.mp4`, 9:45 (copied to `Downloads/demo_video/`).
 - [ ] Upload the new video as `ResearchHub_Demo_RouaSmida.mp4` (9:45) to the Drive folder, replacing the 9:46 one.
-- [ ] Rebuild the data zip (`bash scripts/package_submission.sh`; it now also carries `data/external/`, the CORE and SCImago files that are not in git) and upload it to the Drive folder.
+- [ ] Rebuild the data zip (`bash scripts/package_submission.sh`; it now also carries `data/external/`, the CORE and SCImago files that are not in git; 149 MB, without the Hugging Face weights that `pipeline.fetch_assistant_models` downloads) and upload it to the Drive folder.
 - [x] Final report and slides PDFs copied to `Downloads/submission/`.
 - [ ] Author check of a sample of the Assistant's answers: done for 5 of 15 (R01, R03, R06, R10, R13, 5/5 agree); the 10 explain answers are still checked by the AI assistant only.
 - [ ] Commit, and check that CI passes on GitHub.
